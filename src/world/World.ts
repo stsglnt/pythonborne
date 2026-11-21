@@ -1,0 +1,2245 @@
+import Phaser from 'phaser';
+import { regions, questionById, regionById, regionOfQuestion } from '../content';
+import type { Quest, Boss, Forge, Question, Region } from '../content/types';
+import * as A from '../art/sprites';
+import { toDataUrl } from '../art/pixel';
+import { territories, territoryAt } from './map';
+import { buildMap, MAP_W, MAP_H, GATE, GATES, PROVING, isBlocked, key, biomeOf, BIOME_INFO, type WorldMap, type ChestDef } from './map';
+import { pythonTips, techTips, funFacts, breaks, type Tip } from '../content/tips';
+import { highlight } from '../ui/overlay';
+import { GEAR, LAYER_ORDER, checkGear, makeGearStrip, type GearDef } from '../game/gear';
+import { composeHero, currentLook, TOWER_COSMETICS } from '../game/look';
+import { openCharacter } from '../ui/character';
+import { studyPrompt } from '../content/prompt';
+import { Fauna } from './fauna';
+import {
+  type SaveState, MAIN_BOSSES, draughtCamp, hasDraught, CAMPFIRE, campfireOf, rankTitle, landsCleared, saving, maxHp, saveState, wears, charmSlots, amuletSlots, wornAmulets, hasAmulet, toggleAmulet, wearIfFree, pendingSlots, pickSlot, mastery, bossDamage, bossHit, duePhantoms, emberNow, tendEmber, EMBER_MAX,
+  QUEST_ENEMY_HITS, QUEST_QUESTIONS, QUEST_HIT, PHANTOM_HIT,
+} from '../game/state';
+import { isOpen, dialog, esc, toast, banner, shuffle, layer, closeLayer } from '../ui/overlay';
+import { runBattle } from '../ui/battle';
+import { campQuestions, bossPlan } from '../game/difficulty';
+import { MINIGAMES, playMini, medalFor, MEDALS, type MiniGame } from '../minigames';
+import { NPCS, CHARMS, charmById, type Npc } from '../content/npcs';
+import { amuletById, AMULETS, CAMP_AMULETS, BOSS_AMULETS } from '../content/amulets';
+import { accessoryImg } from '../art/accessories';
+import { publishEntry, fetchBoard } from '../game/leaderboard';
+import { openColiseum } from '../ui/coliseum';
+import { openDuelPit, type Ghost } from '../ui/duel';
+import { playOpening, playFinale } from '../ui/cinematic';
+import { sheetImage, sheetPortrait } from '../game/look';
+import { runCity, playDescent } from '../city/platformer';
+import { runTrial } from '../secrets/trials';
+import { secretFor, SECRET_PLACES, type SecretPlace } from '../content/secrets';
+import { LEGACY_QS, LEGACY_HARD, LEGACY_WRITES, WARDENS, ELDERHORN } from '../content/legacy';
+import type { SceneKind, SpriteArt } from '../ui/arena';
+import { mountTouch, syncTouch, stick, isTouch } from '../ui/touch';
+import { openCampfire, help } from '../ui/campfire';
+import { openForge, weaponName } from '../ui/forge';
+
+const TS = 16;
+type Interactable = {
+  kind: 'quest' | 'boss' | 'fog' | 'forge' | 'campfire' | 'sealed' | 'sign';
+  x: number; y: number; radius: number;
+  label: () => string;
+  act: () => void;
+  auto?: boolean;
+  data?: any;
+};
+
+type Fx = { chance: number; colors: number[]; w: number; h: number; dx: [number, number]; dy: [number, number]; alpha: number; hold: number; ms: number };
+/** ambient particles per biome (0-3 python-core, 4+ the later regions) */
+const PARTICLES: Record<number, Fx> = {
+  1: { chance: 0.4, colors: [0xd0803a, 0xc06a20], w: 2, h: 1, dx: [30, 20], dy: [26, 0], alpha: 0.9, hold: 1200, ms: 2400 },
+  2: { chance: 1, colors: [0xe04a2a, 0xe04a2a, 0xf0c040], w: 1, h: 1, dx: [-8, 16], dy: [-44, 20], alpha: 0.9, hold: 1200, ms: 2400 },
+  3: { chance: 1, colors: [0x9a9aa8], w: 1, h: 1, dx: [-8, 16], dy: [-44, 20], alpha: 0.9, hold: 1200, ms: 2400 },
+  4: { chance: 0.8, colors: [0x9ab8ff, 0xd0e0ff, 0x6a8aff], w: 1, h: 1, dx: [-6, 12], dy: [-30, 14], alpha: 1, hold: 1400, ms: 2800 },
+  5: { chance: 0.6, colors: [0xf8e070, 0xffd040], w: 1, h: 1, dx: [-6, 12], dy: [-24, 10], alpha: 1, hold: 1200, ms: 2600 },
+  6: { chance: 1, colors: [0x8aa0c0, 0xa0b8d8], w: 1, h: 3, dx: [-14, 4], dy: [40, 20], alpha: 0.7, hold: 300, ms: 700 },
+  7: { chance: 0.5, colors: [0x6aa08a, 0x4a7a6a], w: 1, h: 2, dx: [0, 1], dy: [30, 10], alpha: 0.8, hold: 600, ms: 1600 },
+  8: { chance: 1, colors: [0xffffff, 0xe0f0ff], w: 1, h: 1, dx: [-10, 20], dy: [40, 20], alpha: 1, hold: 1400, ms: 3000 },
+  9: { chance: 1, colors: [0xf08030, 0xffb040, 0xe04a2a], w: 1, h: 1, dx: [-8, 16], dy: [-50, 20], alpha: 1, hold: 900, ms: 2000 },
+  10: { chance: 0.7, colors: [0xf0a0c0, 0xffd0e0], w: 2, h: 1, dx: [10, 30], dy: [20, 20], alpha: 0.9, hold: 1400, ms: 3000 },
+  11: { chance: 0.5, colors: [0xf8e8a0, 0xffffff], w: 1, h: 1, dx: [-3, 6], dy: [-6, 12], alpha: 1, hold: 300, ms: 1200 },
+};
+/** camp monsters in later regions take on their land's colours */
+const REGION_TINT: Record<number, number> = { 4: 0xb8c8ff, 5: 0xffe8a0, 6: 0xc0d0e8, 7: 0xa0d0b8, 8: 0xd8f0ff, 9: 0xffb890, 10: 0xffd0e0, 11: 0xe8e0c0 };
+
+/** A stone stele with a carved map, 16x32, two frames: unread (gold glow) and read (dim). */
+function makeStele(): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = 32; c.height = 32;
+  const g = c.getContext('2d')!;
+  for (const f of [0, 1]) {
+    const ox = f * 16;
+    const fill = (x: number, y: number, w: number, h: number, col: string) => { g.fillStyle = col; g.fillRect(ox + x, y, w, h); };
+    fill(2, 28, 12, 4, '#3a3a44'); fill(3, 27, 10, 1, '#5a5a66');            // plinth
+    fill(4, 6, 8, 21, '#5a5c68'); fill(4, 6, 2, 21, '#7a7c8a'); fill(11, 6, 1, 21, '#3a3c48'); // shaft
+    fill(5, 3, 6, 3, '#5a5c68'); fill(6, 1, 4, 2, '#6a6c78'); fill(7, 0, 2, 1, '#7a7c8a'); // capstone
+    // the carved map: a little parchment with roads and a marked spot
+    const lit = f === 0;
+    fill(5, 10, 6, 8, lit ? '#e8c878' : '#8a7a58');
+    fill(5, 10, 6, 1, lit ? '#fff0b0' : '#a08e68');
+    g.fillStyle = lit ? '#7a4a18' : '#4a3a28';
+    g.fillRect(ox + 6, 12, 3, 1); g.fillRect(ox + 8, 13, 1, 3); g.fillRect(ox + 6, 15, 2, 1);
+    g.fillStyle = lit ? '#c02020' : '#6a3a2a'; g.fillRect(ox + 9, 16, 1, 1);
+    // runes below
+    g.fillStyle = lit ? 'rgba(255,220,140,.9)' : 'rgba(140,140,160,.6)';
+    for (const y of [20, 23]) { g.fillRect(ox + 6, y, 1, 2); g.fillRect(ox + 8, y, 2, 1); g.fillRect(ox + 9, y + 1, 1, 1); }
+  }
+  return c;
+}
+
+const fogBases = new Map<string, HTMLCanvasElement>();
+function fogBase(w: number, h: number, regionId: string): HTMLCanvasElement {
+  const k = `${regionId}:${w}x${h}`;
+  let c = fogBases.get(k);
+  if (!c) { c = makeMapFog(w, h, [...regionId].reduce((a, ch) => a + ch.charCodeAt(0), 0)); fogBases.set(k, c); }
+  return c;
+}
+
+/** Soft, dark cloud for an unmapped section: layered blobs with feathered edges. */
+function makeMapFog(w: number, h: number, seed: number): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d')!;
+  let s = 1234 + seed * 999;
+  const rand = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  g.fillStyle = '#0e0c14'; g.fillRect(24, 24, w - 48, h - 48);
+  for (let i = 0; i < 260; i++) {
+    const x = rand() * w, y = rand() * h, r = 20 + rand() * 60;
+    const grad = g.createRadialGradient(x, y, 0, x, y, r);
+    const tone = rand() < 0.5 ? '30,26,40' : '46,40,56';
+    grad.addColorStop(0, `rgba(${tone},0.9)`); grad.addColorStop(1, `rgba(${tone},0)`);
+    g.fillStyle = grad; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  return c;
+}
+
+/** short "What is printed?" snippets a boss can attack with (reading the output is the dodge) */
+function codeReadsFor(pool: Question[], exclude: Question[]): import('../content/types').McqQuestion[] {
+  const skip = new Set(exclude.map(q => q.id));
+  const ok = (q: Question): q is import('../content/types').McqQuestion => q.type === 'mcq' && !!q.code && !skip.has(q.id)
+    && q.code.split('\n').length <= 7 && q.options.length >= 3 && q.options.every(o => o.length <= 40);
+  const own = pool.filter(ok);
+  if (own.length >= 8) return own;
+  // lands without much code to read borrow Python snippets: old topics coming back, mixed in
+  const py = regions.slice(0, 2).flatMap(r => r.quests.flatMap(q => [...q.questions, ...(q.deep ?? [])])).filter(ok);
+  return [...own, ...py];
+}
+
+export class World extends Phaser.Scene {
+  s!: SaveState;
+  cloud = false;
+  grid!: number[][];
+  biome!: number[][];
+  currentBiome = -1;
+  spores = 0;
+  fauna?: Fauna;
+  wmap!: WorldMap;
+  ground!: Phaser.Tilemaps.TilemapLayer;
+  chestSprites = new Map<string, Phaser.GameObjects.Sprite>();
+  swingCooldown = 0;
+  pressed = new Set<string>();
+  player!: Phaser.Physics.Arcade.Sprite;
+  keys!: Record<string, Phaser.Input.Keyboard.Key>;
+  interactables: Interactable[] = [];
+  campSprites = new Map<string, Phaser.GameObjects.Sprite>();
+  bannerSprites = new Map<string, Phaser.GameObjects.Image>();
+  bossSprites = new Map<string, Phaser.GameObjects.Image>();
+  fog?: Phaser.GameObjects.Sprite;
+  dropSprite?: Phaser.GameObjects.Image;
+  phantomSprites: { sprite: Phaser.GameObjects.Image; ids: string[] }[] = [];
+  facing = 'down';
+  busy = false;
+  autoCooldown = 0;
+  portraits: Record<string, string> = {};
+  canvases: Record<string, HTMLCanvasElement> = {};
+
+  region!: Region;
+  observer = false;
+  riding = false;
+  shrineStones = new Map<string, Phaser.GameObjects.Image>();
+  npcObjs: Phaser.GameObjects.GameObject[] = [];
+  extraLabels: { x: number; y: number; text: string; color: string }[] = [];
+  flying = false;
+  dragon?: Phaser.GameObjects.Sprite;
+  dragonShadow?: Phaser.GameObjects.Ellipse;
+  canopy?: Phaser.Tilemaps.TilemapLayer;
+  horse?: Phaser.GameObjects.Sprite;
+  mule?: Phaser.GameObjects.Sprite;
+  muleTrail: { x: number; y: number }[] = [];
+
+  constructor() { super('world'); }
+
+  /** save keys for things broken on the map; python-core keeps plain "x,y" so old saves still work */
+  bk(x: number, y: number) { return this.region.id === 'python-core' ? key(x, y) : `${this.region.id}:${key(x, y)}`; }
+  ownKey(k: string): [number, number] | null {
+    const core = this.region.id === 'python-core';
+    if (core) return k.includes(':') ? null : (k.split(',').map(Number) as [number, number]);
+    const pre = this.region.id + ':';
+    return k.startsWith(pre) ? (k.slice(pre.length).split(',').map(Number) as [number, number]) : null;
+  }
+
+  create(data?: { region?: string; spawn?: 'east' | 'west' | 'camp'; observer?: boolean }) {
+    this.s = this.registry.get('state');
+    this.s.visited ??= { 'python-core': true };
+    this.observer = !!data?.observer;
+    saving.off = this.observer;
+    this.region = regionById(data?.region ?? this.s.region ?? 'python-core') ?? regions[0];
+    if (!this.observer) { this.s.region = this.region.id; this.s.visited[this.region.id] = true; }
+    if (data?.spawn === 'west') this.s.pos = { x: GATES[1].x + 2, y: GATES[1].y };
+    else if (data?.spawn === 'east') this.s.pos = { x: GATES[0].x - 2, y: GATES[0].y };
+    else if (data?.spawn === 'camp') this.s.pos = { x: this.camp.x, y: this.camp.y - 1 };
+    this.riding = false; this.flying = false; this.dragon = undefined; this.dragonShadow = undefined; this.canopy = undefined; this.horse = undefined; this.mule = undefined; this.muleTrail = [];
+    this.interactables = [];
+    this.campSprites.clear(); this.bannerSprites.clear(); this.bossSprites.clear();
+    this.phantomSprites = []; this.fog = undefined; this.dropSprite = undefined; this.busy = false;
+    this.chestSprites.clear();
+    this.gateObjs = [];
+    this.emberGlow = undefined;
+    this.liftPlaced = false; this.liftSparks = undefined;
+    this.labels = [];
+    this.cloud = this.registry.get('cloud');
+    this.makeTextures();
+    this.wmap = buildMap(this.region);
+    this.grid = this.wmap.grid;
+    // apply what the player already broke
+    for (const k of this.s.broken) {
+      const own = this.ownKey(k); if (!own) continue;
+      const [x, y] = own;
+      const t = this.grid[y]?.[x];
+      if (t === A.T.ROCK_CRACKED) this.grid[y][x] = A.T.RUBBLE;
+      else if (t === A.T.TREE_DEAD || t === A.T.TREE || t === A.T.TREE2) this.grid[y][x] = A.T.STUMP;
+    }
+    const lf = this.wmap.lift;
+    if (lf && this.s.broken.includes(this.bk(lf.x, lf.y))) this.grid[lf.y][lf.x] = A.T.STONE;
+    for (const k of this.s.cutBushes) {
+      const own = this.ownKey(k); if (!own) continue;
+      const [x, y] = own;
+      if (this.grid[y]?.[x] === A.T.BUSH) this.grid[y][x] = A.T.GRASS2;
+    }
+
+    // render data: each tile is offset into its biome's tile strip
+    this.biome = this.grid.map((row, y) => row.map((_, x) => biomeOf(this.region, x, y)));
+    const render = this.grid.map((row, y) => row.map((t, x) => this.tileFor(t, x, y)));
+    const map = this.make.tilemap({ data: render, tileWidth: TS, tileHeight: TS });
+    const tiles = map.addTilesetImage('tiles', 'tiles', TS, TS, 0, 0)!;
+    const ground = map.createLayer(0, tiles, 0, 0)!;
+    this.ground = ground;
+    ground.setCollision(A.BIOMES.flatMap((_, b) => A.BLOCKED.map(t => t + b * A.TILE_COUNT)));
+
+    if (!this.anims.exists('fire')) this.anims.create({ key: 'fire', frames: [{ key: 'campfire', frame: '0' }, { key: 'campfire', frame: '1' }], frameRate: 4, repeat: -1 });
+    if (!this.anims.exists('slash')) this.anims.create({ key: 'slash', frames: [0, 1, 2].map(i => ({ key: 'slash', frame: String(i) })), frameRate: 24 });
+    if (!this.anims.exists('fog')) this.anims.create({ key: 'fog', frames: [{ key: 'fog', frame: '0' }, { key: 'fog', frame: '1' }], frameRate: 3, repeat: -1 });
+    for (const [dir, a, b] of [['down', 0, 1], ['up', 2, 3], ['right', 4, 5], ['left', 6, 7]] as const)
+      if (!this.anims.exists('walk-' + dir)) this.anims.create({ key: 'walk-' + dir, frames: [a, b, a + 8, b + 8].map(f => ({ key: 'hero', frame: String(f) })), frameRate: 8, repeat: -1 });
+
+    this.placeWorld();
+
+    const start = isBlocked(this.grid, this.s.pos.x, this.s.pos.y) ? { x: this.camp.x, y: this.camp.y - 1 } : this.s.pos;
+    this.player = this.physics.add.sprite(start.x * TS + 8, start.y * TS + 8, 'hero', '0');
+    this.player.setSize(10, 7).setOffset(3, 9).setCollideWorldBounds(true);
+    this.physics.world.setBounds(0, 0, MAP_W * TS, MAP_H * TS);
+    this.physics.add.collider(this.player, ground);
+    if (this.observer) (this.player.body as Phaser.Physics.Arcade.Body).checkCollision.none = true;
+    this.makeCompanions();
+    this.makeCanopy();
+
+    const cam = this.cameras.main;
+    cam.setBounds(0, 0, MAP_W * TS, MAP_H * TS);
+    cam.startFollow(this.player, true, 0.15, 0.15);
+    cam.setRoundPixels(true);
+    this.fitZoom();
+    this.scale.on('resize', () => this.fitZoom());
+
+    const kb = this.input.keyboard!;
+    this.keys = kb.addKeys('W,A,S,D,E,UP,DOWN,LEFT,RIGHT,ENTER,ESC,SPACE,C', false) as any;
+
+    checkGear(this.s); // grants the starting cape and anything already earned
+    this.updateLook();
+    this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => { if (!isOpen()) this.setZoom(this.zoomLevel * (dy > 0 ? 0.88 : 1.12)); });
+    const zoomKeys = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || isOpen() || this.busy) return;
+      if (e.key === '+' || e.key === '=') this.setZoom(this.zoomLevel * 1.25);
+      else if (e.key === '-' || e.key === '_') this.setZoom(this.zoomLevel / 1.25);
+      else if (e.key.toLowerCase() === 'm') this.toggleMap();
+      else if (e.key.toLowerCase() === 'l') this.toggleLabels();
+      else if (e.key.toLowerCase() === 'p') this.coliseum();
+    };
+    window.addEventListener('keydown', zoomKeys);
+    // action keys as flags, so very quick taps are never missed
+    const actionKeys = (e: KeyboardEvent) => {
+      if (e.repeat || e.defaultPrevented || isOpen() || this.busy) return;
+      const k = e.key === ' ' ? 'space' : e.key.toLowerCase();
+      if (['e', 'enter', 'space', 'c', 'escape', 'h', 'f'].includes(k)) { this.pressed.add(k); if (k === 'space') e.preventDefault(); }
+    };
+    window.addEventListener('keydown', actionKeys);
+    this.events.once('shutdown', () => { window.removeEventListener('keydown', zoomKeys); window.removeEventListener('keydown', actionKeys); });
+    this.zoomControls();
+    mountTouch({ onPinch: f => { if (!isOpen() && !this.busy) this.setZoom(this.zoomLevel * f); } });
+    this.buildHud();
+    this.observerUi();
+    this.spawnPhantoms();
+    this.time.addEvent({ delay: 30000, loop: true, callback: () => { if (!this.busy && !isOpen()) this.spawnPhantoms(); } });
+    this.time.addEvent({ delay: 2200, loop: true, callback: () => this.wanderPhantoms() });
+
+    if (this.observer) this.areaTitle('Observer', this.region.name);
+    else if (!this.s.seenIntro) this.intro();
+    else if (this.region.id !== 'python-core' && data?.spawn) this.areaTitle(this.region.name, this.region.tagline ?? '');
+  }
+
+  // ---------- textures ----------
+  makeTextures() {
+    const add = (key: string, c: HTMLCanvasElement, frameW?: number) => {
+      if (this.textures.exists(key)) { this.canvases[key] = this.textures.get(key).getSourceImage() as HTMLCanvasElement; return; }
+      this.canvases[key] = c;
+      const tex = this.textures.addCanvas(key, c)!;
+      if (frameW) for (let i = 0; i < c.width / frameW; i++) tex.add(String(i), 0, i * frameW, 0, frameW, c.height);
+    };
+    add('tiles', A.makeTileset());
+    const heroCanvas = document.createElement('canvas'); heroCanvas.width = 256; heroCanvas.height = 16;
+    add('hero', heroCanvas, 16);
+    for (const k of Object.keys(A.ENEMIES) as (keyof typeof A.ENEMIES)[]) add('enemy-' + k, A.makeEnemy(k));
+    add('campfire', A.makeCampfire(), 16);
+    add('anvil', A.makeAnvil());
+    add('phantom', A.makePhantom());
+    add('drop', A.makeEmbersDrop());
+    add('banner', A.makeBanner());
+    add('sign', A.makeSign());
+    add('fog', A.makeFog(), 16);
+    add('sealed', A.makeSealedGate());
+    add('boss-serpent', A.makeSerpentBoss());
+    add('boss-hoarder', A.makeHoarderBoss());
+    for (const r of regions) for (const b of r.bosses) if (!this.textures.exists('boss-' + b.sprite) && !['serpent', 'hoarder'].includes(b.sprite)) add('boss-' + b.sprite, A.makeBoss(b.sprite));
+    add('horse', A.makeHorse(), 24);
+    add('dragon', A.makeDragonMount(), 32);
+    add('shrine', A.makeShrine(), 16);
+    add('bubble', A.makeBubble());
+    add('lift', A.makeLift());
+    add('hidden-way', A.makeHiddenWay());
+    for (const sp of SECRET_PLACES) if (!this.textures.exists('boss-' + sp.boss.sprite)) add('boss-' + sp.boss.sprite, A.makeBoss(sp.boss.sprite));
+    if (!this.textures.exists('boss-spirit-stag')) add('boss-spirit-stag', A.makeBoss('spirit-stag'));
+    add('waygate', A.makeWayGate());
+    add('chest', A.makeChest(), 16);
+    add('stele', makeStele(), 16);
+    add('grounds', A.makeProvingGrounds());
+    add('animals', A.makeAnimals(), 16);
+    add('slash', A.makeSlash(), 16);
+    for (const g of GEAR) { const c = makeGearStrip(g.id); if (c) add('gear-' + g.id, c, 16); }
+    const p = (key: string, w: number, scale: number) => toDataUrl(this.canvases[key], 0, 0, w, w, scale);
+    this.portraits = {
+      hero: p('hero', 16, 4),
+      snake: p('enemy-snake', 16, 6), imp: p('enemy-imp', 16, 6), golem: p('enemy-golem', 16, 6), slime: p('enemy-slime', 16, 6),
+      phantom: p('phantom', 16, 6), serpent: p('boss-serpent', 48, 3), hoarder: p('boss-hoarder', 48, 3),
+      mimic: toDataUrl(this.canvases['chest'], 32, 0, 16, 16, 6),
+    };
+  }
+
+  tileFor(t: number, x: number, y: number) {
+    // the boss arena keeps its own stone; everything else takes the biome's colours
+    return t + (this.biome[y]?.[x] ?? 0) * A.TILE_COUNT;
+  }
+
+  sceneFor(x: number, y: number): SceneKind {
+    if (this.region.scene) return this.region.scene as SceneKind;
+    return (['forest', 'autumn', 'rot', 'mist'] as const)[this.biome[y]?.[x] ?? 0];
+  }
+
+  biomeTick(dt: number) {
+    const b = this.biome[this.s.pos.y]?.[this.s.pos.x] ?? 0;
+    if (b !== this.currentBiome) {
+      const first = this.currentBiome === -1;
+      this.currentBiome = b;
+      const tint = document.getElementById('biomeTint');
+      if (tint) tint.className = 'b' + b;
+      if (!first && b < 4) this.areaTitle(BIOME_INFO[b].name, BIOME_INFO[b].sub);
+    }
+    // drifting spores / ash in the harsh lands that are on screen
+    this.spores -= dt;
+    if (this.spores > 0) return;
+    this.spores = 70;
+    const v = this.cameras.main.worldView;
+    for (let i = 0; i < 2; i++) {
+      const x = v.x + Math.random() * v.width, y = v.y + Math.random() * v.height;
+      const bb = this.biome[Math.floor(y / TS)]?.[Math.floor(x / TS)] ?? 0;
+      const fx = PARTICLES[bb];
+      if (!fx || Math.random() > fx.chance) continue;
+      const col = fx.colors[Math.floor(Math.random() * fx.colors.length)];
+      const p = this.add.rectangle(x, y, fx.w, fx.h, col).setDepth(15000).setAlpha(0);
+      const drift = { x: x + fx.dx[0] + Math.random() * fx.dx[1], y: y + fx.dy[0] + Math.random() * fx.dy[1] };
+      this.tweens.add({ targets: p, alpha: { from: 0, to: fx.alpha }, duration: 500, yoyo: true, hold: fx.hold });
+      this.tweens.add({ targets: p, ...drift, duration: fx.ms, onComplete: () => p.destroy() });
+    }
+  }
+
+  syncMapMarker() { if (this.mapMarker && this.player) this.mapMarker.setPosition(this.player.x, this.player.y); }
+
+  areaTitle(name: string, sub: string) {
+    document.getElementById('areaTitle')?.remove();
+    const el = document.createElement('div');
+    el.id = 'areaTitle';
+    el.innerHTML = `<div class="at-name">${esc(name)}</div><div class="at-sub">${esc(sub)}</div>`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3600);
+  }
+
+  art(key: string, size = 16) { return { img: this.canvases[key], sx: 0, sy: 0, w: size, h: size }; }
+  heroArt() {
+    return [{ img: this.canvases['hero'], sx: 32, sy: 0, w: 16, h: 16 }];
+  }
+
+  /** Re-draws the hero sprite strip with the current look + gear (map, arena and previews all use it). */
+  updateLook() {
+    if (this.player) this.syncMule();
+    const layers = LAYER_ORDER.filter(l => this.s.gear[l.id] && !this.s.hiddenGear?.[l.id] && this.canvases['gear-' + l.id])
+      .map(l => ({ canvas: this.canvases['gear-' + l.id], behindSide: l.behindSide }));
+    composeHero(this.canvases['hero'], currentLook(this.s), layers);
+    (this.textures.get('hero') as Phaser.Textures.CanvasTexture).refresh();
+  }
+
+  openCharacterScreen() {
+    this.guard(() => openCharacter(this.s, () => this.canvases['hero'], () => this.updateLook()));
+  }
+
+  async awardGear() {
+    const earned = checkGear(this.s);
+    if (!earned.length) return;
+    if (earned.some(g => g.id === 'py-hat')) this.s.look = { ...currentLook(this.s), head: 'py-hat' };
+    this.updateLook();
+    saveState(this.s, true);
+    for (const g of earned) await this.showGear(g);
+  }
+
+  gearPreview(): string {
+    const [c, ctx] = (() => { const c = document.createElement('canvas'); c.width = 96; c.height = 96; const x = c.getContext('2d')!; x.imageSmoothingEnabled = false; return [c, x] as const; })();
+    ctx.drawImage(this.canvases['hero'], 0, 0, 16, 16, 0, 0, 96, 96);
+    return c.toDataURL();
+  }
+
+  async showGear(g: GearDef) {
+    await dialog(`<div class="subtitle" style="margin-bottom:2px">Path of the Full-Stack · new gear</div>
+      <div class="row" style="gap:18px;align-items:center;flex-wrap:nowrap">
+        <img src="${this.gearPreview()}" width="96" height="96" style="image-rendering:pixelated;flex:none" alt="">
+        <div><div class="title">${esc(g.name)}</div>
+        <p style="line-height:1.55;margin:6px 0">${esc(g.lore)}</p>
+        <p class="gold" style="margin:0">${esc(g.effect)}</p></div>
+      </div>`, [{ label: 'Equip', value: 'ok', primary: true, key: 'Enter' }]);
+  }
+
+  fitZoom() {
+    const { width, height } = this.scale;
+    const z = Phaser.Math.Clamp(Math.floor(Math.min(width / (TS * 18), height / (TS * 11))), 2, 5);
+    this.setZoom(this.zoomLevel || z);
+  }
+
+  // ---------- world objects ----------
+  placeWorld() {
+    const region = this.region;
+    const at = (x: number, y: number) => ({ x: x * TS + 8, y: y * TS + 8 });
+
+    // campfire
+    const cf = at(this.camp.x, this.camp.y);
+    this.add.sprite(cf.x, cf.y, 'campfire', '0').play('fire').setDepth(cf.y);
+    this.drawEmber(cf.x, cf.y);
+    this.interactables.push({ kind: 'campfire', x: this.camp.x, y: this.camp.y, radius: 1.7, label: () => 'Rest at the campfire', act: () => this.rest() });
+
+    for (const q of region.quests) {
+      const p = at(q.x, q.y);
+      const spr = this.add.sprite(p.x, p.y, 'enemy-' + q.sprite).setDepth(p.y);
+      if (region.id !== 'python-core') spr.setTint(REGION_TINT[region.theme ?? 0] ?? 0xffffff);
+      this.tweens.add({ targets: spr, y: p.y - 1.5, duration: 700 + Math.random() * 300, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      this.campSprites.set(q.id, spr);
+      this.interactables.push({ kind: 'quest', x: q.x, y: q.y, radius: 1.7, data: q,
+        label: () => `${q.enemy} · ${q.topic}${this.s.quests[q.id]?.cleared ? ' (cleared)' : ''}`,
+        act: () => this.startQuest(q) });
+    }
+    this.refreshBanners();
+
+    this.placeExtras();
+    this.placeLift();
+    this.placeSteles();
+    this.buildMapFog();
+
+    for (const f of region.forges) {
+      const p = at(f.x, f.y);
+      this.add.image(p.x, p.y, 'anvil').setDepth(p.y);
+      this.interactables.push({ kind: 'forge', x: f.x, y: f.y, radius: 1.7, label: () => `${f.name} · write real Python`, act: () => this.forge(f) });
+    }
+
+    for (const b of region.bosses) {
+      const p = at(b.x, b.y);
+      const img = this.add.image(p.x, p.y - 8, 'boss-' + b.sprite).setDepth(p.y + 8);
+      this.tweens.add({ targets: img, scaleY: 1.04, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      this.bossSprites.set(b.id, img);
+      if (b.field) {
+        this.interactables.push({ kind: 'boss', x: b.x, y: b.y, radius: 2.6, data: b, label: () => `${b.name}, ${b.title} (field boss)`, act: () => this.startBoss(b) });
+      } else {
+        const g = at(GATE.x, GATE.y);
+        this.fog = this.add.sprite(g.x, g.y, 'fog', '0').play('fog').setDepth(g.y + 1).setAlpha(0.9);
+        this.interactables.push({ kind: 'fog', x: GATE.x, y: GATE.y, radius: 0.9, auto: true, data: b, label: () => 'Fog wall', act: () => this.startBoss(b) });
+      }
+      if (this.s.bosses[b.id]?.defeated) this.markBossDefeated(b);
+    }
+
+    this.placeGates();
+
+    // welcome sign near camp
+    const sp = at(this.camp.x - 2, this.camp.y - 1);
+    this.add.image(sp.x, sp.y, 'sign').setDepth(sp.y);
+    this.interactables.push({ kind: 'sign', x: this.camp.x - 2, y: this.camp.y - 1, radius: 1.5, label: () => 'Read the sign',
+      act: () => {
+        const el = layer(`<div class="panel" style="max-width:640px"><div class="sign-body"></div></div>`);
+        const close = () => { window.removeEventListener('keydown', k, true); closeLayer(el); };
+        const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
+        window.addEventListener('keydown', k, true);
+        help(el.querySelector('.sign-body') as HTMLElement, close);
+      } });
+
+    // Proving Grounds: survival arenas, one per topic
+    const pg = at(PROVING.x, PROVING.y);
+    this.add.image(pg.x, pg.y - 6, 'grounds').setDepth(pg.y + 4);
+    // the coliseum is a building now: walk around it, talk at its gate
+    const wall = this.add.zone(pg.x, pg.y - 6, 50, 30);
+    this.physics.add.existing(wall, true);
+    this.time.delayedCall(0, () => { if (!this.observer && this.player) this.physics.add.collider(this.player, wall); });
+    this.interactables.push({ kind: 'sign', x: PROVING.x, y: PROVING.y + 1, radius: 2.4, label: () => 'The Coliseum · duels and the Proving Tower', act: () => this.provingGrounds() });
+
+    this.refreshDrop();
+    for (const c of this.wmap.chests) this.placeChest(c);
+    // Lantern of Coverage: hollow trees glitter
+    if (this.s.gear['lantern']) for (const k of this.wmap.secret) {
+      const [x, y] = k.split(',').map(Number);
+      if (this.s.broken.includes(this.bk(x, y))) continue;
+      const g = this.add.rectangle(x * TS + 6 + Math.random() * 4, y * TS + 4 + Math.random() * 6, 1, 1, 0xfff4a0).setDepth(y * TS + 20);
+      this.tweens.add({ targets: g, alpha: { from: 0.1, to: 1 }, duration: 500 + Math.random() * 500, yoyo: true, repeat: -1 });
+    }
+    this.buildLabels();
+    // poison lakes bubble
+    const poison: [number, number][] = [];
+    this.grid.forEach((row, y) => row.forEach((t, x) => { if (t === A.T.POISON) poison.push([x, y]); }));
+    if (poison.length) this.time.addEvent({ delay: 260, loop: true, callback: () => {
+      const v = this.cameras.main.worldView;
+      const vis = poison.filter(([x, y]) => x * TS >= v.x - TS && x * TS <= v.right && y * TS >= v.y - TS && y * TS <= v.bottom);
+      if (!vis.length) return;
+      const [x, y] = vis[Math.floor(Math.random() * vis.length)];
+      const b = this.add.circle(x * TS + 3 + Math.random() * 10, y * TS + 4 + Math.random() * 9, 1.2, 0xd870c0).setDepth(y * TS + 1).setStrokeStyle(0.6, 0x3e1438);
+      this.tweens.add({ targets: b, y: b.y - 3, scale: 1.6, duration: 700, onComplete: () => { b.setFillStyle(0xffb0f0); this.tweens.add({ targets: b, alpha: 0, scale: 2.2, duration: 160, onComplete: () => b.destroy() }); } });
+    } });
+    const avoid = [...region.quests, ...region.bosses, ...region.forges, this.camp, PROVING, GATE, ...GATES, ...this.wmap.chests];
+    this.fauna = new Fauna(this, this.grid, this.biome, avoid);
+  }
+
+  /** index-neighbour regions; the east gate opens once this region's great enemy falls */
+  gateInfo(dir: number) {
+    const i = regions.indexOf(this.region);
+    const target = regions[i + dir];
+    const main = this.region.bosses.find(b => !b.field);
+    const open = !!target && (dir < 0 || this.observer || !main || !!this.s.bosses[main.id]?.defeated);
+    return { target, main, open };
+  }
+
+  get camp() { return campfireOf(this.region?.id ?? 'python-core'); }
+  gateObjs: Phaser.GameObjects.GameObject[] = [];
+  placeGates() {
+    // placeGates runs again when a boss falls: clear the old (sealed) gate first, or its invisible
+    // blocker and its "sealed" prompt would keep you out of the newly opened gate
+    for (const o of this.gateObjs) o.destroy();
+    this.gateObjs = [];
+    this.interactables = this.interactables.filter(i => i.data !== 'gate');
+    const at = (x: number, y: number) => ({ x: x * TS + 8, y: y * TS + 8 });
+    for (const g of GATES) {
+      const p = at(g.x, g.y);
+      const { target, main, open } = this.gateInfo(g.dir);
+      if (open && target) {
+        const img = this.add.image(p.x, p.y, 'waygate').setDepth(p.y);
+        this.gateObjs.push(img);
+        this.tweens.add({ targets: img, alpha: 0.7, duration: 900, yoyo: true, repeat: -1 });
+        this.interactables.push({ kind: 'sign', data: 'gate', x: g.x, y: g.y, radius: 1.6, label: () => `${g.dir > 0 ? 'East' : 'West'}: travel to ${target.name}`,
+          act: () => this.travel(target.id, g.dir > 0 ? 'west' : 'east') });
+        continue;
+      }
+      this.gateObjs.push(this.add.image(p.x, p.y, 'sealed').setDepth(p.y));
+      const blocker = this.physics.add.staticImage(p.x, p.y, 'sealed').setVisible(false);
+      this.gateObjs.push(blocker);
+      this.time.delayedCall(0, () => { if (!this.observer && blocker.active) this.gateObjs.push(this.physics.add.collider(this.player, blocker) as unknown as Phaser.GameObjects.GameObject); });
+      const title = target ? target.name : g.dir < 0 ? 'The Cradle\'s Edge' : 'The Throne of the Full Stack';
+      const text = target && main
+        ? `<p>Fell <b class="gold">${esc(main.name)}</b> and this gate will open onto ${esc(target.name)}.</p>`
+        : g.dir < 0 ? '<p>Nothing lies west of where every Pythonista begins.</p>'
+        : '<p>You stand at the edge of everything this world teaches. Beyond is real work: build something.</p>';
+      this.interactables.push({ kind: 'sealed', data: 'gate', x: g.x, y: g.y, radius: 1.7, label: () => `Sealed: ${title}`,
+        act: () => { dialog(`<div class="title">${esc(title)}</div><div class="subtitle">The way is sealed.</div>${text}`, [{ label: 'Leave', value: 'ok', primary: true, key: 'Enter' }]); } });
+    }
+  }
+
+  travel(regionId: string, spawn: 'east' | 'west' | 'camp') {
+    if (!this.observer) saveState(this.s, true);
+    this.cameras.main.fadeOut(350, 0, 0, 0);
+    this.busy = true;
+    this.time.delayedCall(360, () => this.scene.restart({ region: regionId, spawn, observer: this.observer }));
+  }
+
+  // ---------- companions: steed & pack mule ----------
+  makeCompanions() {
+    for (const [dir, a, b] of [['down', 0, 1], ['up', 2, 3], ['right', 4, 5], ['left', 6, 7]] as const)
+      if (!this.anims.exists('horse-' + dir)) this.anims.create({ key: 'horse-' + dir, frames: [{ key: 'horse', frame: String(a) }, { key: 'horse', frame: String(b) }], frameRate: 9, repeat: -1 });
+    this.syncMule();
+  }
+  /** the mule follows you unless you left it at camp (Character screen) */
+  syncMule() {
+    const want = !!this.s.gear['pack-mule'] && !this.s.hiddenGear?.['pack-mule'];
+    if (want && !this.mule && this.player) { this.mule = this.add.sprite(this.player.x - 12, this.player.y, 'animals', '8'); this.muleTrail = []; }
+    if (!want && this.mule) { this.mule.destroy(); this.mule = undefined; this.muleTrail = []; }
+  }
+
+  toggleRide() {
+    if (!this.s.gear['steed']) { toast('You have no steed yet. Fell Ouroboros.'); return; }
+    this.riding = !this.riding;
+    if (this.riding) {
+      this.horse = this.add.sprite(this.player.x, this.player.y, 'horse', '0');
+      this.player.setOrigin(0.5, 0.5 + 6 / 16).setOffset(3, 9 + 6);
+      toast('Yieldmane answers your call. (H to dismount)', 2000);
+    } else {
+      this.horse?.destroy(); this.horse = undefined;
+      this.player.setOrigin(0.5, 0.5).setOffset(3, 9);
+    }
+  }
+
+  companionTick(moving: boolean) {
+    if (this.dragon) {
+      const bob = Math.round(Math.sin(this.time.now / 260));
+      this.dragon.setPosition(this.player.x, this.player.y - 14 + bob).setDepth(15000);
+      this.player.setDepth(15001);
+      this.dragonShadow?.setPosition(this.player.x, this.player.y + 6).setDepth(this.player.y - 1);
+      const f = { down: 0, up: 2, right: 4, left: 6 }[this.facing]! + (Math.floor(this.time.now / (moving ? 140 : 260)) % 2);
+      this.dragon.setFrame(String(f));
+    }
+    if (this.horse) {
+      this.horse.setPosition(this.player.x, this.player.y - 6 + 3).setDepth(this.player.depth - 0.5);
+      if (moving) this.horse.anims.play('horse-' + this.facing, true);
+      else { this.horse.anims.stop(); this.horse.setFrame({ down: '0', up: '2', right: '4', left: '6' }[this.facing]!); }
+    }
+    if (this.mule) {
+      const last = this.muleTrail[this.muleTrail.length - 1];
+      if (!last || Math.hypot(last.x - this.player.x, last.y - this.player.y) > 2) this.muleTrail.push({ x: this.player.x, y: this.player.y });
+      if (this.muleTrail.length > 10) {
+        const t = this.muleTrail.shift()!;
+        this.mule.setFlipX(t.x > this.mule.x);
+        this.mule.setPosition(t.x, t.y);
+        this.mule.setFrame(Math.floor(this.time.now / 200) % 2 ? '9' : '8');
+      }
+      this.mule.setDepth(this.mule.y);
+    }
+  }
+
+  // ---------- shrines (mini-games) and wanderers (NPC quests) ----------
+  sheetTex(key: string, id: string): boolean {
+    if (this.textures.exists(key)) return true;
+    const img = sheetImage(id);
+    if (!img) return false;
+    this.textures.addSpriteSheet(key, img, { frameWidth: 16, frameHeight: 16 });
+    return true;
+  }
+
+  placeExtras() {
+    this.shrineStones.clear(); this.extraLabels = [];
+    const spots = [...this.wmap.extras].sort((a, b) => Math.hypot(a.x - this.camp.x, a.y - this.camp.y) - Math.hypot(b.x - this.camp.x, b.y - this.camp.y));
+    const npc = NPCS.find(n => n.region === this.region.id);
+    const games = MINIGAMES.filter(g => g.region === this.region.id);
+    const npcSpot = npc ? spots.shift() : undefined;
+    games.forEach((g, i) => { const sp = spots[i]; if (sp) this.placeShrine(g, sp); });
+    if (npc && npcSpot) { this.npcSpot = npcSpot; this.placeNpc(npc); }
+  }
+  npcSpot?: { x: number; y: number };
+
+  placeShrine(g: MiniGame, sp: { x: number; y: number }) {
+    const px = sp.x * TS + 8, py = sp.y * TS + 8;
+    const medal = this.s.minis[g.id]?.medal ?? 0;
+    const stone = this.add.image(px - 6, py - 2, 'shrine', String(medal)).setDepth(py - 2);
+    this.shrineStones.set(g.id, stone);
+    const glow = this.add.circle(px - 6, py - 6, 9, [0xb07ad8, 0xe0a070, 0xe0e4f0, 0xffe060][medal], 0.18).setDepth(py - 3);
+    this.tweens.add({ targets: glow, alpha: 0.05, duration: 1200, yoyo: true, repeat: -1 });
+    const key = 'mon-' + g.host;
+    if (this.sheetTex(key, 'mon:' + g.host)) {
+      if (!this.anims.exists(key + '-idle')) this.anims.create({ key: key + '-idle', frames: [0, 4, 8, 12].map(f => ({ key, frame: f })), frameRate: 5, repeat: -1 });
+      const host = this.add.sprite(px + 7, py - 1, key, 0).setDepth(py).play(key + '-idle');
+      this.tweens.add({ targets: host, y: py - 3, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    }
+    this.interactables.push({ kind: 'sign', x: sp.x, y: sp.y, radius: 1.7, label: () => `${g.hostName} · ${g.shrine}${medal || this.s.minis[g.id]?.medal ? ` (${MEDALS[this.s.minis[g.id]?.medal ?? 0]})` : ''}`, act: () => this.openShrine(g) });
+    this.extraLabels.push({ x: sp.x, y: sp.y, text: `✦ ${g.shrine}`, color: '#e0a0ff' });
+  }
+
+  openShrine(g: MiniGame) {
+    this.guard(async () => {
+      const s = this.s;
+      const rec = s.minis[g.id] ?? { best: 0, medal: 0 };
+      const res = await playMini(g, { best: rec.best, hostImg: sheetPortrait('mon:' + g.host, 5) });
+      if (!res.runs) return;
+      const medal = Math.max(rec.medal, medalFor(g, Math.max(0, res.best)));
+      const gains: string[] = [];
+      for (let m = rec.medal + 1; m <= medal; m++) {
+        if (m === 1) { s.embers += 150; s.items.ward += 1; gains.push('150 embers', 'a Ward'); }
+        if (m === 2) { s.skip[2]++; s.items.fifty += 2; gains.push('a Skip Flask II', 'two 50/50s'); }
+        if (m === 3) { s.skip[3]++; s.items.scroll += 2; gains.push('a Skip Flask III', 'two Scrolls'); }
+      }
+      const practice = 10 * res.runs; s.embers += practice;
+      s.minis[g.id] = { best: Math.max(rec.best, res.best), medal };
+      saveState(s, true);
+      this.shrineStones.get(g.id)?.setFrame(String(medal));
+      if (gains.length) await banner(`${MEDALS[medal].toUpperCase()} MEDAL`, 'felled', `${g.name} · ${gains.join(', ')}`, 3500);
+      else toast(`+${practice} embers for practice`);
+      if (medal === 3) await this.grantAmulet('haste');
+      if (Object.values(s.minis).filter(m => m.medal >= 3).length >= 18 && medal === 3 && rec.medal < 3) toast('Gold at every shrine! A golden raccoon has joined the heroes in your character screen.', 6000);
+      const npc = NPCS.find(n => n.mini === g.id);
+      if (npc && medal >= 1 && rec.medal < 1 && s.npcs[npc.id] === 'met') toast(`${npc.name.split(',')[0]} would want to hear about this.`, 4000);
+      this.refreshNpc();
+    });
+  }
+
+  mainBossDown() { const b = this.region.bosses.find(b => !b.field); return !!b && !!this.s.bosses[b.id]?.defeated; }
+
+  npcStatus(n: Npc): 'unmet' | 'met' | 'done' | 'dead' | 'looted' {
+    const st = this.s.npcs[n.id];
+    if (st === 'done' || st === 'dead' || st === 'looted') return st;
+    if (n.fragile && this.mainBossDown()) { this.s.npcs[n.id] = 'dead'; return 'dead'; }
+    return st ?? 'unmet';
+  }
+
+  npcReady(n: Npc) { return (this.s.minis[n.mini]?.medal ?? 0) >= 1 && !!this.s.quests[n.camp]?.cleared; }
+
+  placeNpc(n: Npc) {
+    this.npcObjs.forEach(o => o.destroy()); this.npcObjs = [];
+    this.interactables = this.interactables.filter(i => i.data !== n);
+    const sp = this.npcSpot!;
+    const px = sp.x * TS + 8, py = sp.y * TS + 8;
+    const st = this.npcStatus(n);
+    const key = 'npc-' + n.sprite;
+    if (!this.sheetTex(key, n.sprite)) return;
+    const spr = this.add.sprite(px, py, key, 0).setDepth(py);
+    this.npcObjs.push(spr);
+    if (st === 'dead' || st === 'looted') {
+      spr.setAngle(90).setTint(0x8a8090).setAlpha(0.85);
+      this.npcObjs.push(this.add.ellipse(px, py + 5, 18, 6, 0x6a1010, 0.6).setDepth(py - 1));
+    } else {
+      // look around now and then
+      this.npcObjs.push(this.time.addEvent({ delay: 2600, loop: true, callback: () => spr.setFrame([0, 0, 2, 3, 1][Math.floor(Math.random() * 5)]) }) as unknown as Phaser.GameObjects.GameObject);
+    }
+    const label = st === 'dead' || st === 'looted' ? `Remains of ${n.name.split(',')[0]}` : n.name;
+    this.interactables.push({ kind: 'sign', x: sp.x, y: sp.y, radius: 1.6, data: n, label: () => st === 'dead' ? `${label} (search)` : st === 'looted' ? label : `Talk to ${n.name}`, act: () => this.talkNpc(n) });
+    this.extraLabels = this.extraLabels.filter(l => !(l.x === sp.x && l.y === sp.y));
+    this.extraLabels.push({ x: sp.x, y: sp.y, text: label, color: st === 'dead' || st === 'looted' ? '#9a93a8' : '#9ad8ff' });
+  }
+
+  /** Three blows fell a wanderer. They drop embers, never what they meant to give you. */
+  npcHits = new Map<string, number>();
+  hitNpc(n: Npc) {
+    const hits = (this.npcHits.get(n.id) ?? 0) + 1;
+    this.npcHits.set(n.id, hits);
+    const spr = this.npcObjs.find(o => o instanceof Phaser.GameObjects.Sprite) as Phaser.GameObjects.Sprite | undefined;
+    if (spr) {
+      spr.setTint(0xff6060);
+      this.tweens.add({ targets: spr, x: spr.x + (this.facing === 'left' ? -3 : this.facing === 'right' ? 3 : 0), y: spr.y + (this.facing === 'up' ? -3 : this.facing === 'down' ? 3 : 0), duration: 70, yoyo: true, onComplete: () => spr.clearTint() });
+    }
+    this.cameras.main.shake(90, 0.003);
+    const short = n.name.split(',')[0];
+    if (hits === 1) { toast(`${short}: “What... what are you doing?”`, 2200); return; }
+    if (hits === 2) { toast(`${short}: “Please... I have done nothing to you.”`, 2200); return; }
+    this.npcHits.delete(n.id);
+    this.guard(async () => {
+      const s = this.s;
+      s.npcs[n.id] = 'looted';
+      const embers = 250;
+      s.embers += embers;
+      saveState(s, true);
+      this.placeNpc(n);
+      this.refreshNpc();
+      const face = sheetPortrait(n.sprite, 5);
+      const sad = [
+        'I only wanted someone to listen.',
+        'I waited so long for someone to come.',
+        'I thought... you were the one who would help.',
+        'Tell them... I tried.',
+      ][[...n.id].reduce((a, c) => a + c.charCodeAt(0), 0) % 4];
+      await dialog(`<div class="npc-talk">${face ? `<img class="npc-face dead" src="${face}" alt="">` : ''}<div>
+          <div class="title">${esc(short)}</div>
+          <p class="npc-line">“Why...?”</p>
+          <p class="npc-line">“${esc(sad)}”</p>
+          <p class="meta">${esc(short)} falls still. You take ${embers} embers. Whatever they meant to give you is gone with them.</p></div></div>`,
+        [{ label: 'Leave', value: 'ok', primary: true, key: 'Enter' }]);
+      this.updateHud();
+    });
+  }
+
+  refreshNpc() {
+    const n = NPCS.find(n => n.region === this.region.id);
+    if (n && this.npcSpot) { this.placeNpc(n); this.labels.forEach(l => l.destroy()); this.labels = []; this.buildLabels(); }
+  }
+
+  talkNpc(n: Npc) {
+    this.guard(async () => {
+      const s = this.s, st = this.npcStatus(n);
+      let lines: string[], extra = '';
+      if (st === 'dead') {
+        lines = n.lines.dead.length ? n.lines.dead : [`${n.name} is gone.`];
+        s.embers += 200; s.npcs[n.id] = 'looted';
+        extra = '<p class="meta">You take what is left: 200 embers. Whatever they meant to give you is lost.</p>';
+      } else if (st === 'looted') {
+        lines = n.lines.dead.length ? [n.lines.dead[0]] : ['Nothing remains.'];
+      } else if (st === 'unmet') {
+        lines = n.lines.intro; s.npcs[n.id] = 'met';
+      } else if (st === 'done') {
+        lines = n.lines.after;
+      } else if (this.npcReady(n)) {
+        lines = n.lines.reward;
+        const c = charmById(n.charm)!;
+        s.charms[c.id] = true; s.npcs[n.id] = 'done';
+        wearIfFree(s, 'charm', c.id);
+        extra = `<div class="item acc-row" style="margin-top:12px">${accessoryImg(c.id, 40)}<span><b class="gold">${esc(c.name)}</b><br><small>${esc(c.effect)}</small></span></div>
+          <p class="meta">${wears(s, c.id) ? 'Worn. ' : ''}Change charms in the character screen (C).</p>`;
+      } else {
+        const mini = (s.minis[n.mini]?.medal ?? 0) >= 1, camp = !!s.quests[n.camp]?.cleared;
+        lines = mini ? n.lines.miniDone : camp ? n.lines.campDone : n.lines.waiting;
+      }
+      saveState(s, true);
+      const face = sheetPortrait(n.sprite, 5);
+      const dead = st === 'dead' || st === 'looted';
+      await dialog(`<div class="npc-talk">${face ? `<img class="npc-face ${dead ? 'dead' : ''}" src="${face}" alt="">` : ''}<div>
+          <div class="title">${esc(dead ? `Remains of ${n.name.split(',')[0]}` : n.name)}</div>
+          ${lines.map(l => `<p class="npc-line">${dead ? esc(l) : `“${esc(l)}”`}</p>`).join('')}${extra}</div></div>`,
+        [{ label: 'Leave', value: 'ok', primary: true, key: 'Enter' }]);
+      this.updateHud();
+      this.refreshNpc();
+    });
+  }
+
+  // ---------- map steles and the fog over the map ----------
+  // Every section of a land is under cloud until you read its stele (zoomed in or out). Only a circle
+  // around where you stand right now shows through; walk away and the fog closes behind you.
+  mapFog?: Phaser.GameObjects.RenderTexture;
+  mapMarker?: Phaser.GameObjects.Arc;
+  steleIcons: Phaser.GameObjects.Image[] = [];
+  fogAt = '';
+  static SIGHT = 100; // px radius you can see around you while a section is unmapped
+  mapRevealed(sec: number) { return sec < 0 || !!this.s.maps?.[`${this.region.id}:${sec}`] || this.observer; }
+  /** is this tile hidden on the map? */
+  fogged(tx: number, ty: number) {
+    if (this.mapRevealed(territoryAt(this.region.id, tx, ty))) return false;
+    if (!this.player) return true;
+    return Math.hypot(tx * TS + 8 - this.player.x, ty * TS + 8 - this.player.y) > World.SIGHT * 0.8;
+  }
+
+  buildMapFog() {
+    this.mapFog?.destroy();
+    if (!this.textures.exists('fogsight')) {
+      const B = World.SIGHT, c = document.createElement('canvas'); c.width = c.height = B * 2;
+      const g = c.getContext('2d')!, gr = g.createRadialGradient(B, B, B * 0.3, B, B, B);
+      gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.6, 'rgba(0,0,0,.85)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, B * 2, B * 2);
+      this.textures.addCanvas('fogsight', c);
+    }
+    this.buildFogTexture();
+    this.mapFog = this.add.renderTexture(0, 0, MAP_W * TS, MAP_H * TS).setOrigin(0, 0).setDepth(19000);
+    this.fogAt = '';
+    this.redrawMapFog();
+    // where you are, so you can find yourself on a dark map
+    this.mapMarker = this.add.circle(this.player?.x ?? 0, this.player?.y ?? 0, 5, 0xffe08a, 1).setStrokeStyle(2, 0x3a2a10).setDepth(19500).setVisible(false);
+    this.tweens.add({ targets: this.mapMarker, alpha: 0.55, duration: 700, yoyo: true, repeat: -1 });
+    this.applyLabels();
+  }
+
+  redrawMapFog() {
+    const rt = this.mapFog; if (!rt) return;
+    rt.clear();
+    rt.draw('mapfog-all', -24, -24);
+    if (this.player) rt.erase('fogsight', this.player.x - World.SIGHT, this.player.y - World.SIGHT);
+  }
+
+  /** One seamless cloud over the whole land, with every mapped territory cut out along its wavy border. */
+  buildFogTexture() {
+    const w = MAP_W * TS + 48, h = MAP_H * TS + 48;
+    const base = fogBase(w, h, this.region.id);
+    const tex = this.textures.exists('mapfog-all') ? this.textures.get('mapfog-all') as Phaser.Textures.CanvasTexture : this.textures.createCanvas('mapfog-all', w, h)!;
+    const g = tex.getContext();
+    g.globalCompositeOperation = 'source-over';
+    g.clearRect(0, 0, w, h);
+    g.drawImage(base, 0, 0);
+    const terr = territories(this.region.id);
+    const open = terr.list.filter(tt => this.mapRevealed(tt.id)).map(tt => tt.id);
+    if (open.length) {
+      // tile-sized mask of the mapped territories, blown up and blurred for a soft, ragged edge
+      const m = document.createElement('canvas'); m.width = MAP_W; m.height = MAP_H;
+      const mg = m.getContext('2d')!; mg.fillStyle = '#000';
+      for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (open.includes(terr.grid[y][x])) mg.fillRect(x, y, 1, 1);
+      g.globalCompositeOperation = 'destination-out';
+      g.filter = 'blur(10px)';
+      g.imageSmoothingEnabled = true;
+      g.drawImage(m, 24, 24, MAP_W * TS, MAP_H * TS);
+      g.filter = 'none';
+      g.globalCompositeOperation = 'source-over';
+    }
+    tex.refresh();
+  }
+
+  steleSeen(sec: number) { return !!this.s.seenSteles?.[`${this.region.id}:${sec}`] || this.observer; }
+  /** a stele you pass close to (within sight) goes on your map for good, even through the fog */
+  spotSteles() {
+    if (!this.player) return;
+    for (const p of this.wmap.pillars ?? []) {
+      if (this.steleSeen(p.sec)) continue;
+      if (Math.hypot(p.x * TS + 8 - this.player.x, p.y * TS + 8 - this.player.y) > World.SIGHT * 0.85) continue;
+      this.s.seenSteles = { ...(this.s.seenSteles ?? {}), [`${this.region.id}:${p.sec}`]: true };
+      if (!this.mapRevealed(p.sec)) toast('You spot a map stele. It is marked on your map now.', 2500);
+      this.applyLabels();
+    }
+  }
+
+  /** keep the clear circle on the player (only matters while the map is zoomed out) */
+  fogFollow() {
+    if (!this.mapFog || !this.player) return;
+    const at = `${Math.round(this.player.x / 12)},${Math.round(this.player.y / 12)}`;
+    if (at === this.fogAt) return;
+    this.fogAt = at;
+    this.spotSteles();
+    this.redrawMapFog();
+    this.applyLabels();
+  }
+
+  // One stele per land stands open (the one in the campfire's section). The other two are watched by a
+  // guardian: an easy fight, but you have to win it to earn that map.
+  static GUARDIANS = ['LanternGreen', 'Cyclope', 'KappaGreen', 'Bamboo', 'Octopus2', 'LanternRed', 'SpiderYellow', 'Mouse', 'Racoon'];
+  homeTerritory() { return territoryAt(this.region.id, this.camp.x, this.camp.y); }
+  terrName(sec: number) { return territories(this.region.id).list[sec]?.name ?? 'reaches'; }
+  steleGuarded(sec: number) { return sec !== this.homeTerritory() && !this.mapRevealed(sec); }
+  guardianFor(sec: number) {
+    const n = regions.findIndex(r => r.id === this.region.id) * 3 + sec;
+    const sheet = World.GUARDIANS[n % World.GUARDIANS.length];
+    const title = this.terrName(sec).replace(/(^|[ -])([a-z])/g, (_, a, b) => a + b.toUpperCase());
+    return { sheet, name: `Keeper of the ${title}` };
+  }
+
+  placeSteles() {
+    this.steleIcons = [];
+    for (const p of this.wmap.pillars ?? []) {
+      const px = p.x * TS + 8, py = p.y * TS + 8;
+      const read = () => this.mapRevealed(p.sec);
+      // shown on the zoomed-out map even through fog, so you know where to go
+      const icon = this.add.image(px, py - 8, 'stele', '0').setDepth(19600).setVisible(false).setData('sec', p.sec);
+      this.steleIcons.push(icon);
+      const img = this.add.image(px, py - 8, 'stele', read() ? '1' : '0').setDepth(py);
+      const glow = this.add.circle(px, py - 12, 10, 0xffd27a, read() ? 0 : 0.16).setDepth(py - 1).setBlendMode(Phaser.BlendModes.ADD);
+      if (!read()) this.tweens.add({ targets: glow, alpha: 0.04, scale: 1.3, duration: 1300, yoyo: true, repeat: -1 });
+      // the guardian stands in front of the stele until beaten
+      let keeper: Phaser.GameObjects.Sprite | undefined;
+      if (this.steleGuarded(p.sec)) {
+        const gd = this.guardianFor(p.sec), key = 'mon-' + gd.sheet;
+        if (this.sheetTex(key, 'mon:' + gd.sheet)) {
+          if (!this.anims.exists(key + '-idle')) this.anims.create({ key: key + '-idle', frames: [0, 4, 8, 12].map(f => ({ key, frame: f })), frameRate: 5, repeat: -1 });
+          keeper = this.add.sprite(px + 12, py + 2, key, 0).setDepth(py + 2).play(key + '-idle');
+        }
+      }
+      this.interactables.push({ kind: 'sign', x: p.x, y: p.y, radius: 1.6,
+        label: () => read() ? 'A map stele (already read)' : this.steleGuarded(p.sec) ? `${this.guardianFor(p.sec).name} guards this stele` : 'Read the map stele',
+        act: () => this.readStele(p.sec, img, glow, keeper) });
+    }
+  }
+
+  /** a short, easy fight: entry-level questions from this land, 3 hearts, soft hits */
+  async fightKeeper(sec: number): Promise<boolean> {
+    const gd = this.guardianFor(sec);
+    const choice = await dialog(`<div class="title">${esc(gd.name)}</div>
+      <p style="line-height:1.6">It will not let you read the stele until you prove you know a little of this land.</p>
+      <p class="meta">3 hits to win · each wrong answer costs 15 HP (you have ${this.s.hp}).</p>`,
+      [{ label: 'Fight for the map', value: 'fight', primary: true, key: 'Enter' }, { label: 'Not now', value: 'leave', key: 'Esc' }]);
+    if (choice !== 'fight') return false;
+    const easy = this.region.quests.flatMap(q => q.questions)
+      .filter(q => q.type === 'mcq' && !q.code && (!q.level || q.level === 'entry') && q.tier !== 'hard');
+    const pool = shuffle(easy.length >= 5 ? easy : this.region.quests.flatMap(q => q.questions)).slice(0, 6);
+    const res = await runBattle({
+      kind: 'quest', name: gd.name, subtitle: 'Guardian of a map stele', scene: this.sceneFor(Math.floor(this.player.x / TS), Math.floor(this.player.y / TS)),
+      foeArt: this.spriteFromSheet('mon:' + gd.sheet), heroArt: this.heroArt(),
+      questions: pool, enemyHp: 3, dmgPerCorrect: 1, enemyHit: 15, embersPerCorrect: 10, state: this.s, hearts: true,
+    });
+    if (res.outcome === 'lose') { await this.die(); saveState(this.s, true); return false; }
+    if (res.outcome !== 'win') { toast(`${gd.name} still stands by the stele.`); return false; }
+    return true;
+  }
+
+  readStele(sec: number, img: Phaser.GameObjects.Image, glow: Phaser.GameObjects.Arc, keeper?: Phaser.GameObjects.Sprite) {
+    if (this.mapRevealed(sec)) { toast(`This stele shows the ${this.terrName(sec)} of ${this.region.name}. You already carry it.`); return; }
+    this.guard(async () => {
+      if (this.steleGuarded(sec)) {
+        if (!(await this.fightKeeper(sec))) return;
+        if (keeper) await new Promise<void>(res => this.tweens.add({ targets: keeper, alpha: 0, y: keeper.y - 10, duration: 600, onComplete: () => { keeper.destroy(); res(); } }));
+        await banner('GUARDIAN FELLED', 'felled', 'The stele is yours to read', 1800);
+      }
+      this.s.maps = { ...(this.s.maps ?? {}), [`${this.region.id}:${sec}`]: true };
+      saveState(this.s, true);
+      img.setFrame('1'); this.tweens.killTweensOf(glow); glow.setAlpha(0);
+      // pull back to the whole map and watch the fog lift from this section
+      const before = this.zoomLevel;
+      this.setZoom(this.minZoom());
+      // a copy of the section's cloud sits on top while the real fog is redrawn without it, then fades
+      const old = this.textures.get('mapfog-all').getSourceImage() as HTMLCanvasElement;
+      const copy = document.createElement('canvas'); copy.width = old.width; copy.height = old.height; copy.getContext('2d')!.drawImage(old, 0, 0);
+      if (this.textures.exists('mapfog-veil')) this.textures.remove('mapfog-veil');
+      this.textures.addCanvas('mapfog-veil', copy);
+      const veil = this.add.image(-24, -24, 'mapfog-veil').setOrigin(0, 0).setDepth(19001);
+      this.buildFogTexture();
+      this.redrawMapFog();
+      this.applyLabels();
+      await new Promise<void>(res => this.tweens.add({ targets: veil, alpha: 0, duration: 1600, delay: 300, ease: 'Sine.inOut', onComplete: () => { veil.destroy(); res(); } }));
+      const left = territories(this.region.id).list.filter(tt => !this.mapRevealed(tt.id)).length;
+      await banner('MAP FRAGMENT', 'felled', `The ${this.terrName(sec)} of ${this.region.name}${left ? ` · ${left} part${left > 1 ? 's' : ''} still in fog` : ' · this land is fully mapped'}`, 2600);
+      this.setZoom(before);
+    });
+  }
+
+  // ---------- the hidden lift and the Eternal City ----------
+  liftPlaced = false;
+  liftSparks?: Phaser.Time.TimerEvent;
+  /** While the lift tree still stands, it sheds slow blue sparks so a curious player can spot it. */
+  liftHint() {
+    const lf = this.wmap.lift;
+    if (!lf || this.liftSparks || this.s.broken.includes(this.bk(lf.x, lf.y))) return;
+    const cx = lf.x * TS + 8, cy = lf.y * TS + 6;
+    const sp = secretFor(this.region.id);
+    const hue = sp?.hint ?? 0x6fc3ff;
+    const glow = this.add.circle(cx, cy, 8, sp ? hue : 0x2a6ab0, 0.22).setDepth(cy + 1).setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({ targets: glow, alpha: 0.06, scale: 1.25, duration: 1600, yoyo: true, repeat: -1 });
+    this.liftSparks = this.time.addEvent({ delay: 150, loop: true, callback: () => {
+      if (this.s.broken.includes(this.bk(lf.x, lf.y))) { glow.destroy(); this.liftSparks?.remove(); return; }
+      const v = this.cameras.main.worldView;
+      if (cx < v.x - 20 || cx > v.right + 20 || cy < v.y - 20 || cy > v.bottom + 20) return;
+      const x = cx - 7 + Math.random() * 14, y = cy - 4 + Math.random() * 10;
+      const col = sp ? [hue, hue, 0xffffff][Math.floor(Math.random() * 3)] : [0x9ad8ff, 0x6fc3ff, 0xdff4ff][Math.floor(Math.random() * 3)];
+      const sz = Math.random() < 0.3 ? 2 : 1;
+      const p = this.add.rectangle(x, y, sz, sz, col).setDepth(15000).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({ targets: p, alpha: { from: 0, to: 0.95 }, duration: 350, yoyo: true, hold: 500 });
+      this.tweens.add({ targets: p, y: y - 10 - Math.random() * 8, x: x + (Math.random() - 0.5) * 6, duration: 1300, onComplete: () => p.destroy() });
+    } });
+  }
+
+  placeLift() {
+    this.liftHint();
+    const lf = this.wmap.lift;
+    if (!lf || this.liftPlaced || !this.s.broken.includes(this.bk(lf.x, lf.y))) return;
+    this.liftPlaced = true;
+    const px = lf.x * TS + 8, py = lf.y * TS + 8;
+    const sp = secretFor(this.region.id);
+    this.add.image(px, py, sp ? 'hidden-way' : 'lift').setDepth(py - 8);
+    const glow = this.add.circle(px, py, 10, sp?.hint ?? 0x9ad8ff, 0.2).setDepth(py - 9);
+    this.tweens.add({ targets: glow, alpha: 0.05, scale: 1.4, duration: 1100, yoyo: true, repeat: -1 });
+    if (sp) { const core = this.add.circle(px, py + 0.5, 3.5, sp.hint, 0.55).setDepth(py - 7).setBlendMode(Phaser.BlendModes.ADD); this.tweens.add({ targets: core, alpha: 0.2, duration: 800, yoyo: true, repeat: -1 }); }
+    this.interactables.push({ kind: 'sign', x: lf.x, y: lf.y, radius: 1.3, label: () => sp ? 'Go down' : 'Step onto the lift', act: () => this.rideLift() });
+  }
+
+  spriteFromSheet(id: string, size = 16): SpriteArt {
+    const img = sheetImage(id);
+    const c = document.createElement('canvas'); c.width = size; c.height = size;
+    const g = c.getContext('2d')!; g.imageSmoothingEnabled = false;
+    if (img) g.drawImage(img, 0, 0, 16, 16, 0, 0, size, size);
+    return { img: c, sx: 0, sy: 0, w: size, h: size };
+  }
+
+  rideLift() {
+    const sp = secretFor(this.region.id);
+    if (sp) { this.guard(() => this.enterSecret(sp)); return; }
+    this.guard(async () => {
+      const s = this.s;
+      if (this.riding) this.toggleRide();
+      if (this.flying) this.toggleFly();
+      await playDescent(this.canvases['hero']);
+      const res = await runCity({
+        hero: this.canvases['hero'],
+        wardenImg: id => sheetImage('mon:' + (WARDENS.find(w => w.id === id)?.sheet ?? 'Spirit')),
+        monsterImg: id => sheetImage('mon:' + id),
+        beaten: s.legacy.wardens,
+        warden: id => this.fightWarden(id),
+        boss: () => this.fightElderhorn(),
+        chestOpened: !!s.legacy.chest,
+        openChest: () => {
+          s.legacy.chest = true; s.embers += 300; s.skip[2]++; s.items.ward++;
+          saveState(s, true);
+          return 'The chest creaks open: 300 embers, a Skip Flask II and a Ward. Above you, something unlatches…';
+        },
+      });
+      const lf = this.wmap.lift!;
+      this.player.setPosition((lf.x + 1) * TS + 8, lf.y * TS + 8);
+      if (res === 'died') { await this.die({ x: lf.x + 1, y: lf.y }); return; }
+      if (res === 'won') await dialog(`<div class="title">The lift rises</div><p style="line-height:1.6">Elderhorn's light fades into the false stars. The city will stay down there, unported and unafraid. You can ride down again whenever you like.</p>`, [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
+      saveState(s, true);
+    });
+  }
+
+  async fightWarden(id: string): Promise<string> {
+    const w = WARDENS.find(w => w.id === id)!;
+    const choice = await dialog(`<div class="title">${esc(w.name)}</div><p style="line-height:1.6">${esc(w.intro)}</p><p class="meta">${QUEST_ENEMY_HITS - 1} hits to win · each wrong answer costs ${QUEST_HIT} HP (you have ${this.s.hp}).</p>`,
+      [{ label: 'Fight', value: 'fight', primary: true, key: 'Enter' }, { label: 'Leave it be', value: 'leave', key: 'Esc' }]);
+    if (choice !== 'fight') return 'fled';
+    const res = await runBattle({
+      kind: 'quest', name: w.name, subtitle: 'Eternal City', scene: 'eternal', foeArt: this.spriteFromSheet('mon:' + w.sheet), heroArt: this.heroArt(),
+      questions: shuffle(LEGACY_QS).slice(0, 7), enemyHp: QUEST_ENEMY_HITS - 1, dmgPerCorrect: 1, enemyHit: QUEST_HIT, embersPerCorrect: 15, state: this.s, hearts: true,
+    });
+    if (res.outcome === 'win') {
+      this.s.legacy.wardens[id] = true; saveState(this.s, true);
+      await banner('WARDEN FELLED', 'felled', `${w.name} fades. Elderhorn's light dims a little.`, 3000);
+      await this.grantAmulet('veil');
+      return 'win';
+    }
+    return res.outcome === 'lose' ? 'lose' : 'fled';
+  }
+
+  async fightElderhorn(): Promise<string> {
+    const s = this.s, E = ELDERHORN;
+    const choice = await dialog(`<div class="title">${esc(E.name)}</div><div class="subtitle">${esc(E.title)}</div><p style="line-height:1.6">${esc(E.intro)}</p>
+      <p class="meta">Phase II starts at half health. Abandoning counts as death.</p>`,
+      [{ label: 'Pass through the fog', value: 'fight', primary: true, key: 'Enter' }, { label: 'Turn back', value: 'leave', key: 'Esc' }]);
+    if (choice !== 'fight') return 'fled';
+    // hidden: every warden you felled softens the spirit
+    const k = Object.values(s.legacy.wardens).filter(Boolean).length;
+    const easy = k >= 2, hardMode = k === 0;
+    const pool = shuffle(LEGACY_QS);
+    const phase2 = easy ? shuffle(LEGACY_HARD).slice(0, 3) : hardMode ? shuffle([...LEGACY_WRITES, ...shuffle(LEGACY_HARD).slice(0, 5)]) : shuffle(LEGACY_HARD);
+    const dmg = bossDamage(s, 'python-core');
+    const rec = s.bosses[E.id] ?? { defeated: false, attempts: 0 };
+    rec.attempts++; s.bosses[E.id] = rec;
+    const res = await runBattle({
+      kind: 'boss', name: E.name, subtitle: E.title, scene: 'eternal', foeArt: this.art('boss-spirit-stag', 48), heroArt: this.heroArt(),
+      questions: pool, phase2, phase2Text: 'Elderhorn rears. Its antlers blaze with every script that was never ported.',
+      codeReads: codeReadsFor(LEGACY_HARD, [...pool, ...phase2]),
+      enemyHp: hardMode ? E.hp + 40 : E.hp, dmgPerCorrect: dmg, enemyHit: Math.round(E.hit * (easy ? 0.7 : hardMode ? 1.1 : 1)), embersPerCorrect: 20, state: s,
+    });
+    if (res.outcome === 'win') {
+      const first = !rec.defeated;
+      rec.defeated = true; rec.at = rec.at ?? Date.now();
+      if (first) { s.embers += 800; s.skip[3]++; s.maxFlasks++; }
+      saveState(s, true);
+      await banner('GREAT SPIRIT FELLED', 'felled', first ? 'Elderhorn · +800 embers · Skip Flask III · +1 flask · Ancestral Antlers' : 'Elderhorn', 4000);
+      if (first) toast('New look unlocked: Ancestral Antlers. Press C to wear them.', 5000);
+      return 'win';
+    }
+    return res.outcome === 'lose' ? 'lose' : 'fled';
+  }
+
+  // ---------- the hidden places beyond the Cradle ----------
+  async enterSecret(sp: SecretPlace) {
+    const s = this.s;
+    if (this.riding) this.toggleRide();
+    if (this.flying) this.toggleFly();
+    s.secrets = s.secrets ?? {};
+    const crossed = !!s.secrets[sp.region]?.trial;
+    const beaten = !!s.bosses[sp.boss.id]?.defeated;
+    let go: string | null = 'trial';
+    if (crossed) {
+      go = await dialog(`<div class="title">${esc(sp.trial.name)}</div><p style="line-height:1.6">You have crossed it before. ${beaten ? `${esc(sp.boss.name)} is gone, but its echo still waits at the end.` : `${esc(sp.boss.name)} still waits at the end.`}</p>`,
+        [{ label: `Go straight to ${sp.boss.name}`, value: 'boss', primary: true, key: 'Enter' }, { label: 'Run the trial again', value: 'trial' }, { label: 'Leave', value: 'leave', key: 'Esc' }]);
+      if (go === 'leave' || go === null) return;
+    }
+    if (go === 'trial') {
+      const out = await runTrial(sp, this.canvases['hero']);
+      if (out.coins) { s.embers += out.coins * 3; }
+      if (out.result !== 'won') {
+        saveState(s, true); this.updateHud();
+        if (out.result === 'failed') toast(`Thrown back out.${out.coins ? ` You kept ${out.coins * 3} embers.` : ''} The way down stays open.`, 4000);
+        return;
+      }
+      const first = !crossed;
+      s.secrets[sp.region] = { trial: true };
+      if (first) s.embers += 150;
+      saveState(s, true); this.updateHud();
+      await banner('TRIAL CROSSED', 'felled', `${sp.trial.name}${first ? ' · +150 embers' : ''}${out.coins ? ` · ${out.coins} ${out.coins === 1 ? 'pickup' : 'pickups'}, +${out.coins * 3} embers` : ''}`, 2800);
+    }
+    await this.fightSecretBoss(sp);
+  }
+
+  async fightSecretBoss(sp: SecretPlace) {
+    const s = this.s, B = sp.boss, region = this.region;
+    const choice = await dialog(`<div class="title">${esc(B.name)}</div><div class="subtitle">${esc(B.title)}</div><p style="line-height:1.6">${esc(B.intro)}</p>
+      <p class="meta">This spirit does not test syntax. It tests judgment: how you would build, ship and run things. Phase II starts at half health. No clock. Abandoning counts as death.</p>`,
+      [{ label: 'Pass through the fog', value: 'fight', primary: true, key: 'Enter' }, { label: 'Turn back', value: 'leave', key: 'Esc' }]);
+    if (choice !== 'fight') return;
+    const rec = s.bosses[B.id] ?? { defeated: false, attempts: 0 };
+    rec.attempts++; s.bosses[B.id] = rec;
+    const res = await runBattle({
+      kind: 'boss', name: B.name, subtitle: B.title, scene: (region.scene as SceneKind) ?? 'colosseum', foeArt: this.art('boss-' + B.sprite, 48), heroArt: this.heroArt(),
+      questions: shuffle(sp.qs), phase2: shuffle(sp.hard), phase2Text: B.phase2Text,
+      enemyHp: B.hp, dmgPerCorrect: bossDamage(s, region.id), enemyHit: bossHit(s, region.id, B.hit), embersPerCorrect: 20, state: s,
+    });
+    const lf = this.wmap.lift!;
+    this.player.setPosition((lf.x + 1) * TS + 8, lf.y * TS + 8);
+    if (res.outcome === 'win') {
+      const first = !rec.defeated;
+      rec.defeated = true; rec.at = rec.at ?? Date.now();
+      if (first) { s.embers += 600; s.skip[2]++; }
+      saveState(s, true); this.updateHud();
+      await banner('HIDDEN SPIRIT FELLED', 'felled', first ? `${B.name} · +600 embers · Skip Flask II · ${sp.reward.name}` : B.name, 4000);
+      if (first) toast(`New look unlocked: ${sp.reward.name}. Press C to try it on.`, 5000);
+    } else if (res.outcome === 'lose') {
+      await this.die({ x: lf.x + 1, y: lf.y });
+    } else saveState(s, true);
+  }
+
+  // ---------- hidden grove ----------
+  groveOpen() { const gr = this.wmap.grove; return !gr || this.s.broken.includes(this.bk(gr.door.x, gr.door.y)); }
+
+  makeCanopy() {
+    const gr = this.wmap.grove;
+    if (!gr || this.groveOpen() || this.observer) return;
+    const tiles = this.ground.tilemap.getTileset('tiles')!;
+    const layer = this.ground.tilemap.createBlankLayer('canopy', tiles)!;
+    for (let y = gr.y + 1; y < gr.y + gr.h - 1; y++) for (let x = gr.x + 1; x < gr.x + gr.w - 1; x++)
+      layer.putTileAt(this.tileFor((x + y) % 3 ? A.T.TREE : A.T.TREE2, x, y), x, y);
+    layer.setDepth(14000);
+    this.canopy = layer;
+  }
+
+  openGrove(fresh: boolean) {
+    if (this.canopy) {
+      const c = this.canopy; this.canopy = undefined;
+      this.tweens.add({ targets: c, alpha: 0, duration: 900, onComplete: () => c.destroy() });
+    }
+    this.labels.forEach(l => l.destroy()); this.labels = []; this.buildLabels();
+    if (fresh) {
+      saveState(this.s, true);
+      const hb = this.region.bosses.find(b => b.hidden);
+      this.areaTitle('A Hidden Grove', hb ? `Something old sleeps here: ${hb.name}` : 'Chests no map has ever shown');
+    }
+  }
+
+  // ---------- Ashwing: flight ----------
+  toggleFly() {
+    if (!this.s.gear['dragon']) { toast('You have no dragon. Some say one sleeps behind the trees.'); return; }
+    const body = this.player.body as Phaser.Physics.Arcade.Body;
+    if (!this.flying) {
+      if (this.riding) this.toggleRide();
+      this.flying = true;
+      body.checkCollision.none = true;
+      this.dragonShadow = this.add.ellipse(this.player.x, this.player.y + 6, 22, 7, 0x000000, 0.28);
+      this.dragon = this.add.sprite(this.player.x, this.player.y - 14, 'dragon', '0');
+      this.player.setOrigin(0.5, 0.5 + 20 / 16).setOffset(3, 9 + 20);
+      this.cameras.main.shake(120, 0.003);
+      toast('Ashwing takes to the sky. (F to land)', 2200);
+    } else {
+      const tx = Math.floor(this.player.x / TS), ty = Math.floor((this.player.y + 5) / TS);
+      const blocked = [[-4, 0], [4, 0]].some(([dx]) => isBlocked(this.grid, Math.floor((this.player.x + dx) / TS), ty)) || isBlocked(this.grid, tx, ty);
+      if (blocked) { toast('Nowhere to land here. Find open ground.'); return; }
+      this.flying = false;
+      body.checkCollision.none = this.observer;
+      this.dragon?.destroy(); this.dragon = undefined;
+      this.dragonShadow?.destroy(); this.dragonShadow = undefined;
+      this.player.setOrigin(0.5, 0.5).setOffset(3, 9);
+    }
+  }
+
+  // ---------- observer mode (admin) ----------
+  observerUi() {
+    document.getElementById('obsctl')?.remove();
+    if (!this.registry.get('admin')) return;
+    const el = document.createElement('div');
+    el.id = 'obsctl';
+    el.innerHTML = this.observer
+      ? `<select class="btn">${regions.map(r => `<option value="${r.id}" ${r.id === this.region.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select><button class="btn primary" data-o="exit">Exit observer</button>`
+      : `<button class="btn" data-o="enter" title="Admin only: fly over every region without saving">Observer</button>`;
+    document.body.appendChild(el);
+    el.querySelector<HTMLSelectElement>('select')?.addEventListener('change', e => {
+      const id = (e.target as HTMLSelectElement).value;
+      this.scene.restart({ region: id, spawn: 'camp', observer: true });
+    });
+    el.querySelector<HTMLButtonElement>('[data-o]')!.onclick = () => {
+      if (isOpen() || (this.busy && !this.observer)) return;
+      if (!this.observer) {
+        this.registry.set('obsBackup', { pos: { ...this.s.pos }, region: this.s.region });
+        saveState(this.s, true);
+        this.scene.restart({ region: this.region.id, observer: true });
+      } else {
+        const b = this.registry.get('obsBackup') as { pos: { x: number; y: number }; region: string } | undefined;
+        if (b) { this.s.pos = b.pos; this.s.region = b.region; }
+        saving.off = false;
+        this.scene.restart({ region: this.s.region });
+      }
+    };
+  }
+
+  // ---------- zoom & map labels ----------
+  labels: Phaser.GameObjects.Text[] = [];
+  zoomLevel = 0;
+  zoomBeforeMap = 0;
+  buildLabels() {
+    const r = this.region;
+    const groveOpen = this.groveOpen();
+    const mk = (x: number, y: number, text: string, color = '#f0e6d0') => {
+      const t = this.add.text(x * TS + 8, y * TS - 4, text, { fontFamily: 'Georgia, serif', fontSize: '28px', color, stroke: '#000', strokeThickness: 6 })
+        .setOrigin(0.5, 1).setDepth(20000).setVisible(false);
+      this.labels.push(t);
+    };
+    for (const q of r.quests) mk(q.x, q.y, `${q.enemy}\n${q.topic}`);
+    for (const b of r.bosses) if (!b.hidden || groveOpen) mk(b.x, b.y - 2, b.name, '#ff8a70');
+    for (const f of r.forges) mk(f.x, f.y, f.name, '#a0d8ff');
+    for (const l of this.extraLabels) mk(l.x, l.y, l.text, l.color);
+    if (wears(this.s, 'eye') && this.wmap.grove && !groveOpen) mk(this.wmap.grove.x + 5, this.wmap.grove.y + 4, '◈ Hidden grove', '#9ad8ff');
+    mk(this.camp.x, this.camp.y, 'Campfire', '#f8c060');
+    mk(PROVING.x, PROVING.y - 2, 'The Coliseum', '#f8e070');
+    for (const g of GATES) {
+      const { target, open } = this.gateInfo(g.dir);
+      if (target) mk(g.x, g.y, `${open ? '' : 'Sealed: '}${target.name}`, open ? '#9ad8ff' : '#b08ad8');
+    }
+    const t = this.add.text((MAP_W * TS) / 2, 40, this.region.name, { fontFamily: 'Georgia, serif', fontSize: '56px', color: '#e8c170', stroke: '#000', strokeThickness: 10 })
+      .setOrigin(0.5, 0).setDepth(20000).setVisible(false).setData('title', true);
+    this.labels.push(t);
+    this.applyLabels();
+  }
+
+  /** map labels (monster names and topics) can be switched off; the choice is remembered in this browser */
+  labelsOn = (() => { try { return localStorage.getItem('pythonborne.labels') === 'on'; } catch { return false; } })(); // off until the player turns them on
+  toggleLabels() {
+    this.labelsOn = !this.labelsOn;
+    try { localStorage.setItem('pythonborne.labels', this.labelsOn ? 'on' : 'off'); } catch { /* storage unavailable */ }
+    this.applyLabels();
+    toast(this.labelsOn ? 'Map labels shown' : 'Map labels hidden (press L to show them again)', 1800);
+    const b = document.querySelector<HTMLButtonElement>('#zoomctl [data-z=labels]');
+    if (b) b.classList.toggle('off', !this.labelsOn);
+  }
+  applyLabels() {
+    const zoomedOut = this.zoomLevel < 1.9;
+    if (zoomedOut && this.player && this.mapFog && this.fogAt !== `${Math.round(this.player.x / 12)},${Math.round(this.player.y / 12)}`) { this.fogAt = `${Math.round(this.player.x / 12)},${Math.round(this.player.y / 12)}`; this.redrawMapFog(); }
+    for (const t of this.labels) {
+      const fogged = !t.getData('title') && this.fogged(Math.floor(t.x / TS), Math.floor((t.y + 6) / TS));
+      t.setVisible(zoomedOut && !fogged && (this.labelsOn || !!t.getData('title'))); t.setScale(0.5 / (this.zoomLevel || 1));
+    }
+    this.mapFog?.setVisible(true); // the fog is there zoomed in too: you only see around you until you read the stele
+    for (const ic of this.steleIcons) ic.setVisible(this.steleSeen(ic.getData('sec')) && !this.mapRevealed(ic.getData('sec'))).setScale(zoomedOut ? Math.max(1, 1.6 / (this.zoomLevel || 1)) : 1);
+    if (this.mapMarker) { this.mapMarker.setVisible(zoomedOut); this.mapMarker.setScale(2 / (this.zoomLevel || 1)); }
+  }
+
+  minZoom() { const { width, height } = this.scale; return Math.min(width / (MAP_W * TS), height / (MAP_H * TS)); }
+  setZoom(z: number) {
+    const cam = this.cameras.main;
+    this.zoomLevel = Phaser.Math.Clamp(z, this.minZoom(), 6);
+    cam.setZoom(this.zoomLevel);
+    const { width, height } = this.scale;
+    const overview = width / this.zoomLevel >= MAP_W * TS - 1 || height / this.zoomLevel >= MAP_H * TS - 1;
+    if (overview) { cam.removeBounds(); cam.stopFollow(); cam.centerOn((MAP_W * TS) / 2, (MAP_H * TS) / 2); }
+    else if (this.player) { cam.setBounds(0, 0, MAP_W * TS, MAP_H * TS); cam.startFollow(this.player, true, 0.15, 0.15); }
+    this.applyLabels();
+  }
+  toggleMap() {
+    if (this.zoomLevel > this.minZoom() + 0.01) { this.zoomBeforeMap = this.zoomLevel; this.setZoom(this.minZoom()); }
+    else this.setZoom(this.zoomBeforeMap || 3);
+  }
+  zoomControls() {
+    document.getElementById('zoomctl')?.remove();
+    const z = document.createElement('div');
+    z.id = 'zoomctl';
+    z.innerHTML = `<button class="btn" data-z="in" title="Zoom in (+ or mouse wheel)">+</button><button class="btn" data-z="out" title="Zoom out (-)">−</button><button class="btn" data-z="map" title="Whole map (M)">Map</button><button class="btn ${this.labelsOn ? '' : 'off'}" data-z="labels" title="Show or hide monster names on the map (L)">Labels</button><button class="btn col-quick" data-z="coliseum" title="The Coliseum: duels and the leaderboard (P)">⚔ Coliseum</button>`;
+    document.body.appendChild(z);
+    z.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => {
+      if (isOpen()) return;
+      if (b.dataset.z === 'in') this.setZoom(this.zoomLevel * 1.25);
+      else if (b.dataset.z === 'out') this.setZoom(this.zoomLevel / 1.25);
+      else if (b.dataset.z === 'labels') this.toggleLabels();
+      else if (b.dataset.z === 'coliseum') this.coliseum();
+      else this.toggleMap();
+    });
+  }
+
+  // ---------- chests ----------
+  placeChest(c: ChestDef) {
+    if (this.chestSprites.has(c.id)) return;
+    if (c.hidden && !this.s.broken.includes(this.bk(c.x, c.y))) return;
+    const opened = !!this.s.chests[c.id];
+    const spr = this.add.sprite(c.x * TS + 8, c.y * TS + 8, 'chest', opened ? '1' : '0').setDepth(c.y * TS + 8);
+    this.chestSprites.set(c.id, spr);
+    const body = this.physics.add.staticImage(c.x * TS + 8, c.y * TS + 10, 'chest', '0').setVisible(false);
+    (body.body as Phaser.Physics.Arcade.StaticBody).setSize(12, 9);
+    this.time.delayedCall(0, () => this.physics.add.collider(this.player, body));
+    this.interactables.push({ kind: 'sign', x: c.x, y: c.y, radius: 1.3, data: c,
+      label: () => this.s.chests[c.id] ? 'An empty chest' : 'Open the chest',
+      act: () => { if (!this.s.chests[c.id]) this.openChest(c); } });
+  }
+
+  openChest(c: ChestDef) {
+    const spr = this.chestSprites.get(c.id)!;
+    if (c.content === 'mimic') return this.mimicFight(c, spr);
+    const kind = c.content;
+    this.guard(async () => {
+      spr.setFrame('1');
+      this.s.chests[c.id] = true;
+      this.s.embers += 20;
+      const tip = this.drawTip(kind);
+      if (kind === 'break') { this.s.hp = maxHp(this.s); this.s.flasks = this.s.maxFlasks; }
+      saveState(this.s, true);
+      await this.showTip(tip, kind);
+    });
+  }
+
+  drawTip(kind: 'python' | 'tech' | 'fun' | 'break'): Tip {
+    const pool = { python: pythonTips, tech: techTips, fun: funFacts, break: breaks }[kind];
+    const fresh = pool.filter(t => !this.s.tome.includes(t.id));
+    const tip = (fresh.length ? fresh : pool)[Math.floor(Math.random() * (fresh.length || pool.length))];
+    if (kind !== 'break' && !this.s.tome.includes(tip.id)) this.s.tome.push(tip.id);
+    return tip;
+  }
+
+  async showTip(tip: Tip, kind: 'python' | 'tech' | 'fun' | 'break' | 'page') {
+    const head = {
+      python: ['A tome of Python', tip.source ?? ''],
+      page: ['A torn page', tip.source ?? ''],
+      tech: ['A scroll of craft', 'Backend lore'],
+      fun: ['A curious note', 'Nothing to do with code'],
+      break: ['A quiet hearth', 'You feel rested. HP and flasks restored.'],
+    }[kind];
+    await dialog(`<div class="subtitle" style="margin-bottom:2px">${esc(head[0])}${head[1] ? ' · ' + esc(head[1]) : ''}</div>
+      <div class="title">${esc(tip.title)}</div>
+      <p style="line-height:1.6;font-size:16px">${esc(tip.text).replace(/\n/g, '<br>')}</p>
+      ${tip.code ? `<pre class="code">${highlight(tip.code)}</pre>` : ''}
+      ${kind !== 'break' ? `<p class="meta">Added to your Tome (read it any time at the campfire).${kind === 'page' ? '' : ' +20 embers'}</p>` : ''}`,
+      [{ label: kind === 'break' ? "I'm back" : 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
+  }
+
+  /** A Fanged Coffer: a chest with teeth. It bites at once, and there is no running from it. */
+  mimicFight(c: ChestDef, spr: Phaser.GameObjects.Sprite) {
+    this.guard(async () => {
+      spr.setFrame('2');
+      this.tweens.add({ targets: spr, x: spr.x + 1.5, duration: 50, yoyo: true, repeat: 5 });
+      await new Promise(r => setTimeout(r, 350));
+      // plenty of questions: the fight only ends when it or you fall
+      const pool = shuffle(this.region.quests.flatMap(q => q.questions));
+      const res = await runBattle({
+        kind: 'mimic', name: 'Fanged Coffer', subtitle: 'The chest bites back', scene: 'vault', foeArt: { img: this.canvases['chest'], sx: 32, sy: 0, w: 16, h: 16 }, heroArt: this.heroArt(),
+        questions: pool, enemyHp: 2, dmgPerCorrect: 1, enemyHit: 15, embersPerCorrect: 15, state: this.s, hearts: true, noRetreat: true,
+      });
+      if (res.outcome === 'win') {
+        this.s.chests[c.id] = true;
+        spr.setFrame('1');
+        const lvl: 1 | 2 = Math.random() < 0.3 ? 2 : 1;
+        this.s.skip[lvl]++;
+        this.s.embers += 50;
+        await banner('ENEMY FELLED', 'felled', `Fanged Coffer · +50 embers · Skip Flask ${lvl === 1 ? 'I' : 'II'} found`);
+        await this.grantAmulet('pact');
+      } else {
+        await this.die();
+      }
+      saveState(this.s, true);
+      this.spawnPhantoms();
+    });
+  }
+
+
+  // ---------- sword ----------
+  swing() {
+    if (this.swingCooldown > 0) return;
+    this.swingCooldown = 320;
+    const dir = { right: [1, 0], left: [-1, 0], down: [0, 1], up: [0, -1] }[this.facing as 'right']!;
+    const ang = { right: 0, down: 90, left: 180, up: -90 }[this.facing as 'right']!;
+    const sx = this.player.x + dir[0] * 10, sy = this.player.y + 2 + dir[1] * 10;
+    const golden = !!this.s.gear?.['golden-sword'];
+    const slash = this.add.sprite(sx + (golden ? dir[0] * 3 : 0), sy + (golden ? dir[1] * 3 : 0), 'slash', '0').setAngle(ang).setDepth(this.player.y + 20);
+    if (golden) {
+      slash.setScale(2).setTintFill(0xffd84a);
+      try { (slash as any).preFX?.addGlow(0xffc030, 4, 0, false, 0.1, 12); } catch { /* canvas renderer: no glow */ }
+      const halo = this.add.sprite(slash.x, slash.y, 'slash', '0').setAngle(ang).setScale(2.4).setTint(0xfff0a0).setAlpha(0.45).setBlendMode(Phaser.BlendModes.ADD).setDepth(slash.depth - 1);
+      halo.play('slash'); halo.once('animationcomplete', () => this.tweens.add({ targets: halo, alpha: 0, scale: 2.8, duration: 160, onComplete: () => halo.destroy() }));
+      for (let i = 0; i < 8; i++) {
+        const p = this.add.rectangle(slash.x + (Math.random() - 0.5) * 24, slash.y + (Math.random() - 0.5) * 24, 1.5, 1.5, 0xffe070).setDepth(slash.depth + 1).setBlendMode(Phaser.BlendModes.ADD);
+        this.tweens.add({ targets: p, y: p.y - 6 - Math.random() * 8, alpha: 0, duration: 420 + Math.random() * 300, onComplete: () => p.destroy() });
+      }
+    }
+    slash.play('slash');
+    slash.once('animationcomplete', () => this.tweens.add({ targets: slash, alpha: 0, duration: 80, onComplete: () => slash.destroy() }));
+    this.tweens.add({ targets: this.player, x: this.player.x + dir[0] * 2, y: this.player.y + dir[1] * 2, duration: 60, yoyo: true });
+
+    const px = this.player.x / TS - 0.5, py = (this.player.y + 4) / TS - 0.5;
+    const tx = Math.round(px + dir[0] * 0.9), ty = Math.round(py + dir[1] * 0.9);
+    // wildlife: two blows and it falls (a few embers for your trouble)
+    const struck = this.fauna?.strike(sx, sy, this.time.now);
+    if (struck === 'killed') { this.s.embers += 3; saveState(this.s); this.updateHud(); toast('+3 embers'); return; }
+    if (struck === 'hit') return;
+    // chests can be opened with the sword too
+    for (const c of this.wmap.chests) {
+      if (c.x === tx && c.y === ty && this.chestSprites.has(c.id) && !this.s.chests[c.id]) { this.openChest(c); return; }
+    }
+    // a wanderer standing in the way of the blade
+    const n = NPCS.find(nn => nn.region === this.region.id);
+    if (n && this.npcSpot && Math.abs(this.npcSpot.x - tx) <= 0 && Math.abs(this.npcSpot.y - ty) <= 0 && !['dead', 'looted'].includes(this.npcStatus(n))) { this.hitNpc(n); return; }
+    const t = this.grid[ty]?.[tx];
+    const k = key(tx, ty);
+    if (t === A.T.BUSH) {
+      this.breakTile(tx, ty, A.T.GRASS2, 0x4c8040, false);
+      this.s.cutBushes.push(this.bk(tx, ty));
+      this.bushDrop();
+    } else if (this.wmap.lift && tx === this.wmap.lift.x && ty === this.wmap.lift.y && (t === A.T.TREE || t === A.T.TREE2 || t === A.T.ROCK)) {
+      this.breakTile(tx, ty, A.T.STONE, 0x2f5a2c, true);
+      this.placeLift();
+      const sp = secretFor(this.region.id);
+      if (sp) this.areaTitle(sp.door, sp.doorLine); else this.areaTitle('A hidden lift', 'It hums. Far below, something is waiting.');
+    } else if (this.wmap.grove && tx === this.wmap.grove.door.x && ty === this.wmap.grove.door.y && t === A.T.TREE) {
+      this.breakTile(tx, ty, A.T.STUMP, 0x2f5a2c, true);
+      this.openGrove(true);
+    } else if (t === A.T.TREE_DEAD || ((t === A.T.TREE || t === A.T.TREE2) && this.wmap.secret.has(k))) {
+      this.breakTile(tx, ty, A.T.STUMP, t === A.T.TREE_DEAD ? 0x6b5a3a : 0x2f5a2c, true);
+      this.giveLoot(tx, ty, t !== A.T.TREE_DEAD);
+    } else if (t === A.T.ROCK_CRACKED) {
+      this.breakTile(tx, ty, A.T.RUBBLE, 0x8a8478, true);
+      this.giveLoot(tx, ty, false);
+    } else if (t !== undefined && A.BLOCKED.includes(t as any)) {
+      // clink: sparks, nothing breaks
+      for (let i = 0; i < 4; i++) {
+        const sp = this.add.rectangle(sx + dir[0] * 4, sy + dir[1] * 4, 1, 1, 0xfff0a0).setDepth(9999);
+        this.tweens.add({ targets: sp, x: sp.x + Phaser.Math.Between(-6, 6), y: sp.y + Phaser.Math.Between(-6, 6), alpha: 0, duration: 220, onComplete: () => sp.destroy() });
+      }
+    }
+  }
+
+  breakTile(x: number, y: number, to: number, color: number, permanent: boolean) {
+    this.ground.putTileAt(this.tileFor(to, x, y), x, y);
+    this.grid[y][x] = to;
+    if (permanent && !this.s.broken.includes(this.bk(x, y))) this.s.broken.push(this.bk(x, y));
+    const cx = x * TS + 8, cy = y * TS + 8;
+    for (let i = 0; i < 9; i++) {
+      const d = this.add.rectangle(cx, cy, 2, 2, color).setDepth(9999);
+      this.tweens.add({ targets: d, x: cx + Phaser.Math.Between(-12, 12), y: cy + Phaser.Math.Between(-12, 8), alpha: 0, duration: 380 + Math.random() * 200, ease: 'Quad.out', onComplete: () => d.destroy() });
+    }
+    this.cameras.main.shake(80, 0.002);
+  }
+
+  floatText(x: number, y: number, text: string, color = '#e8c170') {
+    const t = this.add.text(x, y, text, { fontFamily: 'monospace', fontSize: '8px', color, stroke: '#000', strokeThickness: 2 })
+      .setOrigin(0.5).setDepth(10000).setResolution(this.cameras.main.zoom * 2);
+    this.tweens.add({ targets: t, y: y - 14, alpha: 0, duration: 1100, onComplete: () => t.destroy() });
+  }
+
+  giveLoot(x: number, y: number, secretTree: boolean) {
+    const loot = this.wmap.loot[key(x, y)] ?? { kind: 'none' };
+    const cx = x * TS + 8, cy = y * TS;
+    if (secretTree) toast('The tree was hollow…');
+    if (loot.kind === 'embers') { this.s.embers += loot.n; this.floatText(cx, cy, `+${loot.n}`); }
+    else if (loot.kind === 'flask') {
+      this.s.skip[loot.level]++;
+      const name = ['', 'I', 'II', 'III'][loot.level];
+      const what = ['', 'entry', 'entry & specialist', 'any'][loot.level];
+      this.floatText(cx, cy, `Skip Flask ${name}`, ['', '#6ab0f0', '#b07ad8', '#f0c040'][loot.level]);
+      toast(`Skip Flask ${name} found. It skips ${what} questions (they count as a hit).`, 4000);
+    } else if (loot.kind === 'chest') {
+      const c = this.wmap.chests.find(c => c.id === loot.id);
+      if (c) { this.time.delayedCall(10, () => this.placeChest(c)); toast('Something was hidden inside!'); }
+    }
+    saveState(this.s);
+    this.updateHud();
+  }
+
+  bushDrop() {
+    const r = Math.random();
+    const cx = this.player.x, cy = this.player.y - 10;
+    if (r < 0.06) { const n = 5 + Math.floor(Math.random() * 3) * 5; this.s.embers += n; this.floatText(cx, cy, `+${n}`); }
+    else if (r < 0.08) { this.s.skip[1]++; this.floatText(cx, cy, 'Skip Flask I', '#6ab0f0'); toast('Skip Flask I found in the bush.'); }
+    else if (r < 0.12) {
+      const fresh = pythonTips.filter(t => !this.s.tome.includes(t.id));
+      if (fresh.length) {
+        const tip = fresh[Math.floor(Math.random() * fresh.length)];
+        this.s.tome.push(tip.id);
+        this.guard(() => this.showTip(tip, 'page'));
+      }
+    }
+    saveState(this.s);
+    this.updateHud();
+  }
+
+  refreshBanners() {
+    for (const q of this.region.quests) {
+      if (this.s.quests[q.id]?.cleared && !this.bannerSprites.has(q.id)) {
+        const b = this.add.image(q.x * TS + 8 + 12, q.y * TS + 8 - 6, 'banner').setDepth(q.y * TS);
+        this.bannerSprites.set(q.id, b);
+      }
+    }
+  }
+
+  markBossDefeated(b: Boss) {
+    void publishEntry(this.s);
+    this.bossSprites.get(b.id)?.destroy();
+    this.bossSprites.delete(b.id);
+    this.interactables = this.interactables.filter(i => i.data !== b);
+    if (!b.field && this.fog) { this.fog.destroy(); this.fog = undefined; }
+  }
+
+  refreshDrop() {
+    this.dropSprite?.destroy();
+    this.dropSprite = undefined;
+    if (this.s.drop && (this.s.drop.region ?? 'python-core') === this.region.id) {
+      const d = this.s.drop;
+      this.dropSprite = this.add.image(d.x * TS + 8, d.y * TS + 8, 'drop').setDepth(d.y * TS);
+      this.tweens.add({ targets: this.dropSprite, alpha: 0.5, duration: 600, yoyo: true, repeat: -1 });
+    }
+  }
+
+  // ---------- phantoms ----------
+  originOf(qid: string): { x: number; y: number } {
+    const r = this.region;
+    for (const q of r.quests) if ([...q.questions, ...(q.deep ?? [])].some(x => x.id === qid)) return q;
+    for (const b of r.bosses) if (b.hard.some(x => x.id === qid)) return b.field ? b : { x: GATE.x, y: GATE.y + 2 };
+    return this.camp;
+  }
+
+  spawnPhantoms() {
+    this.phantomSprites.forEach(p => p.sprite.destroy());
+    this.phantomSprites = [];
+    const due = this.observer ? [] : duePhantoms(this.s).filter(id => (regionOfQuestion(id) ?? 'python-core') === this.region.id);
+    const groups = new Map<string, string[]>();
+    for (const id of due) {
+      if (!questionById(id)) { delete this.s.phantoms[id]; continue; }
+      const o = this.originOf(id);
+      const key = o.x + ',' + o.y;
+      groups.set(key, [...(groups.get(key) ?? []), id]);
+    }
+    for (const [key, ids] of groups) {
+      const [ox, oy] = key.split(',').map(Number);
+      for (let i = 0; i < ids.length; i += 6) {
+        const chunk = ids.slice(i, i + 6);
+        let px = ox, py = oy + 2;
+        for (let t = 0; t < 30; t++) {
+          const cx = ox + Phaser.Math.Between(-3, 3), cy = oy + Phaser.Math.Between(-3, 3);
+          if (!isBlocked(this.grid, cx, cy) && (cx !== ox || cy !== oy)) { px = cx; py = cy; break; }
+        }
+        const spr = this.add.image(px * TS + 8, py * TS + 8, 'phantom').setAlpha(0.75).setDepth(py * TS + 8);
+        this.tweens.add({ targets: spr, alpha: 0.4, duration: 900, yoyo: true, repeat: -1 });
+        this.phantomSprites.push({ sprite: spr, ids: chunk });
+      }
+    }
+    this.updateHud();
+  }
+
+  wanderPhantoms() {
+    if (this.busy || isOpen()) return;
+    for (const p of this.phantomSprites) {
+      const tx = Math.floor(p.sprite.x / TS) + Phaser.Math.Between(-1, 1);
+      const ty = Math.floor(p.sprite.y / TS) + Phaser.Math.Between(-1, 1);
+      if (isBlocked(this.grid, tx, ty)) continue;
+      this.tweens.add({ targets: p.sprite, x: tx * TS + 8, y: ty * TS + 8, duration: 1600, ease: 'Sine.inOut' });
+    }
+  }
+
+  // ---------- HUD ----------
+  hudEl!: HTMLDivElement;
+  promptEl!: HTMLDivElement;
+  buildHud() {
+    ['hud', 'prompt', 'help', 'biomeTint'].forEach(id => document.getElementById(id)?.remove());
+    const tint = document.createElement('div'); tint.id = 'biomeTint'; document.body.appendChild(tint);
+    this.currentBiome = -1;
+    this.hudEl = document.createElement('div'); this.hudEl.id = 'hud'; document.body.appendChild(this.hudEl);
+    this.promptEl = document.createElement('div'); this.promptEl.id = 'prompt'; document.body.appendChild(this.promptEl);
+    // on phones the prompt itself is a button
+    this.promptEl.addEventListener('pointerdown', e => { if (!isTouch) return; e.preventDefault(); this.pressed.add(this.flying ? 'f' : 'e'); });
+    const h = document.createElement('div'); h.id = 'help';
+    h.innerHTML = `<span class="keys">WASD: move · Space: sword · E: interact · C: character${this.s.gear['steed'] ? ' · H: ride' : ''}${this.s.gear['dragon'] ? ' · F: fly' : ''} · M / wheel: map · L: labels · P: coliseum · Esc: help<br></span><span style="color:#e8c170">${esc(this.region.name)}</span>`;
+    document.body.appendChild(h);
+    this.updateHud();
+  }
+
+  updateHud() {
+    const s = this.s, max = maxHp(s), r = this.region;
+    if (this.observer) { this.hudEl.innerHTML = `<div class="line"><span class="gold">Observer</span><span>${esc(r.name)}</span></div><div class="line" style="color:#9a93a8">No saving, no fights, walls don't stop you.</div>`; return; }
+    const phantoms = this.phantomSprites.reduce((n, p) => n + p.ids.length, 0);
+    this.hudEl.innerHTML = `
+      <div class="bar hp"><i style="width:${Math.max(0, (100 * s.hp) / max)}%"></i></div>
+      <div class="line"><span class="gold" title="Your rank on the Path">${esc(rankTitle(landsCleared(s)))}</span></div>
+      <div class="line"><span>${Math.max(0, s.hp)}/${max} HP</span><span>Lv ${s.level}</span><span class="embers">◆ ${s.embers}</span><span>Flasks ${s.flasks}</span></div>
+      <div class="line" style="color:#9a93a8;margin-top:2px"><span>${esc(r.stat)} mastery ${mastery(s, r.id)}/${r.quests.length}</span><span>${weaponName(s.weapon)}</span>${s.skip[1] + s.skip[2] + s.skip[3] ? `<span>Skip ${s.skip[1]}/${s.skip[2]}/${s.skip[3]}</span>` : ''}${phantoms ? `<span style="color:#b8b0f0">${phantoms} phantoms</span>` : ''}</div>
+      ${s.drop && (s.drop.region ?? 'python-core') === r.id ? `<div class="line" style="color:#f09a30;margin-top:2px">Your lost embers (${s.drop.embers}) await where you fell.</div>` : ''}`;
+  }
+
+  // ---------- loop ----------
+  update(_t: number, dt: number) {
+    const body = this.player.body as Phaser.Physics.Arcade.Body;
+    const k = this.keys;
+    syncTouch(!(this.busy || isOpen()), this.s.gear as Record<string, boolean>);
+    this.syncMapMarker();
+    this.fogFollow();
+    if (this.busy || isOpen()) {
+      body.setVelocity(0, 0);
+      this.player.anims.stop();
+      this.promptEl.style.display = 'none';
+      return;
+    }
+    const hit = (key: string) => { const h = this.pressed.has(key); this.pressed.delete(key); return h; };
+    if (hit('escape')) { this.openHelp(); return; }
+    if (hit('c') && !this.observer) { this.openCharacterScreen(); return; }
+    if (hit('h') && !this.observer && !this.flying) this.toggleRide();
+    if (hit('f') && !this.observer) this.toggleFly();
+    this.swingCooldown -= dt;
+    if (hit('space') && !this.riding && !this.flying && !this.observer) this.swing();
+    const speed = this.observer ? 240 : this.flying ? 270 : 85 * (this.riding ? 1.9 : 1) * (this.s.gear['messenger-boots'] ? 1.2 : 1) * (wears(this.s, 'petal') ? 1.15 : 1);
+    let vx = 0, vy = 0;
+    if (k.A.isDown || k.LEFT.isDown) vx -= 1;
+    if (k.D.isDown || k.RIGHT.isDown) vx += 1;
+    if (k.W.isDown || k.UP.isDown) vy -= 1;
+    if (k.S.isDown || k.DOWN.isDown) vy += 1;
+    if (!vx && !vy && (stick.x || stick.y)) { vx = stick.x; vy = stick.y; }
+    const len = Math.hypot(vx, vy) || 1;
+    body.setVelocity((vx / len) * speed, (vy / len) * speed);
+    if (vx || vy) {
+      this.facing = Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 'right' : 'left') : (vy > 0 ? 'down' : 'up');
+      this.player.anims.play('walk-' + this.facing, true);
+    } else {
+      this.player.anims.stop();
+      this.player.setFrame({ down: '0', up: '2', right: '4', left: '6' }[this.facing]!);
+    }
+    this.player.setDepth(this.player.y);
+    this.companionTick(!!(vx || vy));
+
+    const px = this.player.x / TS - 0.5, py = (this.player.y + 4) / TS - 0.5;
+    this.s.pos = { x: Math.round(px), y: Math.round(py) };
+    this.biomeTick(dt);
+    this.fauna?.update(this.time.now, this.player);
+    if (this.flying) {
+      this.promptEl.style.display = 'block';
+      this.promptEl.innerHTML = `<span class="kbd">F</span>Land`;
+      this.pressed.delete('e'); this.pressed.delete('enter');
+      return;
+    }
+    if (this.observer) {
+      this.promptEl.style.display = 'none';
+      const go = hit('e') || hit('enter');
+      for (const it of this.interactables) {
+        if (!/^(East|West): travel/.test(it.label()) || Math.hypot(px - it.x, py - it.y) >= it.radius) continue;
+        this.promptEl.style.display = 'block'; this.promptEl.innerHTML = `<span class="kbd">E</span>${esc(it.label())}`;
+        if (go) it.act();
+      }
+      return;
+    }
+
+    // recover dropped embers
+    if (this.s.drop && (this.s.drop.region ?? 'python-core') === this.region.id && Math.hypot(px - this.s.drop.x, py - this.s.drop.y) < 0.8) {
+      const n = this.s.drop.embers;
+      this.s.embers += n; this.s.drop = null;
+      this.refreshDrop(); this.updateHud(); saveState(this.s, true);
+      toast(`Embers recovered: ${n}`);
+    }
+    // phantom ambush
+    this.autoCooldown -= dt;
+    for (const p of this.phantomSprites) {
+      if (Math.hypot(px - (p.sprite.x / TS - 0.5), py - (p.sprite.y / TS - 0.5)) < 0.7 && this.autoCooldown <= 0) {
+        this.autoCooldown = 1500;
+        this.phantomFight(p);
+        return;
+      }
+    }
+
+    let near: Interactable | null = null, best = Infinity;
+    for (const it of this.interactables) {
+      const d = Math.hypot(px - it.x, py - it.y);
+      if (d < it.radius && d < best) { best = d; near = it; }
+    }
+    if (near?.auto && this.autoCooldown <= 0) { this.autoCooldown = 1500; near.act(); return; }
+    if (near) {
+      this.promptEl.style.display = 'block';
+      this.promptEl.innerHTML = `<span class="kbd">E</span>${esc(near.label())}`;
+      const e = hit('e'), en = hit('enter');
+      if (e || en) near.act();
+    } else { this.promptEl.style.display = 'none'; this.pressed.delete('e'); this.pressed.delete('enter'); }
+  }
+
+  async guard(fn: () => Promise<void>) {
+    if (this.busy) return;
+    this.busy = true;
+    try { await fn(); } finally {
+      this.busy = false;
+      this.updateHud();
+      // drop key states so a held key doesn't trigger again
+      this.input.keyboard?.resetKeys();
+      this.pressed.clear();
+      this.autoCooldown = 800;
+    }
+  }
+
+  openHelp() {
+    this.guard(() => new Promise(res => {
+      const el = layer(`<div class="panel" style="max-width:640px"><div class="hb"></div></div>`);
+      const close = () => { window.removeEventListener('keydown', k, true); closeLayer(el); res(); };
+      const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
+      window.addEventListener('keydown', k, true);
+      help(el.querySelector('.hb') as HTMLElement, close);
+    }));
+  }
+
+  intro() {
+    this.guard(async () => {
+      await playOpening(this.canvases['hero']);
+      await dialog(`<div class="title">The Cradle of Syntax</div>
+        <div class="subtitle">Your rank: Frontend Wanderer</div>
+        <p style="line-height:1.6">Beyond the trees, creatures guard fragments of Python: lists, scopes, dunders, tracebacks. Each camp you clear earns you backend gear; every great enemy you fell raises your rank. In the north, behind a wall of fog, <b class="gold">Ouroboros, the Endless Loop</b> waits.</p>
+        <p style="line-height:1.6">Nothing stops you from walking straight to it. Few survive that walk unprepared.</p>
+        <p class="meta">${isTouch ? 'Drag on the left half to move · ⚔ sword · E interact · ☰ help.' : 'WASD / arrows to move · E to interact · Esc for help.'} The sign by the fire explains everything.</p>`,
+        [{ label: 'Rise', value: 'go', primary: true, key: 'Enter' }]);
+      this.s.seenIntro = true;
+      saveState(this.s);
+    });
+  }
+
+  // ---------- actions ----------
+  rest() {
+    this.guard(async () => {
+      this.s.hp = maxHp(this.s);
+      this.s.flasks = this.s.maxFlasks;
+      this.s.pos = { x: this.camp.x, y: this.camp.y - 1 };
+      if (this.s.gear['compass'] && this.s.skip[2] < 3) { this.s.skip[2]++; toast('The Architect\'s Compass: +1 Skip Flask II'); }
+      for (const k of this.s.cutBushes) {
+        const own = this.ownKey(k); if (!own) continue;
+        const [x, y] = own;
+        this.ground.putTileAt(this.tileFor(A.T.BUSH, x, y), x, y); this.grid[y][x] = A.T.BUSH;
+      }
+      this.s.cutBushes = [];
+      saveState(this.s, true);
+      this.updateHud();
+      await openCampfire(this.s, this.cloud, ns => {
+        Object.assign(this.s, ns);
+        saveState(this.s, true);
+      }, () => openCharacter(this.s, () => this.canvases['hero'], () => this.updateLook())).then(a => {
+        if (a === 'omen') { window.setTimeout(() => this.omenFight(), 60); return; }
+        if (a === 'reset' || a === 'import') this.scene.restart({ region: this.s.region ?? 'python-core', spawn: 'camp' });
+        else if (typeof a === 'string' && a.startsWith('travel:')) this.travel(a.slice(7), 'camp');
+      });
+      this.spawnPhantoms();
+    });
+  }
+
+  forge(f: Forge) {
+    this.guard(async () => {
+      await openForge(f, this.s);
+      saveState(this.s);
+    });
+  }
+
+  startQuest(q: Quest) {
+    this.guard(async () => {
+      const prog = this.s.quests[q.id];
+      const study = q.study?.length ? q.study : q.covers;
+      const best = this.s.arena[q.id] ?? 0;
+      const pending = dialog(`
+        <div class="title">${esc(q.enemy)}</div>
+        <div class="subtitle">${esc(q.topic)}</div>
+        <div class="sect" style="margin-top:4px"><h4>Good to learn before this fight</h4>
+          <ul class="study">${study.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+        </div>
+        <details class="prompt-box"><summary>Study prompt for Claude <small>(click to show)</small></summary>
+          <textarea class="editor prompt-text" readonly>${esc(studyPrompt(q, this.region))}</textarea>
+        </details>
+        <div class="row" style="margin-top:8px"><button class="btn copy-prompt">Copy study prompt</button><span class="meta copied"></span></div>
+        <p class="meta" style="margin-top:12px">${QUEST_QUESTIONS} questions · land ${QUEST_ENEMY_HITS} hits to win · each wrong answer costs ${QUEST_HIT} HP (you have ${this.s.hp}).
+        ${prog?.cleared ? `<br><span class="ok">Cleared</span> · best ${prog.best}/${QUEST_QUESTIONS} · replays give half embers.` : ''}
+        <br>Proving Tower record: floor ${best + 1}.</p>`,
+        [{ label: 'Fight', value: 'fight', primary: true, key: 'Enter' }, { label: 'Proving Tower', value: 'survive', key: 'S' }, { label: 'Leave', value: 'leave', key: 'Esc' }]);
+      this.wireCopy(studyPrompt(q, this.region));
+      const choice = await pending;
+      if (choice === 'survive') { await this.survival(q); return; }
+      if (choice !== 'fight') return;
+      const cleared = !!prog?.cleared;
+      const res = await runBattle({
+        kind: 'quest', name: q.enemy, subtitle: q.timed ? `${q.topic} · poison lake` : q.topic, scene: this.sceneFor(q.x, q.y), foeArt: this.art('enemy-' + q.sprite), heroArt: this.heroArt(), poison: !!q.timed,
+        questions: campQuestions(this.s, this.region, q, QUEST_QUESTIONS), enemyHp: QUEST_ENEMY_HITS, dmgPerCorrect: 1, enemyHit: QUEST_HIT,
+        embersPerCorrect: cleared ? 5 : 10, state: this.s, hearts: true,
+      });
+      const p = this.s.quests[q.id] ?? { cleared: false, best: 0, attempts: 0 };
+      p.attempts++;
+      p.best = Math.max(p.best, res.correct);
+      this.s.quests[q.id] = p;
+      if (res.outcome === 'win') {
+        if (!p.cleared) {
+          p.cleared = true;
+          this.s.embers += 100;
+          const item = (['fifty', 'ward', 'scroll'] as const)[Math.floor(Math.random() * 3)];
+          this.s.items[item]++;
+          await banner('ENEMY FELLED', 'felled', `${q.enemy} · +100 embers · ${({ fifty: '50/50 Potion', ward: 'Ward', scroll: 'Hint Scroll' })[item]} found · ${this.region.stat} mastery ${mastery(this.s, this.region.id)}/${this.region.quests.length}`);
+          this.refreshBanners();
+          await this.awardGear();
+          if (CAMP_AMULETS[q.id]) await this.grantAmulet(CAMP_AMULETS[q.id]);
+          if (draughtCamp(this.region.id) === q.id) {
+            const main = this.region.bosses.find(bb => MAIN_BOSSES.includes(bb.id));
+            await dialog(`<div style="text-align:center;font-size:44px;margin-bottom:4px">⏳</div><div class="title">Draught of Unhurried Thought</div>
+              <p style="line-height:1.6;font-style:italic">A small flask of still water. When you drink it, the sand stops falling.</p>
+              <p style="line-height:1.6" class="gold">No clock at all when you face ${esc(main?.name ?? 'this land\'s great enemy')}: every question, and every wind-up you read, waits for you.</p>`,
+              [{ label: 'Take it', value: 'ok', primary: true, key: 'Enter' }]);
+          }
+          if (this.region.id === 'python-core' && this.region.quests.every(qq => this.s.quests[qq.id]?.cleared)) toast('New look unlocked: Crown of Mastery. Press C to try it on.', 5000);
+        } else {
+          if (Math.random() < 0.2) { const it = (['fifty', 'ward', 'scroll'] as const)[Math.floor(Math.random() * 3)]; this.s.items[it]++; toast('You found an item.'); }
+          toast(`${q.enemy} falls again. ${res.correct}/${res.total} correct.`);
+        }
+      } else if (res.outcome === 'exhausted') {
+        toast(`${q.enemy} retreats into the brush. ${res.correct} hits; you needed ${QUEST_ENEMY_HITS}.`, 4000);
+      } else if (res.outcome === 'lose') {
+        await this.die();
+      }
+      saveState(this.s, true);
+      this.spawnPhantoms();
+    });
+  }
+
+  wireCopy(text: string) {
+    const btn = document.querySelector<HTMLButtonElement>('#ui .copy-prompt');
+    const note = document.querySelector<HTMLElement>('#ui .copied');
+    const ta = document.querySelector<HTMLTextAreaElement>('#ui .prompt-text');
+    ta?.addEventListener('keydown', e => e.stopPropagation());
+    if (!btn) return;
+    btn.onclick = async () => {
+      try { await navigator.clipboard.writeText(text); if (note) note.textContent = 'Copied. Paste it into a new Claude chat.'; }
+      catch {
+        const d = btn.closest('.panel')?.querySelector('details') as HTMLDetailsElement | null;
+        if (d) d.open = true;
+        ta?.focus(); ta?.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch { /* ignore */ }
+        if (note) note.textContent = ok ? 'Copied. Paste it into a new Claude chat.' : 'Selected. Press Ctrl/Cmd+C to copy.';
+      }
+    };
+  }
+
+  provingGrounds() {
+    this.guard(() => this.provingTower(true));
+  }
+
+  /** the Proving Tower picker (also reachable from the Coliseum menu) */
+  async provingTower(withDuel = false) {
+      const r = this.region;
+      const pick = await new Promise<Quest | 'duel' | null>(res => {
+        const el = layer(`<div class="panel" style="width:min(720px,94vw)">
+          <div class="title">Proving Grounds</div>
+          ${withDuel ? `<button class="btn primary duel-go" style="width:100%;margin:6px 0 10px;justify-content:space-between"><span><b>⚔ The Duel Pit</b><br><small>Race a rival knight: a shrine game for a head start, then first to 5 right answers wins</small></span><span class="gold">${this.s.duels?.wins ?? 0} won</span></button>` : ''}
+          <div class="subtitle">The Proving Tower: one topic, one monster per floor. Each has ${QUEST_ENEMY_HITS} hearts and hits harder the higher you climb; you heal a little between floors. Every question is on a calm clock (45s, 60s with code, 80s to order lines; Racing Sand can halve it, down to 20s); if it runs out, the monster strikes and the clock starts again. Practice only: dying here costs nothing, and HP and flasks are restored afterwards. Climb past floor 3 and things are sometimes left on the floor: armour and garb found nowhere else, and from floor 6 a charm or amulet you don't have yet.</div>
+          <div class="list">${r.quests.map((q, i) => `<button class="btn item" data-i="${i}" style="width:100%"><span><b>${esc(q.topic)}</b><br><small>${q.questions.length + (q.deep?.length ?? 0)} questions</small></span><span style="white-space:nowrap">Record: <b class="gold">${this.s.arena[q.id] ?? 0}</b></span></button>`).join('')}</div>
+          <div class="row" style="margin-top:14px"><button class="btn leave"><span class="kbd">Esc</span>Leave</button></div></div>`);
+        const done = (v: Quest | 'duel' | null) => { window.removeEventListener('keydown', k, true); closeLayer(el); res(v); };
+        const dg = el.querySelector('.duel-go') as HTMLButtonElement | null;
+        if (dg) dg.onclick = () => done('duel');
+        const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); done(null); } };
+        window.addEventListener('keydown', k, true);
+        el.querySelectorAll<HTMLButtonElement>('[data-i]').forEach(b => b.onclick = () => done(r.quests[+b.dataset.i!]));
+        (el.querySelector('.leave') as HTMLButtonElement).onclick = () => done(null);
+      });
+      if (pick === 'duel') await this.duel();
+      else if (pick) await this.survival(pick);
+  }
+
+  /** the Coliseum (duels + leaderboard), open from anywhere outside a fight */
+  coliseum() {
+    if (this.observer) { toast('Not in observer mode.'); return; }
+    this.guard(async () => { await openColiseum(this.s, { duel: () => this.duel(), tower: () => this.provingTower() }); saveState(this.s, true); });
+  }
+
+  async duel() {
+    const s = this.s;
+    const seen = regions.filter(r => s.visited?.[r.id]);
+    const areas = seen.map(r => ({ id: r.id, name: r.name, index: regions.indexOf(r), pool: r.quests.flatMap(q => q.questions) }));
+    // other players' ghosts, from the leaderboard (only those with a duel record)
+    const board = await Promise.race([fetchBoard(), new Promise<null>(r => setTimeout(() => r(null), 4000))]);
+    const ghosts: Ghost[] = (board?.rows ?? []).filter(r => !r.me && r.duelPace > 0)
+      .map(r => ({ id: r.id, handle: r.handle, pace: r.duelPace, acc: r.duelAcc, golds: r.golds, title: rankTitle(r.lands), reach: r.furthest + 1 }));
+    const out = await openDuelPit({ state: s, hero: this.canvases['hero'], areas, ghosts });
+    s.duels = s.duels ?? { wins: 0, losses: 0, beaten: {} };
+    if (out.answered) { s.duels.answered = (s.duels.answered ?? 0) + out.answered; s.duels.correct = (s.duels.correct ?? 0) + (out.correct ?? 0); s.duels.secs = (s.duels.secs ?? 0) + (out.you ?? 0); }
+    if (!out.rival || out.result === 'left') { saveState(s, true); return; }
+    if (out.result === 'win') {
+      const first = !s.duels.beaten[out.rival.id];
+      s.duels.wins++; s.duels.beaten[out.rival.id] = true;
+      s.embers += out.rival.reward;
+      if (first && out.rival.id === 'recur') s.skip[2]++;
+      saveState(s, true);
+      void publishEntry(s);
+      await banner('DUEL WON', 'felled', `${out.rival.name} yields · +${out.rival.reward} embers${first && out.rival.id === 'recur' ? ' · Skip Flask II' : ''} · your time ${out.you?.toFixed(1)} s`, 3200);
+    } else {
+      s.duels.losses++;
+      saveState(s, true);
+      await banner('DUEL LOST', 'died', `${out.rival.name} was faster · ${out.them?.toFixed(1)} s against your ${out.you?.toFixed(1)} s`, 3000);
+    }
+  }
+
+  async survival(q: Quest) {
+    const s = this.s;
+    const hpBefore = s.hp, flasksBefore = s.flasks;
+    s.hp = maxHp(s); s.flasks = s.maxFlasks;
+    const sprites: (keyof typeof A.ENEMIES)[] = ['snake', 'slime', 'imp', 'golem'];
+    const names = [q.enemy, 'Off-by-One Imp', 'Null Slime', 'Mutable Golem', 'Recursion Serpent', 'Stack Wraith', 'Syntax Slime', 'Shadowed Name', 'Race Condition', 'Legacy Golem'];
+    const start = sprites.indexOf(q.sprite);
+    const foes = names.map((name, i) => ({ name, art: this.art('enemy-' + sprites[(start + i) % sprites.length]) }));
+    const pool = [...q.questions, ...(q.deep ?? [])];
+    const res = await runBattle({
+      kind: 'quest', name: q.enemy, subtitle: `Survival · ${q.topic}`, scene: 'colosseum', foeArt: foes[0].art, heroArt: this.heroArt(),
+      questions: shuffle(pool), enemyHp: QUEST_ENEMY_HITS, dmgPerCorrect: 1, enemyHit: QUEST_HIT, embersPerCorrect: 5, state: s, hearts: true,
+      survival: { foes, pool, record: s.arena[q.id] ?? 0 },
+    });
+    s.hp = hpBefore; s.flasks = flasksBefore;
+    const prev = s.arena[q.id] ?? 0;
+    const record = res.slain > prev;
+    if (record) s.arena[q.id] = res.slain;
+    saveState(s, true);
+    const acc = res.total ? Math.round((100 * res.correct) / res.total) : 0;
+    if (record && res.slain > 0) await banner('NEW RECORD', 'felled', `Floor ${res.slain + 1} reached · ${q.topic}`);
+    await dialog(`<div class="title">Run over</div><div class="subtitle">${esc(q.topic)}</div>
+      <div class="list">
+        <div class="item"><span>Floor reached</span><b class="gold">${res.slain + 1}</b></div>
+        <div class="item"><span>Floors cleared</span><b>${res.slain}</b></div>
+        <div class="item"><span>Record</span><b>floor ${Math.max(prev, res.slain) + 1}</b></div>
+        <div class="item"><span>Answers</span><b>${res.correct}/${res.total} (${acc}%)</b></div>
+        <div class="item"><span>Embers earned</span><b class="gold">+${res.embers}</b></div>
+      </div><p class="meta" style="margin-top:10px">Practice run: HP and flasks restored. Questions you missed will come back as phantoms.</p>`,
+      [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
+    await this.towerDrop(res.slain);
+    this.spawnPhantoms();
+  }
+
+  /** after a Proving Tower run: the higher you climbed, the likelier something was left on the floor */
+  async towerDrop(slain: number) {
+    const s = this.s;
+    if (slain < 3 || this.observer) return;
+    const chance = Math.min(0.9, 0.2 + 0.08 * slain);
+    if (Math.random() > chance) return;
+    s.towerDrops = s.towerDrops ?? {};
+    type Drop = { w: number; kind: 'cos' | 'charm' | 'amulet'; id: string };
+    const pool: Drop[] = [
+      ...TOWER_COSMETICS.filter(t => !s.towerDrops![t.c.id]).map(t => ({ w: 3, kind: 'cos' as const, id: t.c.id })),
+      ...(slain >= 5 ? CHARMS.filter(c => !s.charms[c.id]).map(c => ({ w: 1, kind: 'charm' as const, id: c.id })) : []),
+      ...(slain >= 5 ? AMULETS.filter(a => !s.amulets[a.id]).map(a => ({ w: 1, kind: 'amulet' as const, id: a.id })) : []),
+    ];
+    if (!pool.length) {
+      // everything found: a consolation for the climb
+      const flask = slain >= 8 && Math.random() < 0.3;
+      if (flask) s.skip[1]++; else s.embers += 10 * slain;
+      saveState(s, true);
+      await banner('LEFT ON THE FLOOR', 'felled', flask ? 'A Skip Flask I, half-buried in the sand' : `${10 * slain} embers, scattered in the sand`, 2600);
+      return;
+    }
+    let r = Math.random() * pool.reduce((a, d) => a + d.w, 0);
+    const d = pool.find(x => (r -= x.w) < 0) ?? pool[0];
+    if (d.kind === 'amulet') { await banner('LEFT ON THE FLOOR', 'felled', 'Something glints between the bones of the last floor', 2200); await this.grantAmulet(d.id); return; }
+    if (d.kind === 'charm') {
+      const c = charmById(d.id)!;
+      s.charms[c.id] = true;
+      const worn = wearIfFree(s, 'charm', c.id);
+      saveState(s, true); this.updateHud();
+      await dialog(`<div style="text-align:center;margin-bottom:6px">${accessoryImg(c.id, 64)}</div><div class="title">Charm: ${esc(c.name)}</div>
+        <p style="line-height:1.6;font-style:italic">${esc(c.lore)}</p><p style="line-height:1.6" class="gold">${esc(c.effect)}</p>
+        <p class="meta">Left on a high floor of the Proving Tower. ${worn ? 'You put it on.' : 'Your charm slots are full: swap it on the Character screen (C).'}</p>`,
+        [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
+      return;
+    }
+    const t = TOWER_COSMETICS.find(x => x.c.id === d.id)!;
+    s.towerDrops[t.c.id] = true;
+    saveState(s, true);
+    const slotName = { head: 'head', chest: 'body', legs: 'legs' }[t.slot];
+    const wear = await dialog(`<div class="title">${esc(t.c.name)}</div><div class="subtitle">Found in the Proving Tower · ${slotName}</div>
+      <p style="line-height:1.6;font-style:italic">${esc(t.c.desc)}</p><p class="meta">A new look for your wanderer. Change it any time on the Character screen (C).</p>`,
+      [{ label: 'Wear it now', value: 'wear', primary: true, key: 'Enter' }, { label: 'Keep it for later', value: 'keep' }]);
+    if (wear === 'wear') { s.look = { ...currentLook(s), [t.slot]: t.c.id, base: 'custom' }; saveState(s, true); this.updateLook(); }
+  }
+
+  startBoss(b: Boss) {
+    this.guard(async () => {
+      const region = this.region;
+      const m = mastery(this.s, region.id);
+      const dmg = bossDamage(this.s, region.id), hit = bossHit(this.s, region.id, b.hit);
+      const hitsNeeded = Math.ceil(b.hp / dmg);
+      const choice = await dialog(`
+        <div class="title">${esc(b.name)}</div>
+        <div class="subtitle">${esc(b.title)}</div>
+        <p style="line-height:1.6">${esc(b.intro)}</p>
+        <div class="list">
+          <div class="item"><span>Your damage per hit</span><b>${dmg}</b></div>
+          <div class="item"><span>Hits needed (fewer with 3-in-a-row criticals)</span><b>~${hitsNeeded}</b></div>
+          <div class="item"><span>Damage you take per wrong answer</span><b>${hit}</b></div>
+          <div class="item"><span>Wrong answers you can survive</span><b>${Math.max(0, Math.ceil(this.s.hp / hit) - 1)}</b></div>
+          <div class="item"><span>${esc(region.stat)} mastery</span><b>${m}/${region.quests.length}</b></div>
+          ${MAIN_BOSSES.includes(b.id) ? `<div class="item"><span>Clock</span><b>${hasDraught(this.s, region.id) ? '<span class="ok">none: the Draught of Unhurried Thought</span>' : '25 s per question (more with code)'}</b></div>` : ''}
+        </div>
+        ${MAIN_BOSSES.includes(b.id) && !hasDraught(this.s, region.id) ? '<p class="meta">One camp of this land guards a Draught of Unhurried Thought. Carry it here and the clock stops for this fight.</p>' : ''}
+        <p class="meta" style="margin-top:10px">Phase II starts at half health: predict the output, spot the bug, order the lines. Abandoning counts as death.</p>`,
+        [{ label: b.field ? 'Fight' : 'Pass through the fog', value: 'fight', primary: true, key: 'Enter' }, { label: 'Turn back', value: 'leave', key: 'Esc' }]);
+      if (choice !== 'fight') {
+        if (!b.field) this.player.setPosition(GATE.x * TS + 8, (GATE.y + 2) * TS + 8);
+        return;
+      }
+      const rec = this.s.bosses[b.id] ?? { defeated: false, attempts: 0 };
+      rec.attempts++;
+      this.s.bosses[b.id] = rec;
+      const plan = bossPlan(this.s, region, b);
+      const res = await runBattle({
+        kind: 'boss', name: b.name, subtitle: b.title, scene: b.hidden ? 'rot' : b.field ? 'vault' : ((region.scene as SceneKind) ?? 'colosseum'), foeArt: this.art('boss-' + b.sprite, 48), heroArt: this.heroArt(),
+        questions: plan.pool, phase2: plan.hard, phase2Text: region.id === 'python-core' ? `${b.name} coils tighter. The questions grow cruel.` : `${b.name} reveals its true form. The questions grow cruel.`,
+        enemyHp: b.hp, dmgPerCorrect: dmg, enemyHit: Math.round(hit * plan.hitMul), embersPerCorrect: 20, state: this.s,
+        codeReads: codeReadsFor(region.quests.flatMap(q => [...q.questions, ...(q.deep ?? [])]), [...plan.pool, ...plan.hard]),
+        ...(MAIN_BOSSES.includes(b.id) ? (hasDraught(this.s, region.id) ? { noClock: true } : { bossClock: true }) : {}),
+      });
+      if (res.outcome === 'win') {
+        rec.defeated = true; rec.at = rec.at ?? Date.now();
+        const bonus = b.field ? 400 : 1000;
+        this.s.embers += bonus;
+        this.s.maxFlasks++;
+        this.s.items.fifty += 2; this.s.items.ward += 2; this.s.items.scroll += 2;
+        await banner(b.field ? 'ENEMY FELLED' : 'GREAT ENEMY FELLED', 'felled', `${b.name} · +${bonus} embers · +1 flask · items found`, 3500);
+        if (!b.field && !b.hidden) await banner('NEW RANK', 'felled', `You are now ${rankTitle(landsCleared(this.s))}`, 3000);
+        this.markBossDefeated(b);
+        await this.awardGear();
+        if (BOSS_AMULETS[b.id]) await this.grantAmulet(BOSS_AMULETS[b.id]);
+        await this.offerSlot();
+        if (!b.field && !b.hidden && !this.s.finale && landsCleared(this.s) >= MAIN_BOSSES.length) await this.finale();
+        if (b.id === 'pc-hoarder') toast('New look unlocked: Ember Plate. Press C to try it on.', 5000);
+        if (b.id === 'pc-wyrm') await dialog(`<div class="title">Ashwing</div><div class="subtitle">The wyrm yields</div>
+          <p style="line-height:1.6">Pyrrhax lowers its head. From the embers of the fight a young dragon uncurls and lets you climb onto its back.</p>
+          <p style="line-height:1.6">Press <span class="kbd">F</span> to fly. Ashwing is three times faster than walking and flies over trees, water and walls. Press <span class="kbd">F</span> again to land on open ground.</p>`,
+          [{ label: 'Take to the sky', value: 'ok', primary: true, key: 'Enter' }]);
+        if (!b.field) {
+          const next = this.gateInfo(1).target;
+          const steed = b.id === 'pc-ouroboros' ? '<p style="line-height:1.6">A spectral steed steps out of the fading loop: <b class="gold">Yieldmane</b>. Press <span class="kbd">H</span> to ride.</p>' : '';
+          const title = b.id === 'pc-ouroboros' ? 'The Loop is Broken' : `${b.name} has fallen`;
+          await dialog(`<div class="title">${esc(title)}</div><p style="line-height:1.6">You've proven your command of ${esc(region.subject ?? region.name)}.</p>${steed}
+            <p class="meta">${next ? `The eastern gate now opens onto <b>${esc(next.name)}</b>.` : 'You have walked the whole Path of the Full-Stack. Phantoms will keep testing you.'} Keep fighting phantoms to keep this region fresh.</p>`, [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
+          this.placeGates(); this.refreshNpc();
+          const npc = NPCS.find(n => n.region === region.id);
+          if (npc && this.s.npcs[npc.id] === 'dead') toast('Somewhere in this land, a voice has gone quiet.', 5000);
+        }
+      } else if (res.outcome === 'lose') {
+        await this.die(b.field ? undefined : { x: GATE.x, y: GATE.y + 1 });
+      } else if (res.outcome === 'exhausted') {
+        toast(`${b.name} withdraws. You've seen every question it had. Come back stronger.`, 4000);
+      }
+      saveState(this.s, true);
+      this.spawnPhantoms();
+    });
+  }
+
+  phantomFight(p: { sprite: Phaser.GameObjects.Image; ids: string[] }) {
+    this.guard(async () => {
+      const qs = p.ids.map(id => questionById(id)!).filter(Boolean);
+      if (!qs.length) { this.spawnPhantoms(); return; }
+      await dialog(`<div class="title">A phantom rises</div><p style="line-height:1.6">Something you got wrong before has come back. ${qs.length} question${qs.length > 1 ? 's' : ''}.</p>
+        <p class="meta">Answer right and it moves on (it'll return later until it rests). Wrong answers cost ${PHANTOM_HIT} HP.</p>`,
+        [{ label: 'Face it', value: 'go', primary: true, key: 'Enter' }]);
+      const res = await runBattle({
+        kind: 'phantom', name: 'Phantom', subtitle: 'An echo of a past mistake', scene: this.region.scene ? (this.region.scene as SceneKind) : this.currentBiome === 2 ? 'rot' : 'mist', foeArt: this.art('phantom'), heroArt: this.heroArt(),
+        questions: shuffle(qs), enemyHp: qs.length, dmgPerCorrect: 1, enemyHit: wears(this.s, 'frost') ? PHANTOM_HIT / 2 : PHANTOM_HIT, embersPerCorrect: 15, state: this.s, hearts: true,
+      });
+      if (res.outcome === 'lose') await this.die();
+      else if (res.correct === res.total && res.total) toast('The phantom fades.');
+      if ((this.s.stats.rested ?? 0) >= 10) await this.grantAmulet('mirror');
+      saveState(this.s, true);
+      this.spawnPhantoms();
+    });
+  }
+
+  async die(at?: { x: number; y: number }) {
+    const s = this.s;
+    s.stats.deaths++;
+    if (s.drop) toast(`Your earlier lost embers (${s.drop.embers}) are gone forever.`, 4000);
+    const spot = at ?? { ...s.pos };
+    s.drop = s.embers > 0 ? { x: spot.x, y: spot.y, embers: s.embers, region: this.region.id } : null;
+    s.embers = 0;
+    await banner('YOU DIED', 'died', s.drop ? `${s.drop.embers} embers lie where you fell` : '', 3000);
+    s.hp = maxHp(s);
+    s.flasks = s.maxFlasks;
+    s.pos = { x: this.camp.x, y: this.camp.y - 1 };
+    this.player.setPosition(s.pos.x * TS + 8, s.pos.y * TS + 8);
+    this.refreshDrop();
+    saveState(s, true);
+    if (s.stats.deaths >= 5) await this.grantAmulet('tortoise');
+  }
+
+  // ---------- the daily ember ----------
+  emberGlow?: Phaser.GameObjects.Arc;
+  drawEmber(x: number, y: number) {
+    const { level, doneToday } = emberNow(this.s);
+    this.emberGlow?.destroy();
+    if (!level && !doneToday) return;
+    const g = this.add.circle(x, y - 2, 8 + level * 2.2, doneToday ? 0xffa040 : 0xc06a30, 0.06 + level * 0.025).setDepth(y - 1);
+    this.tweens.add({ targets: g, alpha: g.alpha * 0.55, scale: 1.12, duration: 900, yoyo: true, repeat: -1 });
+    this.emberGlow = g;
+  }
+
+  /** One short fight a day: due phantoms first, then the cleared topics you stumble on most, mixed across lands. */
+  omenQuestions(): Question[] {
+    const s = this.s;
+    const out: Question[] = [];
+    for (const id of shuffle(duePhantoms(s))) { const q = questionById(id); if (q && out.length < 2) out.push(q); }
+    const seen = regions.filter(r => s.visited?.[r.id]);
+    const missesIn = (q: Quest) => q.questions.reduce((n, x) => n + (s.phantoms[x.id]?.misses ?? 0), 0);
+    let camps = seen.flatMap(r => r.quests.filter(q => s.quests[q.id]?.cleared));
+    if (!camps.length) camps = this.region.quests.slice(0, 3);
+    // weakest first, with a little randomness so the same camp doesn't come up every day
+    const ranked = camps.map(q => ({ q, w: missesIn(q) + Math.random() * 1.5 - (s.quests[q.id]?.best ?? 0) * 0.1 })).sort((a, b) => b.w - a.w);
+    for (const { q } of ranked) {
+      if (out.length >= 3) break;
+      const pick = shuffle(q.questions.filter(x => x.type !== 'write' && !out.some(o => o.id === x.id)))[0];
+      if (pick) out.push(pick);
+    }
+    return shuffle(out);
+  }
+
+  omenFight() {
+    this.guard(async () => {
+      const s = this.s;
+      const now = emberNow(s);
+      if (now.doneToday) { toast('The ember is tended for today. Come back tomorrow.'); return; }
+      const qs = this.omenQuestions();
+      if (!qs.length) return;
+      const res = await runBattle({
+        kind: 'phantom', name: 'The Omen', subtitle: 'Old lessons, come back to test you', scene: 'mist', foeArt: this.art('phantom'), heroArt: this.heroArt(),
+        questions: qs, enemyHp: qs.length, dmgPerCorrect: 1, enemyHit: 15, embersPerCorrect: 10, state: s, hearts: true,
+      });
+      if (res.outcome === 'lose') { await this.die(); saveState(s, true); return; }
+      if (res.outcome === 'fled') { toast('The omen fades unanswered. The ember waits.'); return; }
+      const level = tendEmber(s);
+      const bonus = 20 * level;
+      s.embers += bonus;
+      s.flasks = Math.max(s.flasks, s.maxFlasks + 1);
+      saveState(s, true);
+      await banner('EMBER TENDED', 'felled', `Ember ${level}/${EMBER_MAX} · +${bonus} embers · one extra flask until you next rest`, 3500);
+      this.drawEmber(this.camp.x * TS + 8, this.camp.y * TS + 8);
+      this.updateHud();
+    });
+  }
+
+  /** after a great enemy falls: one more charm slot or one more amulet slot, your choice */
+  async offerSlot() {
+    const s = this.s;
+    while (pendingSlots(s).length) {
+      const v = await dialog(`<div class="title">A new slot</div>
+        <p style="line-height:1.6">With this great enemy gone, you can carry one more accessory. Choose what it holds.</p>
+        <div class="list"><div class="item"><span>Charms worn at most</span><b>${charmSlots(s)} → ${charmSlots(s) + 1}?</b></div><div class="item"><span>Amulets worn at most</span><b>${amuletSlots(s)} → ${amuletSlots(s) + 1}?</b></div></div>
+        <p class="meta">This choice is permanent.</p>`,
+        [{ label: '+1 charm slot', value: 'charm', primary: true }, { label: '+1 amulet slot', value: 'amulet' }]);
+      if (v !== 'charm' && v !== 'amulet') break;
+      pickSlot(s, v);
+      saveState(s, true);
+      toast(v === 'charm' ? `You can now wear ${charmSlots(s)} charms.` : `You can now wear ${amuletSlots(s)} amulets.`, 3000);
+    }
+  }
+
+  // ---------- the ending ----------
+  async finale() {
+    const s = this.s;
+    s.finale = true;
+    s.gear['golden-sword'] = true;
+    s.gear['fullstack-armor'] = true;
+    s.look = { ...currentLook(s), base: 'custom', head: 'fullstack-helm', chest: 'fullstack', legs: 'fullstack-greaves' };
+    this.updateLook();
+    saveState(s, true);
+    const days = Math.max(1, Math.ceil((Date.now() - (s.startedAt ?? Date.now())) / 86400000));
+    await playFinale(this.canvases['hero'], { days, deaths: s.stats.deaths, answered: s.stats.answered, lands: landsCleared(s) });
+    toast('The Golden Blade is yours: swing it (Space).', 5000);
+  }
+
+  // ---------- amulets ----------
+  async grantAmulet(id: string) {
+    const s = this.s, a = amuletById(id);
+    if (!a || s.amulets[id] || this.observer) return;
+    s.amulets[id] = true;
+    saveState(s, true);
+    const wear = await dialog(`<div style="text-align:center;margin-bottom:6px">${accessoryImg(a.id, 64)}</div><div class="title">Amulet: ${esc(a.name)}</div>
+      <p style="line-height:1.6;font-style:italic">${esc(a.lore)}</p>
+      <p style="line-height:1.6" class="gold">${esc(a.effect)}</p>
+      <p class="meta">You can wear ${amuletSlots(s)} amulet${amuletSlots(s) > 1 ? 's' : ''} right now, besides your charms; every great enemy you fell grants one more charm or amulet slot. Swap them on the Character screen (C).</p>`,
+      [{ label: wornAmulets(s).length >= amuletSlots(s) ? 'Wear it (takes off your oldest amulet)' : 'Wear it', value: 'wear', primary: true, key: 'Enter' }, { label: 'Keep it for later', value: 'keep' }]);
+    if (wear === 'wear') this.wearAmulet(id);
+  }
+  wearAmulet(id: string) {
+    if (!hasAmulet(this.s, id)) toggleAmulet(this.s, id);
+    saveState(this.s);
+    this.updateHud();
+  }
+
+}

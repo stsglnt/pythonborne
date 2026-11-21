@@ -1,0 +1,307 @@
+import { regions, regionById } from '../content';
+import { MINIGAMES, MEDALS, MEDAL_COLORS } from '../minigames';
+import { NPCS } from '../content/npcs';
+import { type SaveState, maxHp, levelCost, mastery, saveState, exportSave, importSave, freshState, PHANTOM_DAYS, emberNow, EMBER_MAX } from '../game/state';
+import { layer, closeLayer, esc, toast, highlight } from './overlay';
+import { pythonTips, techTips, funFacts, allTips } from '../content/tips';
+import { GEAR } from '../game/gear';
+import { weaponName } from './forge';
+
+import { AMULETS } from '../content/amulets';
+import { publishEntry } from '../game/leaderboard';
+import { renderBoard } from './coliseum';
+import { accessoryImg } from '../art/accessories';
+export type CampfireAction = 'leave' | 'reset' | 'import' | 'omen' | `travel:${string}`;
+
+export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveState) => void, openChar?: () => Promise<void>): Promise<CampfireAction> {
+  return new Promise(resolve => {
+    const el = layer(`<div class="panel" style="width:min(820px,94vw)"><div class="cf"></div></div>`);
+    const body = el.querySelector('.cf') as HTMLElement;
+    const close = (a: CampfireAction) => { window.removeEventListener('keydown', onKey, true); closeLayer(el); resolve(a); };
+    const onKey = (e: KeyboardEvent) => {
+      if (el.style.display === 'none') return; // character screen is open on top
+      if (e.key === 'Escape') { e.preventDefault(); if (body.dataset.view === 'main') close('leave'); else main(); }
+    };
+    window.addEventListener('keydown', onKey, true);
+
+    function main() {
+      body.dataset.view = 'main';
+      void publishEntry(s);
+      const r = regionById(s.region ?? 'python-core') ?? regions[0];
+      const visited = regions.filter(x => s.visited?.[x.id] && x.id !== r.id).length;
+      const pending = Object.keys(s.phantoms).length;
+      body.innerHTML = `
+        <div class="title">Campfire</div>
+        <div class="subtitle">You rest. HP and flasks are restored. Progress saved${cloud ? ' to your account' : ' in this browser'}.</div>
+        <div class="grid2">
+          <div class="list">
+            <div class="item"><span>Level</span><b>${s.level}</b></div>
+            <div class="item"><span>Embers</span><b class="gold">${s.embers}</b></div>
+            <div class="item"><span>Vigor <small>(max HP ${maxHp(s)})</small></span><b>${s.vigor}</b></div>
+            <div class="item"><span>Strength <small>(boss damage)</small></span><b>${s.strength}</b></div>
+            <div class="item"><span>${esc(r.stat)} mastery <small>(quests cleared)</small></span><b>${mastery(s, r.id)} / ${r.quests.length}</b></div>
+            <div class="item"><span>Weapon</span><b>${weaponName(s.weapon)}</b></div>
+            <div class="item"><span>Flasks</span><b>${s.maxFlasks}</b></div>
+            <div class="item"><span>Items</span><span>50/50 ×${s.items.fifty} · Ward ×${s.items.ward} · Scroll ×${s.items.scroll}</span></div>
+            <div class="item"><span>Skip Flasks <small>(I entry · II specialist · III expert)</small></span><span>I ×${s.skip[1]} · II ×${s.skip[2]} · III ×${s.skip[3]}</span></div>
+          </div>
+          <div class="list">
+            ${(() => { const e = emberNow(s); return `<button class="btn ${e.doneToday ? '' : 'primary'}" data-go="ember">${e.doneToday ? 'Ember tended today ✓' : 'Tend the ember <small>(daily omen · 3 questions)</small>'} <small>· ember ${e.level}/${EMBER_MAX}${e.dimmed ? ` · dimmed by ${e.dimmed} while you were away` : ''}</small></button>`; })()}
+            <button class="btn" data-go="level">Level up <small>(${levelCost(s.level)} embers)</small></button>
+            <button class="btn" data-go="char">Character <small>(stats & appearance)</small></button>
+            <button class="btn" data-go="path">Path of the Full-Stack <small>(${GEAR.filter(g => s.gear?.[g.id]).length}/${GEAR.length} gear)</small></button>
+            <button class="btn" data-go="travel" ${visited ? '' : 'disabled'}>Fast travel <small>(${visited ? `${visited} other campfire${visited > 1 ? 's' : ''}` : 'no other campfires yet'})</small></button>
+            <button class="btn" data-go="progress">Matrix progress</button>
+            <button class="btn" data-go="board">Leaderboard <small>(${s.leaderboard?.on ? 'you are on it' : 'optional'})</small></button>
+            <button class="btn" data-go="journal">Shrines, wanderers &amp; amulets</button>
+            <button class="btn" data-go="tome">Tome <small>(${s.tome.length} pages found)</small></button>
+            <button class="btn" data-go="bell">Ring the Phantom Bell <small>(${pending} restless)</small></button>
+            <button class="btn" data-go="save">Save code (export / import)</button>
+            <button class="btn" data-go="help">How to play</button>
+            <button class="btn" data-go="reset">Start over…</button>
+            <button class="btn primary" data-go="leave"><span class="kbd">Esc</span>Leave the fire</button>
+          </div>
+        </div>`;
+      body.querySelectorAll<HTMLButtonElement>('[data-go]').forEach(b => b.onclick = () => {
+        const g = b.dataset.go!;
+        if (g === 'leave') close('leave');
+        else if (g === 'level') level();
+        else if (g === 'progress') progress();
+        else if (g === 'travel') travel();
+        else if (g === 'journal') journal();
+        else if (g === 'board') board();
+        else if (g === 'tome') tome();
+        else if (g === 'path') path();
+        else if (g === 'char' && openChar) { el.style.display = 'none'; openChar().then(() => { el.style.display = ''; main(); }); }
+        else if (g === 'bell') bell();
+        else if (g === 'ember') ember();
+        else if (g === 'save') saveView();
+        else if (g === 'help') help(body, main);
+        else if (g === 'reset') reset();
+      });
+    }
+
+    function level() {
+      body.dataset.view = 'level';
+      const cost = levelCost(s.level);
+      const can = s.embers >= cost;
+      body.innerHTML = `<div class="title">Level up</div>
+        <div class="subtitle">Level ${s.level} → ${s.level + 1} costs <span class="gold">${cost}</span> embers. You have <span class="gold">${s.embers}</span>.</div>
+        <div class="list">
+          <button class="btn" data-stat="vigor" ${can ? '' : 'disabled'}>Vigor ${s.vigor} → ${s.vigor + 1} <small>· max HP ${maxHp(s)} → ${maxHp(s) + 10}</small></button>
+          <button class="btn" data-stat="strength" ${can ? '' : 'disabled'}>Strength ${s.strength} → ${s.strength + 1} <small>· +5% boss damage</small></button>
+        </div>
+        <p class="meta">Stats help, but knowledge helps more: each cleared quest adds +10% damage against this region's bosses and reduces the damage they deal by 5%.</p>
+        <div class="row"><button class="btn back"><span class="kbd">Esc</span>Back</button></div>`;
+      body.querySelectorAll<HTMLButtonElement>('[data-stat]').forEach(b => b.onclick = () => {
+        if (s.embers < cost) return;
+        s.embers -= cost; s.level++;
+        if (b.dataset.stat === 'vigor') s.vigor++; else s.strength++;
+        s.hp = maxHp(s);
+        saveState(s, true);
+        toast(`Level ${s.level}`);
+        level();
+      });
+      (body.querySelector('.back') as HTMLButtonElement).onclick = main;
+    }
+
+    function board() {
+      body.dataset.view = 'board';
+      renderBoard(body, s, main);
+    }
+
+    function journal() {
+      body.dataset.view = 'journal';
+      const golds = MINIGAMES.filter(g => (s.minis?.[g.id]?.medal ?? 0) >= 3).length;
+      const rows = regions.filter(r => s.visited?.[r.id]).map(r => {
+        const games = MINIGAMES.filter(g => g.region === r.id).map(g => {
+          const m = s.minis?.[g.id];
+          return `<div class="item"><span>${esc(g.shrine)}<br><small>${esc(g.name)}</small></span><span style="color:${MEDAL_COLORS[m?.medal ?? 0]}">${m?.medal ? MEDALS[m.medal] : '—'}<br><small class="muted">best ${m?.best ?? 0}</small></span></div>`;
+        }).join('');
+        const n = NPCS.find(n => n.region === r.id);
+        const st = n ? s.npcs?.[n.id] : undefined;
+        const who = n && st ? `<div class="item"><span>${esc(n.name)}</span><span>${st === 'done' ? '<span class="ok">Helped</span>' : st === 'met' ? '<span class="gold">Waiting for you</span>' : '<span class="muted">Lost</span>'}</span></div>` : '';
+        return `<h3 class="gold" style="font-family:Cinzel,serif;margin:14px 0 6px">${esc(r.name)}</h3><div class="list">${games}${who}</div>`;
+      }).join('');
+      body.innerHTML = `<div class="title">Shrines, wanderers &amp; amulets</div>
+        <div class="subtitle">${golds} of ${MINIGAMES.length} shrines won with gold. Gold at every shrine calls a rare hero.</div>
+        ${rows}
+        <h3 class="gold" style="font-family:Cinzel,serif;margin:14px 0 6px">Amulets</h3>
+        <div class="list">${AMULETS.map(a => s.amulets?.[a.id]
+          ? `<div class="item acc-row">${accessoryImg(a.id, 28)}<span style="flex:1">${esc(a.name)}<br><small>${esc(a.effect)}</small></span><span class="ok">Found</span></div>`
+          : `<div class="item"><span class="muted">???<br><small>${esc(a.hint)}</small></span><span class="muted">—</span></div>`).join('')}</div>
+        <div class="row" style="margin-top:14px"><button class="btn back"><span class="kbd">Esc</span>Back</button></div>`;
+      (body.querySelector('.back') as HTMLButtonElement).onclick = main;
+    }
+
+    function travel() {
+      body.dataset.view = 'travel';
+      body.innerHTML = `<div class="title">Fast travel</div>
+        <div class="subtitle">Every campfire you've rested at is connected through the flame.</div>
+        <div class="list">${regions.map(x => {
+          const seen = !!s.visited?.[x.id], here = x.id === (s.region ?? 'python-core');
+          return `<button class="btn item" data-r="${x.id}" ${seen && !here ? '' : 'disabled'} style="width:100%"><span><b>${seen ? esc(x.name) : '???'}</b><br><small>${seen ? esc(x.subtitle) : 'Not yet discovered'}</small></span>
+            <span style="white-space:nowrap">${here ? '<span class="gold">You are here</span>' : seen ? `${mastery(s, x.id)}/${x.quests.length}` : ''}</span></button>`;
+        }).join('')}</div>
+        <div class="row" style="margin-top:14px"><button class="btn back"><span class="kbd">Esc</span>Back</button></div>`;
+      body.querySelectorAll<HTMLButtonElement>('[data-r]').forEach(b => b.onclick = () => close(`travel:${b.dataset.r}`));
+      (body.querySelector('.back') as HTMLButtonElement).onclick = main;
+    }
+
+    function progress(rid = s.region ?? 'python-core') {
+      body.dataset.view = 'progress';
+      const r = regionById(rid) ?? regions[0];
+      const qrows = r.quests.map(q => {
+        const p = s.quests[q.id];
+        return `<div class="item"><span><b>${esc(q.enemy)}</b> · ${esc(q.topic)}<br><small>${q.covers.map(esc).join(' · ')}</small></span>
+          <span style="white-space:nowrap">${p?.cleared ? '<span class="ok">Cleared</span>' : '<span class="muted">—</span>'}<br><small>best ${p?.best ?? 0}/8</small></span></div>`;
+      }).join('');
+      const brows = r.bosses.map(b => `<div class="item"><span><b>${esc(b.name)}</b>, ${esc(b.title)} ${b.field ? '<small>(field boss)</small>' : ''}</span>
+        <span>${s.bosses[b.id]?.defeated ? '<span class="ok">Felled</span>' : `<span class="muted">${s.bosses[b.id]?.attempts ?? 0} attempts</span>`}</span></div>`).join('');
+      const frows = r.forges.flatMap(f => f.challenges).map(c => `<div class="item"><span>${esc(c.title)}</span><span>${s.forges[c.id] ? '<span class="ok">✓</span>' : '<span class="muted">—</span>'}</span></div>`).join('');
+      const acc = s.stats.answered ? Math.round((100 * s.stats.correct) / s.stats.answered) : 0;
+      const tabs = regions.map(x => `<button class="btn ${x.id === r.id ? 'primary' : ''}" data-tab="${x.id}" style="padding:3px 8px;font-size:12px">${esc(x.stat)} ${mastery(s, x.id)}/${x.quests.length}</button>`).join('');
+      body.innerHTML = `<div class="title">${esc(r.name)}</div>
+        <div class="subtitle">${esc(r.subtitle)} · ${s.stats.correct}/${s.stats.answered} answers correct overall (${acc}%) · ${s.stats.deaths} deaths</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px">${tabs}</div>
+        <div class="list">${qrows}</div>
+        <h3 class="gold" style="font-family:Cinzel,serif;margin:16px 0 8px">Bosses</h3><div class="list">${brows}</div>
+        ${frows ? `<h3 class="gold" style="font-family:Cinzel,serif;margin:16px 0 8px">Forge</h3><div class="list">${frows}</div>` : ''}
+        <div class="row" style="margin-top:14px"><button class="btn back"><span class="kbd">Esc</span>Back</button></div>`;
+      body.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => b.onclick = () => progress(b.dataset.tab!));
+      (body.querySelector('.back') as HTMLButtonElement).onclick = main;
+    }
+
+    function path() {
+      body.dataset.view = 'path';
+      body.innerHTML = `<div class="title">Path of the Full-Stack</div>
+        <div class="subtitle">Frontend developer (Angular, TypeScript) → full-stack (Python + FastAPI + Angular). Every section you master is something you wear.</div>
+        <div class="list">${GEAR.map(g => {
+          const have = !!s.gear?.[g.id];
+          const future = false;
+          return `<div class="item" style="${have ? '' : 'opacity:.6'}"><span><b class="${have ? 'gold' : ''}">${esc(g.name)}</b> <small>${esc(g.slot)}</small><br><small>${esc(g.effect)}</small></span>
+            <span style="text-align:right;white-space:nowrap">${have ? '<span class="ok">Equipped</span>' : future ? '<span class="muted">Sealed land</span>' : '<span class="muted">Locked</span>'}<br><small>${esc(g.how)}</small></span></div>`;
+        }).join('')}</div>
+        <div class="row" style="margin-top:14px"><button class="btn back"><span class="kbd">Esc</span>Back</button></div>`;
+      (body.querySelector('.back') as HTMLButtonElement).onclick = main;
+    }
+
+    function tome() {
+      body.dataset.view = 'tome';
+      const section = (title: string, pool: { id: string; title: string; source?: string }[]) => {
+        const found = pool.filter(t => s.tome.includes(t.id));
+        return `<h3 class="gold" style="font-family:Cinzel,serif;margin:14px 0 8px">${title} <small>${found.length}/${pool.length}</small></h3>
+          <div class="list">${found.map(t => `<button class="btn item" data-tip="${t.id}" style="width:100%"><span>${esc(t.title)}</span><small>${esc(t.source ?? '')}</small></button>`).join('') || '<span class="muted">Nothing yet. Break things, open chests.</span>'}</div>`;
+      };
+      body.innerHTML = `<div class="title">Tome</div>
+        <div class="subtitle">Everything you've found in chests and bushes.</div>
+        ${section('Python Tricks', pythonTips)}${section('Backend lore', techTips)}${section('Curious notes', funFacts)}
+        <div class="row" style="margin-top:14px"><button class="btn back"><span class="kbd">Esc</span>Back</button></div>`;
+      body.querySelectorAll<HTMLButtonElement>('[data-tip]').forEach(b => b.onclick = () => page(b.dataset.tip!));
+      (body.querySelector('.back') as HTMLButtonElement).onclick = main;
+    }
+
+    function page(id: string) {
+      body.dataset.view = 'page';
+      const t = allTips[id];
+      body.innerHTML = `<div class="subtitle" style="margin-bottom:2px">${esc(t.source ?? '')}</div><div class="title">${esc(t.title)}</div>
+        <p style="line-height:1.6;font-size:16px">${esc(t.text)}</p>${t.code ? `<pre class="code">${highlight(t.code)}</pre>` : ''}
+        <div class="row" style="margin-top:14px"><button class="btn back"><span class="kbd">Esc</span>Back</button></div>`;
+      (body.querySelector('.back') as HTMLButtonElement).onclick = tome;
+    }
+
+    function ember() {
+      body.dataset.view = 'ember';
+      const e = emberNow(s);
+      const dots = Array.from({ length: EMBER_MAX }, (_, i) => `<span class="edot ${i < e.level ? 'on' : ''}"></span>`).join('');
+      body.innerHTML = `<div class="title">The Ember</div>
+        <div class="subtitle">Once a day the fire shows you an omen: three old lessons, chosen from what you have missed most and what is due to return.</div>
+        <div class="embers-row">${dots}</div>
+        <p class="meta" style="line-height:1.6">Each day you face it, the ember grows (up to ${EMBER_MAX}) and pays more embers. Miss a day and it dims by one; it never goes out. Facing it also gives you one extra flask until you next rest.</p>
+        ${e.dimmed ? `<p class="meta">It dimmed by ${e.dimmed} while you were away. One omen and it grows again.</p>` : ''}
+        <div class="row"><button class="btn primary face" ${e.doneToday ? 'disabled' : ''}>${e.doneToday ? 'Tended today. Come back tomorrow.' : 'Face the omen'}</button><button class="btn back"><span class="kbd">Esc</span>Back</button></div>`;
+      (body.querySelector('.face') as HTMLButtonElement).onclick = () => close('omen');
+      (body.querySelector('.back') as HTMLButtonElement).onclick = main;
+    }
+
+    function bell() {
+      body.dataset.view = 'bell';
+      const entries = Object.values(s.phantoms);
+      const now = Date.now();
+      const due = entries.filter(p => p.due <= now).length;
+      body.innerHTML = `<div class="title">The Phantom Bell</div>
+        <div class="subtitle">Every question you got wrong lingers as a phantom. It returns after ${PHANTOM_DAYS.join(', ')} days; answer it right each time and it rests for good.</div>
+        <div class="list">
+          <div class="item"><span>Restless phantoms</span><b>${entries.length}</b></div>
+          <div class="item"><span>Wandering the land now</span><b>${due}</b></div>
+        </div>
+        <p class="meta">Ringing the bell calls all phantoms back now, even if they're not due. Useful before a boss.</p>
+        <div class="row"><button class="btn primary ring" ${entries.length ? '' : 'disabled'}>Ring the bell</button><button class="btn back"><span class="kbd">Esc</span>Back</button></div>`;
+      (body.querySelector('.ring') as HTMLButtonElement).onclick = () => {
+        for (const p of Object.values(s.phantoms)) p.due = Math.min(p.due, Date.now());
+        saveState(s, true);
+        toast('The bell tolls. Phantoms stir across the land.');
+        close('leave');
+      };
+      (body.querySelector('.back') as HTMLButtonElement).onclick = main;
+    }
+
+    function saveView() {
+      body.dataset.view = 'save';
+      const code = exportSave(s);
+      body.innerHTML = `<div class="title">Save code</div>
+        <div class="subtitle">${cloud ? 'Progress is saved to your account automatically. ' : 'Progress is saved in this browser. '}Copy this code to move your save to another device or to the local version.</div>
+        <textarea class="editor code" style="min-height:90px" readonly>${code}</textarea>
+        <div class="row" style="margin-top:8px"><button class="btn copy">Copy code</button></div>
+        <div class="subtitle" style="margin-top:16px">Import a save code (replaces current progress):</div>
+        <textarea class="editor imp" style="min-height:70px" placeholder="Paste a save code"></textarea>
+        <div class="row" style="margin-top:8px"><button class="btn doimp">Import</button><button class="btn back"><span class="kbd">Esc</span>Back</button></div>`;
+      body.querySelectorAll('textarea').forEach(t => t.addEventListener('keydown', e => e.stopPropagation()));
+      (body.querySelector('.copy') as HTMLButtonElement).onclick = async () => {
+        try { await navigator.clipboard.writeText(code); toast('Copied.'); }
+        catch { (body.querySelector('textarea.code') as HTMLTextAreaElement).select(); toast('Select and copy manually.'); }
+      };
+      (body.querySelector('.doimp') as HTMLButtonElement).onclick = () => {
+        const ns = importSave((body.querySelector('.imp') as HTMLTextAreaElement).value);
+        if (!ns) { toast('That code is not valid.'); return; }
+        onReplace(ns); toast('Save imported.'); close('import');
+      };
+      (body.querySelector('.back') as HTMLButtonElement).onclick = main;
+    }
+
+    function reset() {
+      body.dataset.view = 'reset';
+      body.innerHTML = `<div class="title">Start over?</div>
+        <div class="subtitle">This erases all progress: level, embers, cleared quests, bosses, phantoms. Consider copying your save code first.</div>
+        <div class="row"><button class="btn yes" style="border-color:var(--bad);color:var(--bad)">Erase and start over</button><button class="btn back"><span class="kbd">Esc</span>Back</button></div>`;
+      (body.querySelector('.yes') as HTMLButtonElement).onclick = () => { onReplace(freshState()); close('reset'); };
+      (body.querySelector('.back') as HTMLButtonElement).onclick = main;
+    }
+
+    main();
+  });
+}
+
+export function help(body: HTMLElement, back: () => void) {
+  body.dataset.view = 'help';
+  body.innerHTML = `<div class="title">How to play</div>
+    <div style="line-height:1.6">
+      <p class="meta">The ready-made heroes in the character screen come from the free Ninja Adventure asset pack by Pixel-boy (CC0).</p>
+      <p class="touch-only"><b>On a phone:</b> drag anywhere on the left half of the screen to move. ⚔ swings the sword, <b>E</b> (or tapping the prompt) interacts, 👤 opens your character, ☰ this help. 🐎 and 🐉 appear once you earn them. Pinch or use + / − to zoom. Answers in battle are just tapped.</p>
+      <p><b>Move</b> with WASD or the arrow keys. <b>Interact</b> with E or Enter when a prompt appears. <b>Space</b> swings your sword. <b>C</b> opens your character: stats, appearance, charms and amulets.</p>
+      <p><b>Breaking things:</b> bushes always break (they grow back when you rest). Withered trees and cracked rocks always break and may hide loot. A few ordinary-looking trees are hollow too…</p>
+      <p><b>Chests</b> hold Python tips (from <i>Python Tricks</i>), backend lore, curious facts, or a reminder to take a break. Some aren't chests at all. Everything you read goes into your <b>Tome</b> at the campfire.</p>
+      <p><b>Skip Flasks</b> (I / II / III) skip a question in battle: entry / up to specialist / any level. A skipped question counts as a hit but earns no embers. At most 2 skips per fight.</p>
+      <p><b>Enemy camps</b> are quests: 8 questions on one cluster of topics. Land 6 hits to clear it. Clearing a camp raises your mastery for the region, which makes its bosses weaker against you. Camps can be replayed for practice.</p>
+      <p><b>Bosses</b> are open from the start. Go in early and you'll need to be near-flawless. Clear the camps first and you can afford mistakes. Phase II switches to harder questions: predict the output, spot the bug, order the lines. Three correct answers in a row land a critical hit.</p>
+      <p><b>HP carries between fights.</b> Rest at the campfire to restore HP and flasks. If you die, you drop your unspent embers where you fell. Walk back to that spot to recover them. Die again first, and they're gone.</p>
+      <p><b>Phantoms</b> are questions you got wrong. They come back after 1, 3 and 7 days. Defeat them each time and they rest for good.</p>
+      <p><b>The Forge</b> asks you to write real Python that passes tests. Each challenge you pass tempers your weapon (more boss damage).</p>
+      <p><b>Charms and amulets</b> are accessories. You start able to wear one of each; every great enemy you fell lets you choose one more charm or amulet slot. Amulets trade one strength for another (double damage both ways, half HP for double embers…); the journal hints where they are.</p>
+      <p><b>Bosses strike back:</b> sometimes a boss winds up and shows a few lines of code. What it prints is where you dodge (arrows, WASD, 1–4 or tap).</p>
+      <p><b>The ember</b> at the campfire: one short omen a day keeps it growing. Miss a day and it only dims.</p>
+      <p><b>Battle keys:</b> 1–4 to answer, Enter to continue, F flask, X 50/50, G ward, R scroll, K skip flask, H / J heavy or guarded (with the Gambler's Die), V lift the veil, Esc retreat.</p>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn back"><span class="kbd">Esc</span>Back</button></div>`;
+  (body.querySelector('.back') as HTMLButtonElement).onclick = back;
+}

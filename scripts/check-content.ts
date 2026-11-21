@@ -1,0 +1,77 @@
+// Validates content: unique question ids, answer indexes in range, and that every Forge
+// solution passes its own tests (and the starter code does not). Needs python3 on PATH.
+// Run: npm run check
+import { regions } from '../src/content/index.ts';
+import { LEGACY_QS, LEGACY_HARD, LEGACY_WRITES } from '../src/content/legacy.ts';
+import { SECRET_PLACES } from '../src/content/secrets.ts';
+import { BRUTAL, BRUTAL_VERIFY } from '../src/content/brutal.ts';
+import { execFileSync } from 'node:child_process';
+import { writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const dir = mkdtempSync(join(tmpdir(), 'pb-'));
+const ids = new Set<string>();
+let problems = 0, count = 0, altCount = 0;
+const fail = (m: string) => { problems++; console.error('✗ ' + m); };
+
+for (const r of regions) {
+  const all = [...r.quests.flatMap(q => [...q.questions, ...(q.deep ?? []), ...(q.write ?? [])]), ...r.bosses.flatMap(b => [...b.hard, ...(BRUTAL[b.id] ?? [])])];
+  for (const b of r.bosses) if (!b.field && !b.hidden && (BRUTAL[b.id]?.length ?? 0) < 7) fail(`${b.id}: needs at least 7 brutal questions`);
+  for (const q of r.quests) if (!q.write?.length) fail(`${q.id}: has no write question`);
+  if (r.id === 'python-core') all.push(...LEGACY_QS, ...LEGACY_HARD, ...LEGACY_WRITES);
+  for (const p of SECRET_PLACES.filter(pp => pp.region === r.id)) { all.push(...p.qs, ...p.hard); if (p.qs.length < 12 || p.hard.length < 6) fail(`${p.boss.id}: needs 12 questions and 6 hard ones`); }
+  for (const w of [...r.quests.flatMap(q => q.write ?? []), ...(r.id === 'python-core' ? LEGACY_WRITES : [])]) {
+    if (w.mode === 'py') {
+      const f = join(dir, 'w.py');
+      writeFileSync(f, w.solution + '\n' + w.check + '\n');
+      try { execFileSync('python3', [f], { stdio: 'pipe' }); } catch (e: any) { fail(`${w.id}: solution fails its check\n${e.stderr}`); }
+      writeFileSync(f, (w.starter ?? '') + '\n' + w.check + '\n');
+      try { execFileSync('python3', [f], { stdio: 'pipe' }); fail(`${w.id}: starter already passes`); } catch { /* expected */ }
+      for (const a of w.alts ?? []) {
+        writeFileSync(f, a.code + '\n' + w.check + '\n');
+        try { execFileSync('python3', [f], { stdio: 'pipe' }); altCount++; } catch (e: any) { fail(`${w.id}: alternative "${a.label}" fails its check\n${e.stderr}`); }
+      }
+    } else if (w.mode === 'sql') {
+      const f = join(dir, 'w.py');
+      writeFileSync(f, `import sqlite3, json, sys\nsetup, sol, probe = json.loads(sys.argv[1])\ndb = sqlite3.connect(':memory:', isolation_level=None)\ndb.executescript(setup)\nif probe:\n    db.executescript(sol)\n    rows = db.execute(probe).fetchall()\nelse:\n    rows = db.execute(sol).fetchall()\nassert rows, 'no rows'\nprint(rows)`);
+      try { execFileSync('python3', [f, JSON.stringify([w.setup, w.solution, w.probe ?? ''])], { stdio: 'pipe' }); } catch (e: any) { fail(`${w.id}: SQL solution fails\n${e.stderr}`); }
+      for (const a of w.alts ?? []) {
+        try {
+          const run = (code: string) => execFileSync('python3', [f, JSON.stringify([w.setup, code, w.probe ?? ''])], { stdio: 'pipe' }).toString();
+          if (run(a.code) !== run(w.solution)) fail(`${w.id}: alternative "${a.label}" gives a different result`);
+          altCount++;
+        } catch (e: any) { fail(`${w.id}: alternative "${a.label}" fails\n${e.stderr}`); }
+      }
+    } else if (!w.accept?.length) fail(`${w.id}: text question without accepted answers`);
+  }
+  for (const q of all) {
+    count++;
+    if (ids.has(q.id)) fail(`duplicate question id ${q.id}`);
+    ids.add(q.id);
+    if (q.type === 'mcq' && (q.answer < 0 || q.answer >= q.options.length)) fail(`${q.id}: answer index out of range`);
+    if (q.type === 'mcq' && new Set(q.options).size !== q.options.length) fail(`${q.id}: duplicate options`);
+  }
+  for (const q of r.quests) if (q.questions.length < 8) fail(`${q.id}: needs at least 8 questions (has ${q.questions.length})`);
+  for (const f of r.forges) for (const c of f.challenges) {
+    const sol = join(dir, 'sol.py'), start = join(dir, 'start.py');
+    writeFileSync(sol, c.solution + '\n' + c.tests + '\n');
+    writeFileSync(start, c.starter + '\n' + c.tests + '\n');
+    try { execFileSync('python3', [sol], { stdio: 'pipe' }); } catch (e: any) { fail(`${c.id}: solution fails its tests\n${e.stderr}`); }
+    try { execFileSync('python3', [start], { stdio: 'pipe' }); fail(`${c.id}: starter code already passes the tests`); } catch { /* expected */ }
+  }
+}
+// brutal boss questions: every snippet must really print its first option
+for (const qs of Object.values(BRUTAL)) for (const q of qs) {
+  if (q.type !== 'mcq' || !q.code) continue;
+  const v = BRUTAL_VERIFY[q.id];
+  const f = join(dir, 'b.py');
+  writeFileSync(f, v ? v.code : q.code);
+  try {
+    const out = execFileSync('python3', ['-W', 'ignore', f], { stdio: 'pipe' }).toString().trim().replace(/\n/g, ' ');
+    const want = v ? v.out : q.options[q.answer];
+    if (out !== want) fail(`${q.id}: prints "${out}", expected "${want}"`);
+  } catch (e: any) { fail(`${q.id}: snippet fails\n${e.stderr}`); }
+}
+console.log(problems ? `${problems} problem(s)` : `✓ ${count} questions, ${altCount} alternative solutions and all forge challenges OK`);
+process.exit(problems ? 1 : 0);

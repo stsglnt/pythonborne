@@ -1,0 +1,791 @@
+import { type Question, type McqQuestion, type OrderQuestion, type WriteQuestion, LEVEL_RANK } from '../content/types';
+import { grade } from './grader';
+import { type SaveState, maxHp, recordWrong, phantomCorrect, wears, hasAmulet, wornAmulets } from '../game/state';
+import { amuletMods } from '../content/amulets';
+import { admin } from '../game/admin';
+import { layer, closeLayer, esc, richText, highlight, shuffle, toast } from './overlay';
+import { Arena, type SceneKind, type SpriteArt } from './arena';
+
+export interface BattleOpts {
+  kind: 'quest' | 'boss' | 'phantom' | 'mimic';
+  name: string;
+  subtitle: string;
+  scene: SceneKind;
+  foeArt: SpriteArt;
+  heroArt: SpriteArt[];
+  questions: Question[];
+  phase2?: Question[];
+  phase2Text?: string;
+  /** enemy HP; quests use hearts (1 per correct) */
+  enemyHp: number;
+  dmgPerCorrect: number;
+  enemyHit: number;
+  embersPerCorrect: number;
+  state: SaveState;
+  /** quest: show hearts instead of a bar */
+  hearts?: boolean;
+  /** Survival arena: endless waves of monsters (each with enemyHp), questions recycle. */
+  survival?: { foes: { name: string; art: SpriteArt }[]; pool: Question[]; record?: number };
+  /** every question is answered against the clock; when it runs out the enemy strikes and the clock restarts */
+  timer?: boolean;
+  /** great enemies: a generous clock (25 s and up) */
+  bossClock?: boolean;
+  /** no clock at all, whatever amulets say (the Draught of Unhurried Thought); boss wind-ups wait too */
+  noClock?: boolean;
+  /** bosses only: short "What is printed?" snippets; reading one right is how you dodge an attack */
+  codeReads?: McqQuestion[];
+  /** fought standing in poison: you lose HP while you think (paused while you read the answer) */
+  poison?: boolean;
+  /** no retreat: win or die */
+  noRetreat?: boolean;
+}
+
+/** seconds per point of poison damage: slower for questions that take longer to answer */
+export function poisonEvery(q: Question): number {
+  if (q.type === 'write') return 12;
+  if (q.type === 'order') return 7;
+  return 5;
+}
+
+/** seconds per question: enough to read and think, not enough to look it up */
+export function timeFor(q: Question): number {
+  if (q.type === 'write') return 150;
+  if (q.type === 'order') return 60;
+  return q.code ? 45 : 30;
+}
+/** great enemies: the hard part is the questions, not the clock */
+export function bossTimeFor(q: Question): number {
+  if (q.type === 'write') return 150;
+  if (q.type === 'order') return 45;
+  return q.code ? 35 : 25;
+}
+/** amulets (Racing Sand) may shorten clocks, but never below this */
+export const MIN_CLOCK = 20;
+/** the Proving Tower is practice: a calmer clock (amulets can still shorten it, down to MIN_CLOCK) */
+export function towerTimeFor(q: Question): number {
+  if (q.type === 'write') return 150;
+  if (q.type === 'order') return 80;
+  return q.code ? 60 : 45;
+}
+
+export interface BattleResult {
+  outcome: 'win' | 'lose' | 'fled' | 'exhausted';
+  correct: number;
+  total: number;
+  embers: number;
+  /** survival: monsters slain */
+  slain: number;
+}
+
+export function runBattle(o: BattleOpts): Promise<BattleResult> {
+  return new Promise(resolve => {
+    const s = o.state;
+    const max = maxHp(s);
+    let enemy = o.enemyHp;
+    let queue = [...o.questions];
+    let phase2 = o.phase2 ? [...o.phase2] : null;
+    let inPhase2 = false;
+    let correct = 0, total = 0, streak = 0, earned = 0, slain = 0;
+    const sv = o.survival;
+    const hitNow = () => o.enemyHit + (sv ? Math.min(20, slain * 2) : 0);
+    const am = amuletMods(wornAmulets(s));
+    const wager = hasAmulet(s, 'wager'), veil = hasAmulet(s, 'veil'), chord = hasAmulet(s, 'chord'), mirror = hasAmulet(s, 'mirror');
+    let stance: 'heavy' | 'guard' = 'guard';
+    let veilUntil = 0, veilLifted = false;
+    const mirrorQueue: Question[] = [], mirrored = new Set<string>();
+    let altShown = false;
+    let whyPending = false;
+    let reading: { q: McqQuestion; order: number[]; left: number; done: boolean } | null = null;
+    let sinceRead = 0;
+    const readPool = o.codeReads ? shuffle(o.codeReads) : [];
+    // explanations from the same fight, used as wrong choices in the "why?" prompt
+    const explainPool = [...new Set([...o.questions, ...(o.phase2 ?? []), ...(o.survival?.pool ?? [])].map(q => q.explain).filter(Boolean))];
+    /** damage dealt: in heart fights a multiplier of 1.5 or more takes two hearts, never less than one */
+    const deal = (base: number, mul: number) => o.hearts ? (mul >= 1.5 ? 2 : 1) : Math.max(1, Math.round(base * mul));
+    const take = (h: number, mul: number) => Math.max(1, Math.round(h * mul));
+    let ward = !!s.gear?.['replica-amulet'];
+    const critAt = s.gear?.['fastapi-staff'] ? 2 : 3;
+    let shieldUp = !!s.gear?.['try-shield'];
+    const emberBonus = (s.gear?.['py-hat'] ? 1.1 : 1) * (wears(s, 'seal') ? 1.15 : 1) * am.embers;
+    let firstWrong = true;
+    const MAX_SKIPS = 2;
+    let skipsUsed = 0;
+    let current: Question | null = null;
+    let answered = false;
+    // per-question UI state
+    let optOrder: number[] = [];
+    let removed = new Set<number>();
+    let picked: number[] = [];
+    let linePool: number[] = [];
+    // clock
+    const timed = !o.noClock && !!(o.timer || o.survival || o.bossClock || am.forceTimer);
+    let tMax = 0, tLeft = 0, paused = false, towerOpen = false, lastTick = performance.now();
+    let grading = false;
+    let poisonAcc = 0;
+
+    const el = layer(`<div class="stage-hud">
+        <div class="hero-hud">
+          <div class="name">You</div>
+          <div class="bar hp"><i class="lag"></i><i class="fill"></i></div>
+          <div class="meta hpText"></div>
+        </div>
+        <div class="foe-hud ${o.hearts ? 'small' : 'boss'}">
+          <div class="name"><span class="foeName">${esc(sv ? `Floor 1 · ${sv.foes[0].name}` : o.name)}</span> <span class="meta">${esc(o.subtitle)}</span></div>
+          ${o.hearts ? '<div class="hearts foeHearts"></div>' : '<div class="bar boss"><i class="lag"></i><i class="fill"></i></div>'}
+          <div class="meta foeText"></div>
+        </div>
+      </div>
+      <div class="panel qpanel">
+        <div class="row" style="justify-content:space-between;gap:8px">
+          <div class="items"></div>
+          <div class="meta status"></div>
+        </div>
+        ${timed ? '<div class="qtimer"><i></i><span></span></div>' : ''}
+        <div class="qbox"></div>
+      </div>`, 'battle-root');
+    const qpanel = el.querySelector('.qpanel') as HTMLElement;
+    const hud = el.querySelector('.stage-hud') as HTMLElement;
+    // the stage is the part of the screen the question panel doesn't cover
+    const stageRect = (): DOMRect | null => {
+      const r = qpanel.getBoundingClientRect();
+      const W = window.innerWidth, H = window.innerHeight;
+      const rect = r.left > W * 0.35 ? new DOMRect(0, 0, r.left - 8, H) : new DOMRect(0, 0, W, Math.max(120, r.top - 8));
+      Object.assign(hud.style, { left: rect.x + 'px', top: rect.y + 'px', width: rect.width + 'px', height: rect.height + 'px' });
+      return rect;
+    };
+    const arena = new Arena(el, o.scene, o.foeArt, o.heroArt, o.kind === 'boss', stageRect);
+    arena.poison = !!o.poison;
+
+    const $ = <T extends HTMLElement>(sel: string) => el.querySelector(sel) as T;
+    const qbox = $('.qbox');
+
+    function renderBars() {
+      const hpPct = Math.max(0, s.hp / max) * 100;
+      el.querySelectorAll<HTMLElement>('.bar.hp i').forEach(i => (i.style.width = hpPct + '%'));
+      $('.hpText').innerHTML = `${Math.max(0, s.hp)} / ${max} HP${ward ? ' · Ward active' : ''}${o.poison ? ` · <span class="poisoned">☠ poisoned: −1 HP every ${current ? poisonEvery(current) : 5}s while you think</span>` : ''}`;
+      if (o.hearts) {
+        const left = Math.max(0, Math.ceil(enemy));
+        $('.foeHearts').textContent = '♥'.repeat(left) + '♡'.repeat(Math.max(0, o.enemyHp - left));
+        $('.foeText').textContent = sv ? `${slain} slain · next hit ${hitNow()} dmg` : o.noRetreat ? 'until one of you falls' : `${queue.length + mirrorQueue.length + (current && !answered ? 1 : 0)} questions left`;
+      } else {
+        const pct = Math.max(0, enemy / o.enemyHp) * 100;
+        el.querySelectorAll<HTMLElement>('.bar.boss i').forEach(i => (i.style.width = pct + '%'));
+        $('.foeText').textContent = inPhase2 ? 'Phase II' : '';
+      }
+      $('.status').innerHTML = `${correct}/${total} correct${streak >= 2 ? ` · <span class="gold">streak ${streak}</span>` : ''} · <span class="gold">+${earned} embers</span>`;
+      renderItems();
+      renderClock();
+    }
+
+    /** lowest Skip Flask level that covers the current question, or 0 */
+    function skipLevel(): 1 | 2 | 3 | 0 {
+      if (!current || skipsUsed >= MAX_SKIPS) return 0;
+      const need = LEVEL_RANK[current.level ?? 'entry'];
+      for (const l of [1, 2, 3] as const) if (l >= need && s.skip[l] > 0) return l;
+      return 0;
+    }
+
+    function renderItems() {
+      const it = s.items;
+      const isMcq = current?.type === 'mcq';
+      const isOrder = current?.type === 'order';
+      const b = (key: string, label: string, n: number, enabled: boolean, act: string, title: string) =>
+        `<button class="btn" data-act="${act}" title="${title}" ${!enabled || n <= 0 ? 'disabled' : ''}><span class="kbd">${key}</span>${label} ×${n}</button>`;
+      $('.items').innerHTML =
+        b('F', 'Flask', s.flasks, s.hp < max && am.flasks, 'flask', am.flasks ? 'Heal 40% HP' : 'The Blood Pact forbids it') +
+        b('X', '50/50', it.fifty, !answered && isMcq && removed.size === 0, 'fifty', 'Remove two wrong answers') +
+        b('G', 'Ward', it.ward, !ward, 'ward', 'Your next wrong answer deals no damage') +
+        b('R', 'Scroll', it.scroll, !answered && isOrder, 'scroll', 'Place the next correct line') +
+        (() => {
+          const l = skipLevel();
+          const total = s.skip[1] + s.skip[2] + s.skip[3];
+          if (!total) return '';
+          const roman = ['', 'I', 'II', 'III'][l || 1];
+          const out = skipsUsed >= MAX_SKIPS;
+          return `<button class="btn" data-act="skip" title="${out ? `No more skips in this fight (${MAX_SKIPS} at most)` : `Skip this question: it counts as a hit, but earns no embers (${MAX_SKIPS - skipsUsed} of ${MAX_SKIPS} left this fight)`}" ${!answered && l ? '' : 'disabled'}><span class="kbd">K</span>${out ? `Skip Flask · ${MAX_SKIPS}/${MAX_SKIPS} used` : `Skip Flask ${roman} ×${l ? s.skip[l] : 0}`}</button>`;
+        })() +
+        (wager ? `<span class="stance"><button class="btn ${stance === 'heavy' ? 'primary' : ''}" data-act="heavy" ${answered ? 'disabled' : ''} title="×2 dealt, ×2 taken"><span class="kbd">H</span>Heavy</button><button class="btn ${stance === 'guard' ? 'primary' : ''}" data-act="guard" ${answered ? 'disabled' : ''} title="×0.5 dealt, ×0.5 taken"><span class="kbd">J</span>Guarded</button></span>` : '') +
+        (admin.on ? `<button class="btn" data-act="oneshot" title="Owner-only testing tool: defeats the current enemy" ${answered || reading ? 'disabled' : ''} style="border-color:#c070ff;color:#e0b0ff">⚡ One-shot (testing only)</button>` : '') +
+        (o.noRetreat ? '<span class="meta">No escape: win or die</span>' : `<button class="btn" data-act="flee"><span class="kbd">Esc</span>${o.kind === 'boss' ? 'Abandon' : 'Retreat'}</button>`);
+      el.querySelectorAll<HTMLButtonElement>('.items button').forEach(btn => btn.onclick = () => useItem(btn.dataset.act!));
+    }
+
+    function useItem(act: string) {
+      if (act === 'flask' && s.flasks > 0 && s.hp < max && am.flasks) {
+        s.flasks--; s.hp = Math.min(max, s.hp + Math.round(max * (wears(s, 'flask') ? 0.6 : 0.4)));
+        arena.heal();
+      } else if (act === 'fifty' && s.items.fifty > 0 && current?.type === 'mcq' && !answered && removed.size === 0) {
+        s.items.fifty--;
+        const q = current;
+        const wrong = shuffle(optOrder.filter(i => i !== q.answer)).slice(0, 2);
+        wrong.forEach(i => removed.add(i));
+        renderQuestion(false);
+      } else if (act === 'ward' && s.items.ward > 0 && !ward) {
+        s.items.ward--; ward = true; toast('A ward shimmers around you.'); arena.heal();
+      } else if (act === 'scroll' && s.items.scroll > 0 && current?.type === 'order' && !answered) {
+        const next = picked.length;
+        if (picked.every((v, i) => v === i) && next < current.lines.length) {
+          s.items.scroll--;
+          picked.push(next); linePool = linePool.filter(i => i !== next);
+          renderQuestion(false);
+        } else toast('The scroll only works when your placed lines are all correct.');
+      } else if (act === 'skip' && !answered && current) {
+        const l = skipLevel();
+        if (!l) return;
+        s.skip[l]--; skipsUsed++;
+        skipQuestion();
+        return;
+      } else if ((act === 'heavy' || act === 'guard') && wager && !answered) {
+        stance = act;
+      } else if (act === 'oneshot' && admin.on && !answered && !reading && current) {
+        oneShot();
+        return;
+      } else if (act === 'flee' && !o.noRetreat) {
+        if (o.kind === 'boss') {
+          if (!confirmInline('Abandoning a boss fight counts as death. You will drop your unspent embers.')) return;
+          finish('lose');
+        } else finish('fled');
+        return;
+      }
+      renderBars();
+    }
+
+    let confirmArmed = 0;
+    function confirmInline(msg: string): boolean {
+      if (Date.now() - confirmArmed < 4000) return true;
+      confirmArmed = Date.now();
+      toast(msg + ' Press again to confirm.', 4000);
+      return false;
+    }
+
+    function nextQuestion(): Question | null {
+      if (phase2 && !inPhase2 && enemy <= o.enemyHp * 0.5) {
+        inPhase2 = true;
+        toast(o.phase2Text ?? 'The enemy grows desperate…', 3500);
+        arena.enterPhase2();
+      }
+      if (inPhase2 && phase2 && phase2.length) return phase2.shift()!;
+      if (sv && !queue.length) queue = shuffle(sv.pool).filter(q => q.id !== current?.id);
+      if (!queue.length && mirrorQueue.length) {
+        const m = mirrorQueue.shift()!;
+        mirrored.add(m.id);
+        toast('The Mirror of Errors shows you a question you missed.', 2200);
+        return m;
+      }
+      return queue.shift() ?? null;
+    }
+
+    function renderQuestion(fresh = true) {
+      const q = current!;
+      if (fresh) {
+        tMax = tLeft = Math.max(MIN_CLOCK, Math.round((sv ? towerTimeFor(q) : o.bossClock ? bossTimeFor(q) : timeFor(q)) * am.clock)) + (wears(s, 'hourglass') ? 5 : 0); lastTick = performance.now();
+        veilUntil = veil && q.type === 'mcq' ? performance.now() + 6000 : 0; veilLifted = false;
+        answered = false; removed = new Set(); picked = [];
+        if (q.type === 'mcq') optOrder = shuffle(q.options.map((_, i) => i));
+        else if (q.type === 'order') linePool = shuffle(q.lines.map((_, i) => i));
+      }
+      let html = `<div style="margin-top:14px;font-size:16px;line-height:1.5">${richText(q.q)}</div>`;
+      if (q.type === 'write') {
+        const draft = (qbox.querySelector('textarea.write') as HTMLTextAreaElement | null)?.value;
+        const lang = q.mode === 'sql' ? 'SQL' : q.mode === 'py' ? 'Python' : 'one line';
+        html += `<div class="meta" style="margin-top:6px">Write it yourself (${lang}). ${q.mode === 'text' ? 'Spaces, case and quote style don\'t matter.' : 'Your code is run and checked.'}</div>
+          <textarea class="write code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="${q.mode === 'text' ? 3 : 8}">${esc(fresh ? (q.starter ?? '') : (draft ?? q.starter ?? ''))}</textarea>
+          <div class="row" style="margin-top:10px"><button class="btn primary submitWrite"><span class="kbd">Ctrl+Enter</span>Strike</button><span class="meta gradeNote"></span></div>`;
+      } else if (q.type === 'mcq') {
+        if (q.code) html += `<pre class="code">${highlight(q.code)}</pre>`;
+        if (veilUntil && performance.now() < veilUntil) {
+          html += `<div class="veil"><div>The veil is down. Recall the answer before you see the choices.</div><div class="veil-n">${Math.ceil((veilUntil - performance.now()) / 1000)}</div><button class="btn liftVeil"><span class="kbd">V</span>Lift it early (no bonus)</button></div>`;
+        } else html += `<div class="opts">${optOrder.map((oi, n) =>
+          `<button class="btn opt ${removed.has(oi) ? 'removed' : ''}" data-oi="${oi}"><span class="kbd">${n + 1}</span><span>${richText(q.options[oi])}</span></button>`).join('')}</div>`;
+      } else if (q.type === 'order') {
+        html += `<div class="meta">Click lines in order. Click a placed line to put it back.</div>
+          <div class="order-picked">${picked.map(i => `<button class="btn order-line" data-back="${i}">${esc(q.lines[i])}</button>`).join('') || '<span class="muted">…</span>'}</div>
+          <div class="order-pool">${linePool.map(i => `<button class="btn order-line" data-pick="${i}">${esc(q.lines[i])}</button>`).join('')}</div>
+          <div class="row" style="margin-top:10px"><button class="btn primary submitOrder" ${linePool.length ? 'disabled' : ''}><span class="kbd">Enter</span>Strike</button></div>`;
+      }
+      qbox.innerHTML = html;
+      if (q.type === 'write') {
+        const ta = qbox.querySelector('textarea.write') as HTMLTextAreaElement;
+        ta.addEventListener('keydown', e => {
+          e.stopPropagation();
+          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); answerWrite(); }
+          else if (e.key === 'Tab') { e.preventDefault(); const a = ta.selectionStart; ta.setRangeText('    ', a, ta.selectionEnd, 'end'); }
+        });
+        ($('.submitWrite') as HTMLButtonElement).onclick = () => answerWrite();
+        if (fresh) setTimeout(() => ta.focus(), 50);
+      } else if (q.type === 'mcq') {
+        qbox.querySelectorAll<HTMLButtonElement>('.opt').forEach(b => b.onclick = () => answerMcq(+b.dataset.oi!));
+        const lv = qbox.querySelector<HTMLButtonElement>('.liftVeil');
+        if (lv) lv.onclick = liftVeil;
+      } else if (q.type === 'order') {
+        qbox.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach(b => b.onclick = () => {
+          const i = +b.dataset.pick!; picked.push(i); linePool = linePool.filter(x => x !== i); renderQuestion(false);
+        });
+        qbox.querySelectorAll<HTMLButtonElement>('[data-back]').forEach(b => b.onclick = () => {
+          const i = +b.dataset.back!; picked = picked.filter(x => x !== i); linePool.push(i); renderQuestion(false);
+        });
+        ($('.submitOrder') as HTMLButtonElement).onclick = () => { if (!linePool.length) answerOrder(); };
+      }
+      renderBars();
+    }
+
+    function liftVeil() {
+      if (!veilUntil || performance.now() >= veilUntil || answered) return;
+      veilUntil = 0; veilLifted = true;
+      renderQuestion(false);
+    }
+    function answerMcq(oi: number) {
+      if (answered || !current || current.type !== 'mcq' || removed.has(oi)) return;
+      if (veilUntil && performance.now() < veilUntil) return;
+      const q = current as McqQuestion;
+      const ok = oi === q.answer;
+      qbox.querySelectorAll<HTMLButtonElement>('.opt').forEach(b => {
+        const i = +b.dataset.oi!;
+        if (i === q.answer) b.classList.add('correct');
+        else if (i === oi) b.classList.add('wrong');
+        b.disabled = true;
+      });
+      resolveAnswer(ok, q.explain);
+    }
+
+    async function answerWrite() {
+      if (answered || grading || !current || current.type !== 'write') return;
+      const q = current as WriteQuestion;
+      const ta = qbox.querySelector('textarea.write') as HTMLTextAreaElement;
+      const code = ta.value;
+      if (!code.trim()) return;
+      grading = true;
+      ta.readOnly = true;
+      ($('.submitWrite') as HTMLButtonElement).disabled = true;
+      const note = $('.gradeNote');
+      if (q.mode !== 'text') note.textContent = ' Running your code… (the first run loads Python, give it a few seconds)';
+      const g = await grade(q, code);
+      grading = false;
+      lastTick = performance.now();
+      if (finishing || current !== q) return;
+      const sol = `<div class="meta" style="margin-top:8px">${g.ok ? 'One way to write it:' : 'A working answer:'}</div><pre class="code">${highlight(q.solution)}</pre>`;
+      if (g.unavailable) {
+        // the runtime could not load (offline?): count it as skipped rather than punish the player
+        toast('The Python runtime could not load, so this one counts as skipped.', 4000);
+        answered = true; total++; enemy -= o.dmgPerCorrect;
+        arena.skip(o.hearts ? null : o.dmgPerCorrect);
+        const done = enemy <= 0;
+        qbox.insertAdjacentHTML('beforeend', `<div class="explain"><span class="gold">Skipped.</span><div style="margin-top:6px">${richText(q.explain)}</div>${sol}</div>
+          <div class="row" style="margin-top:12px"><button class="btn primary cont"><span class="kbd">Enter</span>${done ? (sv ? 'Next floor' : 'Finish it') : 'Continue'}</button></div>`);
+        ($('.cont') as HTMLButtonElement).onclick = advance;
+        renderBars();
+        return;
+      }
+      const why = !g.ok && g.detail ? `<pre class="code" style="color:#f0a0a0">${esc(g.detail)}</pre>` : '';
+      // now and then (once per fight at most), show how someone else would write it
+      let alt = '';
+      if (g.ok && q.alts?.length && !altShown && Math.random() < 0.5) {
+        altShown = true;
+        const a = q.alts[Math.floor(Math.random() * q.alts.length)];
+        alt = `<div class="alt"><div class="meta">Another knight wrote it like this <span class="muted">· ${esc(a.label)}</span></div><pre class="code">${highlight(a.code)}</pre></div>`;
+      }
+      resolveAnswer(g.ok, q.explain, why + sol + alt);
+    }
+
+    function answerOrder() {
+      if (answered || !current || current.type !== 'order') return;
+      const q = current as OrderQuestion;
+      const ok = picked.every((v, i) => v === i);
+      let extra = '';
+      if (!ok) extra = `<pre class="code">${highlight(q.lines.join('\n'))}</pre>`;
+      qbox.querySelectorAll<HTMLButtonElement>('.order-line').forEach(b => (b.disabled = true));
+      resolveAnswer(ok, q.explain, extra);
+    }
+
+    /** the multiplier on damage you deal for this answer, from amulets and stance */
+    function dealMul(q: Question): number {
+      let m = am.deal;
+      if (wager) m *= stance === 'heavy' ? 2 : 0.5;
+      if (chord) m *= Math.min(2, 1 + 0.25 * (streak - 1));
+      if (veil && q.type === 'mcq' && !veilLifted) m *= 1.5;
+      if (mirror && mirrored.has(q.id)) m *= 2;
+      return m;
+    }
+    function takeMul(): number {
+      let m = am.take;
+      if (wager) m *= stance === 'heavy' ? 2 : 0.5;
+      if (chord && streak >= 3) m *= 1.5;
+      return m;
+    }
+
+    function resolveAnswer(ok: boolean, explain: string, extra = '') {
+      answered = true; total++; s.stats.answered++;
+      const q = current!;
+      let line = '';
+      let tookHit = 0;
+      if (ok) {
+        correct++; streak++; s.stats.correct++;
+        let mul = dealMul(q);
+        let crit = false;
+        if (!o.hearts && streak >= critAt) { mul *= 1.5; crit = true; }
+        const dmg = deal(o.dmgPerCorrect, mul);
+        enemy -= dmg;
+        const gain = Math.round((o.embersPerCorrect + (o.hearts && streak >= 3 ? 5 : 0)) * emberBonus);
+        earned += gain; s.embers += gain;
+        if (o.kind === 'phantom') phantomCorrect(s, q.id);
+        if (wears(s, 'coal')) s.hp = Math.min(max, s.hp + 4);
+        let note = '';
+        if (mirror && mirrored.has(q.id)) { s.hp = Math.min(max, s.hp + 10); note = ' <span class="gold">The mirror clears: +10 HP.</span>'; }
+        else if (veil && q.type === 'mcq' && !veilLifted) note = ' <span class="gold">Recalled through the veil.</span>';
+        else if (wager && stance === 'heavy') note = ' <span class="gold">Heavy strike!</span>';
+        arena.attack(o.hearts ? null : dmg, crit);
+        line = `<span class="verdict-ok">${crit ? 'Critical hit!' : 'Hit!'}</span> ${o.hearts ? (dmg > 1 ? `−${dmg} ♥` : '') : `−${dmg}`} <span class="gold">+${gain} embers</span>${note}`;
+      } else {
+        const heavyMiss = wager && stance === 'heavy';
+        const mul = takeMul();
+        streak = 0;
+        recordWrong(s, q.id);
+        if (heavyMiss) s.phantoms[q.id].due = Date.now(); // a confident mistake comes back first
+        if (mirror && !mirrored.has(q.id) && q.type !== 'write') mirrorQueue.push(q);
+        if (ward) { ward = false; arena.block(); line = '<span class="verdict-bad">Wrong.</span> Your ward absorbs the blow.'; }
+        else if (shieldUp) { shieldUp = false; arena.block(); line = '<span class="verdict-bad">Wrong.</span> Your Try/Except Shield catches the blow (once per battle).'; }
+        else if (wears(s, 'bell') && Math.random() < 0.15) { arena.block(); line = '<span class="verdict-bad">Wrong.</span> The Bell of Non-Blocking rings: no damage.'; }
+        else {
+          let h = take(hitNow(), mul);
+          if (wears(s, 'ring') && firstWrong) h = Math.round(h / 2);
+          s.hp -= h; tookHit = h;
+          arena.hurt(h);
+          line = `<span class="verdict-bad">Wrong.</span> You take ${h} damage.${heavyMiss ? ' <span class="muted">A heavy miss: this phantom will find you soon.</span>' : ' <span class="muted">This one will return as a phantom.</span>'}`;
+        }
+        firstWrong = false;
+      }
+      // after a miss on a choice or order question: one tap to say why the right answer is right
+      if (!ok && q.type !== 'write' && s.hp > 0) {
+        const others = shuffle(explainPool.filter(e => e !== explain)).slice(0, 2);
+        if (others.length === 2) return askWhy(line, explain, extra, others, tookHit);
+      }
+      showExplain(line, explain, extra);
+    }
+
+    function contLabel(): string {
+      const done = enemy <= 0 || s.hp <= 0;
+      return done ? (enemy <= 0 ? (sv && s.hp > 0 ? 'Next wave' : 'Finish it') : '…') : 'Continue';
+    }
+    function showExplain(line: string, explain: string, extra: string) {
+      qbox.insertAdjacentHTML('beforeend', `<div class="explain">${line}<div style="margin-top:6px">${richText(explain)}</div>${extra}</div>
+        <div class="row" style="margin-top:12px"><button class="btn primary cont"><span class="kbd">Enter</span>${contLabel()}</button></div>`);
+      ($('.cont') as HTMLButtonElement).onclick = advance;
+      ($('.cont') as HTMLButtonElement).focus();
+      renderBars();
+    }
+
+    let whyPick: ((i: number) => void) | null = null;
+    function askWhy(line: string, explain: string, extra: string, others: string[], tookHit: number) {
+      whyPending = true;
+      const choices = shuffle([explain, ...others]);
+      const box = document.createElement('div');
+      box.className = 'explain why';
+      box.innerHTML = `${line}<div class="why-q">Why is the right answer right? Pick the explanation that fits${tookHit ? ' (get it right and you recover half that damage)' : ''}.</div>
+        <div class="opts">${choices.map((c, i) => `<button class="btn opt" data-why="${i}"><span class="kbd">${i + 1}</span><span>${richText(c)}</span></button>`).join('')}</div>`;
+      qbox.appendChild(box);
+      box.scrollIntoView({ block: 'nearest' });
+      whyPick = (i: number) => {
+        if (!whyPending || !choices[i]) return;
+        whyPending = false; whyPick = null;
+        const good = choices[i] === explain;
+        box.querySelectorAll<HTMLButtonElement>('[data-why]').forEach(b => {
+          const c = choices[+b.dataset.why!];
+          if (c === explain) b.classList.add('correct'); else if (+b.dataset.why! === i) b.classList.add('wrong');
+          b.disabled = true;
+        });
+        let res = '';
+        if (good) {
+          const back = Math.floor(tookHit / 2);
+          if (back > 0) { s.hp = Math.min(max, s.hp + back); arena.heal(); }
+          res = `<span class="verdict-ok">You understand the blow.</span>${back > 0 ? ` +${back} HP` : ''}`;
+        } else res = '<span class="verdict-bad">Not that one.</span> Here is why:';
+        box.insertAdjacentHTML('beforeend', `<div style="margin-top:8px">${res}</div>${good ? '' : `<div style="margin-top:6px">${richText(explain)}</div>`}${extra}
+          <div class="row" style="margin-top:12px"><button class="btn primary cont"><span class="kbd">Enter</span>${contLabel()}</button></div>`);
+        ($('.cont') as HTMLButtonElement).onclick = advance;
+        ($('.cont') as HTMLButtonElement).focus();
+        renderBars();
+      };
+      box.querySelectorAll<HTMLButtonElement>('[data-why]').forEach(b => b.onclick = () => whyPick?.(+b.dataset.why!));
+      renderBars();
+    }
+
+    // ---------- a boss winds up: read the code to dodge ----------
+    const DIRS = ['←', '↑', '→', '↓'];
+    const READ_SECS = 30;
+    function startRead(q: McqQuestion) {
+      sinceRead = 0;
+      const order = shuffle(q.options.map((_, i) => i)).slice(0, 4);
+      if (!order.includes(q.answer)) order[0] = q.answer;
+      reading = { q, order: shuffle(order), left: o.noClock ? Infinity : READ_SECS, done: false };
+      answered = false;
+      qbox.innerHTML = `<div class="readwarn">⚠ ${esc(o.name.split(' · ')[0])} winds up an attack!</div>
+        <div class="meta">Read the code. What it prints is where you dodge.</div>
+        <pre class="code">${highlight(q.code ?? '')}</pre>
+        <div class="dodge">${reading.order.map((oi, n) => `<button class="btn dodge-${n}" data-dodge="${n}"><span class="arrow">${DIRS[n]}</span><span>${richText(q.options[oi])}</span></button>`).join('')}</div>
+        ${o.noClock ? '<div class="meta">The Draught holds time still: take as long as you need.</div>' : '<div class="readclock"><i></i></div>'}`;
+      qbox.querySelectorAll<HTMLButtonElement>('[data-dodge]').forEach(b => b.onclick = () => dodge(+b.dataset.dodge!));
+      arena.float('!', 0, 0, '#ffd27a', true, true);
+      renderBars();
+    }
+    function dodge(n: number) {
+      const r = reading;
+      if (!r || r.done) return;
+      r.done = true;
+      const ok = n >= 0 && r.order[n] === r.q.answer;
+      s.stats.answered++;
+      qbox.querySelectorAll<HTMLButtonElement>('[data-dodge]').forEach(b => {
+        const oi = r.order[+b.dataset.dodge!];
+        if (oi === r.q.answer) b.classList.add('correct'); else if (+b.dataset.dodge! === n) b.classList.add('wrong');
+        b.disabled = true;
+      });
+      let line: string;
+      if (ok) {
+        s.stats.correct++;
+        const dmg = deal(o.dmgPerCorrect, 0.5 * am.deal);
+        enemy -= dmg;
+        arena.block();
+        window.setTimeout(() => arena.attack(dmg, false), 350);
+        line = `<span class="verdict-ok">You dodge ${DIRS[n]} and riposte!</span> −${dmg}`;
+      } else {
+        recordWrong(s, r.q.id);
+        const h = take(hitNow(), am.take);
+        s.hp -= h;
+        arena.hurt(h);
+        line = `<span class="verdict-bad">${n < 0 ? 'Too slow to read it.' : 'Wrong way.'}</span> The blow lands for ${h}.`;
+      }
+      answered = true;
+      showExplain(line, r.q.explain, '');
+    }
+    /** owner-only testing tool: the enemy (or the current tower floor) falls at once */
+    function oneShot() {
+      answered = true;
+      const dmg = Math.max(1, Math.ceil(enemy));
+      enemy = 0;
+      arena.attack(o.hearts ? null : dmg, true);
+      showExplain('<span class="verdict-ok">⚡ One-shot.</span> <span class="muted">Testing only (owner account).</span>', '', '');
+    }
+
+    function skipQuestion() {
+      const q = current!;
+      answered = true; total++;
+      enemy -= o.dmgPerCorrect;
+      let extra = '';
+      if (q.type === 'write') {
+        extra = `<pre class="code">${highlight(q.solution)}</pre>`;
+        (qbox.querySelector('textarea.write') as HTMLTextAreaElement | null)?.setAttribute('readonly', '');
+      } else if (q.type === 'mcq') {
+        qbox.querySelectorAll<HTMLButtonElement>('.opt').forEach(b => { if (+b.dataset.oi! === q.answer) b.classList.add('correct'); b.disabled = true; });
+      } else {
+        qbox.querySelectorAll<HTMLButtonElement>('.order-line').forEach(b => (b.disabled = true));
+        extra = `<pre class="code">${highlight(q.lines.join('\n'))}</pre>`;
+      }
+      arena.skip(o.hearts ? null : o.dmgPerCorrect);
+      const done = enemy <= 0;
+      qbox.insertAdjacentHTML('beforeend', `<div class="explain"><span class="gold">You drink a Skip Flask.</span> The question counts as a hit (no embers). Read the answer anyway:<div style="margin-top:6px">${richText(q.explain)}</div>${extra}</div>
+        <div class="row" style="margin-top:12px"><button class="btn primary cont"><span class="kbd">Enter</span>${done ? (sv ? 'Next wave' : 'Finish it') : 'Continue'}</button></div>`);
+      ($('.cont') as HTMLButtonElement).onclick = advance;
+      ($('.cont') as HTMLButtonElement).focus();
+      renderBars();
+    }
+
+    function renderClock() {
+      if (!timed) return;
+      const bar = el.querySelector<HTMLElement>('.qtimer');
+      if (!bar) return;
+      const pct = tMax ? Math.max(0, tLeft / tMax) * 100 : 0;
+      (bar.querySelector('i') as HTMLElement).style.width = pct + '%';
+      (bar.querySelector('span') as HTMLElement).textContent = answered ? '' : `${Math.ceil(Math.max(0, tLeft))}s`;
+      bar.classList.toggle('low', !answered && tLeft <= 6);
+      bar.classList.toggle('idle', answered || paused);
+    }
+    const clock = window.setInterval(() => {
+      const now = performance.now(), dt = (now - lastTick) / 1000;
+      lastTick = now;
+      if (finishing || paused || document.hidden) return;
+      if (reading && !reading.done) {
+        reading.left -= dt;
+        const bar = qbox.querySelector<HTMLElement>('.readclock i');
+        if (bar) bar.style.width = Math.max(0, reading.left / READ_SECS) * 100 + '%';
+        if (reading.left <= 0) dodge(-1);
+        return;
+      }
+      if (veilUntil && !answered) {
+        if (now >= veilUntil) { veilUntil = 0; renderQuestion(false); }
+        else { const n = qbox.querySelector('.veil-n'); if (n) n.textContent = String(Math.ceil((veilUntil - now) / 1000)); }
+      }
+      if (o.poison && !answered && !grading && current && !towerOpen) {
+        poisonAcc += dt;
+        if (poisonAcc >= poisonEvery(current)) {
+          poisonAcc = 0;
+          s.hp -= 1;
+          arena.poisonTick(1);
+          el.querySelector('.hero-hud')?.classList.add('poison-tick');
+          window.setTimeout(() => el.querySelector('.hero-hud')?.classList.remove('poison-tick'), 300);
+          renderBars();
+          if (s.hp <= 0) { paused = true; toast('The poison takes you.', 2000); window.setTimeout(() => finish('lose'), 900); return; }
+        }
+      }
+      if (!timed || answered || grading || !current) return;
+      tLeft -= dt;
+      if (tLeft <= 0) timeout();
+      renderClock();
+    }, 100);
+
+    function timeout() {
+      streak = 0;
+      let msg: string;
+      if (ward) { ward = false; arena.block(); msg = 'Too slow! Your ward absorbs the blow.'; }
+      else {
+        const h = take(hitNow(), takeMul());
+        s.hp -= h;
+        arena.hurt(h);
+        msg = `Too slow! ${o.name.split(' · ')[0]} strikes for ${h}.`;
+      }
+      arena.float('TOO SLOW', 0, 0, '#ff7060', true, true);
+      toast(msg, 1800);
+      renderBars();
+      if (s.hp <= 0) { paused = true; window.setTimeout(() => finish('lose'), 900); return; }
+      tLeft = tMax; // the clock starts again on the same question
+    }
+
+    /** Between waves: a tower like an arcade ladder; you climb one floor. */
+    function thumb(arts: SpriteArt[], size = 44): string {
+      const c = document.createElement('canvas'); c.width = c.height = size;
+      const g = c.getContext('2d')!; g.imageSmoothingEnabled = false;
+      for (const a of arts) g.drawImage(a.img, a.sx, a.sy, a.w, a.h, 0, 0, size, size);
+      return c.toDataURL();
+    }
+    const heroThumb = thumb(o.heroArt.map(a => ({ ...a, sx: 0 }))); // front-facing frame
+    function showTower(floor: number): Promise<void> {
+      return new Promise(res => {
+        towerOpen = true; paused = true;
+        const foes = sv!.foes, rec = sv!.record ?? 0;
+        const top = floor + 3, H = 68;
+        const floors: string[] = [];
+        for (let f = top; f >= 1; f--) {
+          const foe = foes[(f - 1) % foes.length];
+          const cls = f < floor ? 'done' : f === floor ? 'now' : '';
+          const champ = f % 5 === 0;
+          floors.push(`<div class="tfloor ${cls} ${champ ? 'champ' : ''}" style="height:${H}px">
+            <span class="tnum">${f}</span>
+            <img src="${thumb([foe.art], 40)}" alt="">
+            <span class="tname">${esc(foe.name)}${champ ? ' <small>champion</small>' : ''}</span>
+            ${f < floor ? '<span class="tmark">✓</span>' : ''}${rec && f === rec + 1 ? '<span class="trec">★ beat your record</span>' : ''}
+          </div>`);
+        }
+        const t = document.createElement('div');
+        t.className = 'tower';
+        t.innerHTML = `<div class="ttitle">THE PROVING TOWER</div>
+          <div class="twin"><div class="tcol">${floors.join('')}<img class="thero" src="${heroThumb}" alt=""></div></div>
+          <div class="tsub">Floor ${floor} · ${esc(foes[(floor - 1) % foes.length].name)}</div>
+          <div class="meta tskip">tap or press Enter</div>`;
+        el.appendChild(t);
+        const col = t.querySelector<HTMLElement>('.tcol')!, hero = t.querySelector<HTMLElement>('.thero')!;
+        const yOf = (f: number) => (top - f) * H; // top of floor f inside the column
+        const winH = 3 * H;
+        const center = (f: number) => -(yOf(f) - winH / 2 + H / 2);
+        // start one floor below, then climb
+        const from = floor - 1;
+        col.style.transform = `translateY(${center(Math.max(1, from))}px)`;
+        hero.style.top = (from >= 1 ? yOf(from) : yOf(1) + H) + H / 2 - 22 + 'px';
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          col.style.transition = 'transform 1.1s cubic-bezier(.5,0,.3,1) .35s';
+          hero.style.transition = 'top 1.1s cubic-bezier(.5,0,.3,1) .35s';
+          col.style.transform = `translateY(${center(floor)}px)`;
+          hero.style.top = yOf(floor) + H / 2 - 22 + 'px';
+        }));
+        let done = false;
+        const close = () => {
+          if (done) return; done = true;
+          t.classList.add('out');
+          window.setTimeout(() => { t.remove(); towerOpen = false; paused = false; lastTick = performance.now(); res(); }, 250);
+        };
+        t.onclick = close;
+        (t as any)._close = close;
+        window.setTimeout(close, 2600);
+      });
+    }
+    const closeTower = () => { el.querySelector<any>('.tower')?._close?.(); };
+
+    function nextWave() {
+      slain++;
+      const foe = sv!.foes[slain % sv!.foes.length];
+      enemy = o.enemyHp;
+      s.hp = Math.min(max, s.hp + 10);
+      arena.setFoe(foe.art);
+      $('.foeName').textContent = `Floor ${slain + 1} · ${foe.name}`;
+    }
+
+    function advance() {
+      if (!answered || towerOpen || whyPending) return;
+      if (reading) { reading = null; if (s.hp <= 0) return finish('lose'); if (enemy <= 0) return finish('win'); return proceed(true); }
+      if (s.hp <= 0) return finish('lose');
+      if (enemy <= 0) {
+        if (!sv) return finish('win');
+        nextWave();
+        qpanel.style.opacity = '0';
+        showTower(slain + 1).then(() => { qpanel.style.opacity = ''; proceed(); });
+        return;
+      }
+      proceed();
+    }
+    function proceed(afterRead = false) {
+      sinceRead++;
+      if (!afterRead && readPool.length && o.kind === 'boss' && sinceRead >= 3 && (sinceRead >= 5 || Math.random() < 0.5)) {
+        startRead(readPool.shift()!);
+        return;
+      }
+      current = nextQuestion();
+      if (!current) return finish('exhausted');
+      renderQuestion(true);
+    }
+
+    function onKey(e: KeyboardEvent) {
+      const k = e.key.toLowerCase();
+      if (grading) return;
+      if (towerOpen) { if (k === 'enter' || k === ' ' || k === 'escape') { e.preventDefault(); closeTower(); } return; }
+      if (reading && !reading.done) {
+        const map: Record<string, number> = { arrowleft: 0, arrowup: 1, arrowright: 2, arrowdown: 3, '1': 0, '2': 1, '3': 2, '4': 3, a: 0, w: 1, d: 2, s: 3 };
+        if (k in map) { e.preventDefault(); dodge(map[k]); }
+        return;
+      }
+      if (whyPending) { if (/^[1-3]$/.test(k)) { e.preventDefault(); whyPick?.(+k - 1); } return; }
+      if (k === 'escape') { e.preventDefault(); useItem('flee'); return; }
+      if (k === 'h' && wager) { useItem('heavy'); return; }
+      if (k === 'j' && wager) { useItem('guard'); return; }
+      if (k === 'v' && veil) { liftVeil(); return; }
+      if (k === 'f') return useItem('flask');
+      if (k === 'x') return useItem('fifty');
+      if (k === 'g') return useItem('ward');
+      if (k === 'r') return useItem('scroll');
+      if (k === 'k') return useItem('skip');
+      if (answered && (k === 'enter' || k === ' ')) { e.preventDefault(); advance(); return; }
+      if (!answered && current?.type === 'mcq' && /^[1-9]$/.test(k)) {
+        const oi = optOrder[+k - 1];
+        if (oi !== undefined) answerMcq(oi);
+      }
+      if (!answered && current?.type === 'order' && k === 'enter' && !linePool.length) { e.preventDefault(); answerOrder(); }
+    }
+    window.addEventListener('keydown', onKey, true);
+
+    let finishing = false;
+    async function finish(outcome: BattleResult['outcome']) {
+      if (finishing) return;
+      finishing = true;
+      window.clearInterval(clock);
+      window.removeEventListener('keydown', onKey, true);
+      qpanel.style.opacity = '0';
+      if (outcome === 'win') await arena.defeat();
+      else if (outcome === 'lose') await arena.fall();
+      arena.destroy();
+      closeLayer(el);
+      resolve({ outcome, correct, total, embers: earned, slain });
+    }
+
+    current = nextQuestion();
+    if (!current) finish('exhausted');
+    else renderQuestion(true);
+    qpanel.scrollTop = 0;
+    if (sv) { qpanel.style.opacity = '0'; showTower(1).then(() => { qpanel.style.opacity = ''; tLeft = tMax; renderClock(); }); }
+  });
+}
