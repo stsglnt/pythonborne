@@ -17,3 +17,13 @@ SUMMON_TIMEOUT = 30          # seconds for the flame owner to accept
 RECONNECT_GRACE = 30         # seconds before a dropped player ends the session
 QUICK_CHAT = ["I think A", "I think B", "I think C", "I think D", "Not sure", "Trust me", "It's a trap",
               "Explain?", "Ready", "Wait", "Thanks!", "Well played"]
+SPLIT_BONUS_TIME = 30        # split information: explaining takes time
+MAX_CHARGES = 3              # elimination charges, kept for the whole session
+REVIVE_STREAK = 3            # right answers in a row the phantom needs to bring the host back
+REVIVE_HP = 0.3              # the host comes back with this share of max HP
+CODE_TIME = 150              # a write-it-yourself question, same as solo
+NEXT_AFTER = 20              # seconds on the result before the next question starts by itself
+# small enemies: which mechanic (camps use Lock-in + code quests; bosses rotate split -> lock -> elim, phase II split)
+MECHANIC_BY_TAG = {"guardian": "split", "phantom": "elim", "mimic": "elim", "warden": "lock"}
+CHAT_MAX = 300               # free-text chat: characters per message
+CHAT_EVERY = 1.0             # seconds between two messages from one player

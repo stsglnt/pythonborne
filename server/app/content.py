@@ -39,10 +39,26 @@ class Fight:
 
 
 @dataclass
+class Write:
+    """A write-it-yourself question. The host's game grades it (it runs the code); the server only relays it."""
+    id: str
+    q: str
+    starter: str
+    mode: str
+
+    def public(self) -> dict:
+        return {"id": self.id, "q": self.q, "starter": self.starter, "mode": self.mode}
+
+
+@dataclass
 class Content:
     quests: dict[str, Fight]
     bosses: dict[str, Fight]
     region_of_quest: dict[str, str]
+    mcq: dict[str, Mcq] = field(default_factory=dict)
+    writes: dict[str, Write] = field(default_factory=dict)
+    quest_writes: dict[str, list[str]] = field(default_factory=dict)
+    region_mcq: dict[str, list[Mcq]] = field(default_factory=dict)
 
 
 def _mcq(pub: dict, answers: dict) -> Mcq | None:
@@ -62,17 +78,45 @@ def load() -> Content:
     quests: dict[str, Fight] = {}
     bosses: dict[str, Fight] = {}
     region_of: dict[str, str] = {}
+    mcq: dict[str, Mcq] = {}
+    writes: dict[str, Write] = {}
+    quest_writes: dict[str, list[str]] = {}
+    region_mcq: dict[str, list[Mcq]] = {}
+
+    def index(items: list[dict], region: str | None = None) -> list[Mcq]:
+        out = []
+        for x in items:
+            if x.get("type") == "write":
+                writes[x["id"]] = Write(x["id"], x["q"], x.get("starter", ""), x.get("mode", "py"))
+                continue
+            m = _mcq(x, answers)
+            if m:
+                mcq[m.id] = m
+                out.append(m)
+                if region:
+                    region_mcq.setdefault(region, []).append(m)
+        return out
+
+    secrets = json.loads((ROOT / "public" / "secrets.json").read_text())
+    legacy = json.loads((ROOT / "public" / "legacy.json").read_text())
+    for sp in secrets:
+        index([*sp["qs"], *sp["hard"]])
+    index([*legacy["questions"], *legacy["hard"], *legacy.get("writes", [])])
     for r in regions:
         for q in r["quests"]:
-            pool = [m for m in (_mcq(x, answers) for x in q["questions"]) if m]
+            pool = index(q["questions"], r["id"])
+            index(q.get("deep", []), r["id"])
+            index(q.get("write", []))
+            quest_writes[q["id"]] = [w["id"] for w in q.get("write", [])]
             quests[q["id"]] = Fight(id=q["id"], name=q["enemy"], pool=pool, region=r["id"])
             region_of[q["id"]] = r["id"]
         for b in r["bosses"]:
             pool = [m for qid in b["pools"] for m in quests.get(qid, Fight(qid, "", [])).pool]
-            hard = [m for m in (_mcq(x, answers) for x in [*b["hard"], *b.get("brutal", [])]) if m]
+            hard = index([*b["hard"], *b.get("brutal", [])])
             bosses[b["id"]] = Fight(id=b["id"], name=b["name"], pool=pool, hard=hard, region=r["id"], hp=int(b.get("hp", 100)),
                                    final=not b.get("field") and not b.get("hidden"))
-    return Content(quests=quests, bosses=bosses, region_of_quest=region_of)
+    return Content(quests=quests, bosses=bosses, region_of_quest=region_of, mcq=mcq, writes=writes,
+                   quest_writes=quest_writes, region_mcq=region_mcq)
 
 
 def deck(questions: list[Mcq], rng: random.Random) -> list[Mcq]:

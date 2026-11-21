@@ -36,6 +36,9 @@ class FakeStore:
     async def credit(self, pid, sid, embers, event):
         self.credits.append((pid, embers, event))
 
+    async def report(self, reporter, reported, sid, reason, log):
+        self.reports = getattr(self, "reports", []) + [(reporter, reported, reason, log)]
+
 
 @pytest.fixture
 def fast(monkeypatch):
@@ -142,7 +145,7 @@ async def test_lock_in_agree_right_is_resonance_and_rewards_phantom(fast):
     await hub.handle("ph", {"t": "answer", "n": ph["n"], "option": a})
     r = h.last("result")
     assert r["correct"] and r["resonance"] and r["dealt"] == 2 and r["enemy_hp"] == 8
-    assert store.credits == [("ph", C.EMBERS_QUEST, f"quest:pc-zen:{ph['q']['id']}")]
+    assert store.credits == [("ph", C.EMBERS_QUEST, f"lock:pc-zen:{ph['q']['id']}")]
     assert p.last("reward")["total"] == C.EMBERS_QUEST
 
 
@@ -198,17 +201,47 @@ async def test_phantom_death_sends_it_home_and_host_fights_on(fast):
     assert h.last("ended")["reason"] == "phantom_died"
 
 
-async def test_host_death_ends_session(fast):
-    hub = Hub(FakeStore(), random.Random(5))
-    h, p = await summoned(hub)
+async def host_down(hub, h, p):
     await hub.handle("host", {"t": "enc_start", "kind": "quest", "ref": "pc-zen", "hp": 10, "max": 100})
     ph = h.last("phase")
     wrong = (answer_of(ph["q"]["id"]) + 1) % len(ph["q"]["options"])
     await hub.handle("host", {"t": "answer", "n": ph["n"], "option": wrong})
     await hub.handle("ph", {"t": "answer", "n": ph["n"], "option": wrong})
-    assert h.last("enc_end")["outcome"] == "lose"
-    assert h.last("ended")["reason"] == "host_died" and p.last("ended")["reason"] == "host_died"
+    assert h.last("revive")["need"] == C.REVIVE_STREAK
+    await hub.handle("host", {"t": "ready", "n": ph["n"]})
+    await hub.handle("ph", {"t": "ready", "n": ph["n"]})
+
+
+async def test_revive_fails_then_host_dies_and_session_ends(fast):
+    hub = Hub(FakeStore(), random.Random(5))
+    h, p = await summoned(hub)
+    await host_down(hub, h, p)
+    rq = p.last("phase")
+    assert rq["mech"] == "revive" and rq["answerer"] == "phantom" and h.last("phase")["view"] == "watch"
+    await hub.handle("host", {"t": "answer", "n": rq["n"], "option": 0})  # the host can't answer for the phantom
+    assert h.last("phase")["n"] == rq["n"] and not h.of("revive_failed")
+    wrong = (answer_of(rq["q"]["id"]) + 1) % len(rq["q"]["options"])
+    await hub.handle("ph", {"t": "answer", "n": rq["n"], "option": wrong})
+    assert h.last("revive_failed") and h.last("enc_end")["outcome"] == "lose"
+    assert h.last("ended")["reason"] == "host_died" and p.last("ended")["summary"]["fights"] == 1
     assert not hub.sessions
+
+
+async def test_revive_streak_brings_host_back(fast):
+    store = FakeStore()
+    hub = Hub(store, random.Random(6))
+    h, p = await summoned(hub)
+    await host_down(hub, h, p)
+    for k in range(C.REVIVE_STREAK):
+        rq = p.last("phase")
+        assert rq["revive"] == [k + 1, C.REVIVE_STREAK]
+        await hub.handle("ph", {"t": "answer", "n": rq["n"], "option": answer_of(rq["q"]["id"])})
+        await hub.handle("host", {"t": "ready", "n": rq["n"]})
+        await hub.handle("ph", {"t": "ready", "n": rq["n"]})
+    assert h.last("revived")["hp"]["host"] == 30
+    nxt = h.last("phase")
+    assert nxt["mech"] in ("lock", "code") and "revive" not in nxt
+    assert len(store.credits) == C.REVIVE_STREAK
 
 
 async def test_fights_from_another_land_are_refused(fast):
@@ -231,3 +264,116 @@ async def test_disconnect_grace_then_end(fast):
     await hub.disconnect("host", h)
     await asyncio.sleep(0.15)
     assert p2.last("ended")["reason"] == "disconnected" and not hub.sessions
+
+
+async def boss(hub, h):
+    await hub.handle("host", {"t": "enc_start", "kind": "boss", "ref": "pc-ouroboros", "hp": 300, "max": 300, "dmg": 10, "hit": 5})
+    return h.last("enc")
+
+
+async def test_boss_rotates_split_lock_elim(fast):
+    store = FakeStore()
+    hub = Hub(store, random.Random(7))
+    h, p = await summoned(hub)
+    enc = await boss(hub, h)
+    assert enc["enemy_max"] == 360  # 200 * 1.8
+    # 1: split. The host holds the options first and answers; the phantom sees only the question.
+    hq, pq = h.last("phase"), p.last("phase")
+    assert hq["mech"] == "split" and hq["view"] == "options" and pq["view"] == "question"
+    assert "options" not in pq["q"] and "q" not in hq["q"]
+    assert hq["seconds"] == C.QUESTION_TIME + C.SPLIT_BONUS_TIME or hq["seconds"] == C.QUESTION_TIME_CODE + C.SPLIT_BONUS_TIME
+    await hub.handle("ph", {"t": "answer", "n": hq["n"], "option": 0})  # not the answerer: ignored
+    assert not h.of("result")
+    await hub.handle("host", {"t": "answer", "n": hq["n"], "option": answer_of(hq["q"]["id"])})
+    assert h.last("result")["dealt"] == 10
+    await hub.handle("host", {"t": "ready", "n": hq["n"]}); await hub.handle("ph", {"t": "ready", "n": hq["n"]})
+    # 2: lock
+    assert h.last("phase")["mech"] == "lock"
+    lq = h.last("phase")
+    a = answer_of(lq["q"]["id"])
+    await hub.handle("host", {"t": "answer", "n": lq["n"], "option": a}); await hub.handle("ph", {"t": "answer", "n": lq["n"], "option": a})
+    assert h.last("result")["resonance"] and h.last("result")["dealt"] == 15
+    await hub.handle("host", {"t": "ready", "n": lq["n"]}); await hub.handle("ph", {"t": "ready", "n": lq["n"]})
+    # 3: elimination: the phantom answers a shadow question while the host waits
+    sh = p.last("shadow")
+    assert h.last("shadow_wait")["n"] == sh["n"]
+    await hub.handle("ph", {"t": "answer", "n": sh["n"], "option": answer_of(sh["q"]["id"])})
+    assert p.last("shadow_result")["correct"] and p.last("shadow_result")["charges"] == 1
+    main = h.last("phase")
+    assert main["mech"] == "elim" and p.last("phase")["view"] == "watch"
+    await hub.handle("host", {"t": "use_charge", "n": main["n"]})  # only the phantom holds charges
+    assert not h.of("struck")
+    await hub.handle("ph", {"t": "use_charge", "n": main["n"]})
+    st = h.last("struck")
+    assert st["charges"] == 0 and st["option"] != answer_of(main["q"]["id"])
+    await hub.handle("host", {"t": "answer", "n": main["n"], "option": st["option"]})  # struck out: refused
+    assert h.last("result")["n"] != main["n"]
+    await hub.handle("host", {"t": "answer", "n": main["n"], "option": answer_of(main["q"]["id"])})
+    assert h.last("result")["n"] == main["n"] and h.last("result")["correct"]
+    assert hub.sessions["host"].charges == 0
+
+
+async def test_boss_phase_two_is_always_split(fast):
+    hub = Hub(FakeStore(), random.Random(8))
+    h, p = await summoned(hub)
+    await boss(hub, h)
+    e = hub.sessions["host"].encounter
+    e.enemy = e.enemy_max // 2
+    for _ in range(3):
+        e.state = "result"
+        await e.next_phase()
+        assert e.mech == "split" and e.in_phase2
+
+
+async def test_code_quest_host_types_phantom_watches(fast, monkeypatch):
+    hub = Hub(FakeStore(), random.Random(9))
+    h, p = await summoned(hub)
+    await start_quest(hub, h)
+    e = hub.sessions["host"].encounter
+    assert e.writes, "pc-zen has a write question"
+    e.n = 3  # the next one is the 4th
+    e.state = "result"
+    await e.next_phase()
+    ph = h.last("phase")
+    assert ph["mech"] == "code" and ph["write"]["id"].startswith("pc-zen.w") and "check" not in ph["write"]
+    await hub.handle("ph", {"t": "editor", "n": ph["n"], "text": "nope"})  # the phantom can't type
+    assert not h.of("editor") and not p.of("editor")
+    await hub.handle("host", {"t": "editor", "n": ph["n"], "text": "def fizz(n):", "output": ""})
+    assert p.last("editor")["text"] == "def fizz(n):"
+    await hub.handle("host", {"t": "code_result", "n": ph["n"], "ok": True, "output": "all checks pass"})
+    r = h.last("result")
+    assert r["mech"] == "code" and r["correct"] and r["output"] == "all checks pass"
+
+
+async def test_custom_fight_guardian_uses_split_and_validates_ids(fast):
+    hub = Hub(FakeStore(), random.Random(10))
+    h, p = await summoned(hub)
+    await hub.handle("host", {"t": "enc_start", "kind": "custom", "tag": "guardian", "ref": "stele", "name": "Guardian",
+                              "qids": ["nope", "zen1", "zen2", "zen3"], "enemy_hp": 3, "hearts": True, "hp": 50, "max": 50, "hit": 15})
+    enc = h.last("enc")
+    assert enc["enemy_max"] == 5 and enc["hearts"]  # ceil(3 * 1.6)
+    assert h.last("phase")["mech"] == "split"
+    await hub.handle("host", {"t": "enc_start", "kind": "custom", "qids": ["nope"]})
+    hub2 = Hub(FakeStore())
+    h2, p2 = await summoned(hub2)
+    await hub2.handle("host", {"t": "enc_start", "kind": "custom", "qids": ["nope"]})
+    assert h2.last("error")["code"] == "encounter"
+
+
+async def test_free_text_needs_both_and_is_filtered(fast):
+    store = FakeStore()
+    hub = Hub(store)
+    h, p = await summoned(hub)
+    await hub.handle("host", {"t": "chat", "text": "hi"})
+    assert h.last("error")["code"] == "chat" and not p.of("chat")
+    await hub.handle("host", {"t": "chat_pref", "on": True})
+    assert not p.last("chat_state")["on"]
+    await hub.handle("ph", {"t": "chat_pref", "on": True})
+    assert p.last("chat_state")["on"]
+    await hub.handle("host", {"t": "chat", "text": "what the fuck is a dunder " + "x" * 400})
+    m = p.last("chat")
+    assert m["text"].startswith("what the f*** is") and len(m["text"]) == C.CHAT_MAX
+    await hub.handle("host", {"t": "chat", "text": "too fast"})
+    assert len(p.of("chat")) == 1
+    await hub.handle("ph", {"t": "report", "reason": "rude"})
+    assert p.last("reported") and store.reports[0][:3] == ("ph", "host", "rude") and store.reports[0][3][0]["text"].startswith("what")

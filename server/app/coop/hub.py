@@ -14,10 +14,11 @@ import asyncio
 import random
 import re
 import secrets
+import time
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from ..content import load
+from ..content import Fight, load
 from . import config as C
 from .encounter import HOST, PHANTOM, Encounter
 
@@ -25,6 +26,7 @@ from .encounter import HOST, PHANTOM, Encounter
 class Store(Protocol):
     async def reached(self, player_id: str, area: str) -> bool: ...
     async def credit(self, player_id: str, session_id: str, embers: int, event: str) -> None: ...
+    async def report(self, reporter: str, reported: str, session_id: str, reason: str, log: list[dict]) -> None: ...
 
 
 class Sender(Protocol):
@@ -83,6 +85,10 @@ class Session:
     embers: int = 0
     ended: bool = False
     world: dict = field(default_factory=dict)
+    charges: int = 0
+    chat_log: list[dict] = field(default_factory=list)
+    stats: dict = field(default_factory=lambda: {"fights": 0, "won": 0, "right": {"host": 0, "phantom": 0}, "answered": 0,
+                                                  "resonance": 0, "revives": 0, "started": time.time()})
     gone: dict[str, asyncio.Task] = field(default_factory=dict)
 
     def pid(self, role: str) -> str:
@@ -102,6 +108,22 @@ class Session:
         await self.send_role(HOST, msg)
         await self.send_role(PHANTOM, msg)
 
+    def stats_answer(self, own: dict) -> None:
+        self.stats["answered"] += 1
+        for r, ok in own.items():
+            if ok:
+                self.stats["right"][r] += 1
+
+    def summary(self) -> dict:
+        st = self.stats
+        return {"fights": st["fights"], "won": st["won"], "answered": st["answered"], "right": st["right"],
+                "revives": st["revives"], "embers": self.embers, "minutes": round((time.time() - st["started"]) / 60, 1),
+                "host": self.host_profile.get("handle", "Host"), "phantom": self.phantom_profile.get("handle", "Phantom")}
+
+    def log(self, entry: dict) -> None:
+        self.chat_log.append({**entry, "at": round(time.time())})
+        del self.chat_log[:-40]
+
     async def reward_phantom(self, embers: int, event: str) -> None:
         self.embers += embers
         await self.hub.store.credit(self.phantom, self.id, embers, event)
@@ -109,13 +131,18 @@ class Session:
 
     async def phantom_down(self) -> None:
         """The phantom fell: sent home at once, keeping what it earned. The host fights on."""
-        await self.send_role(PHANTOM, {"t": "ended", "reason": "phantom_died", "embers": self.embers})
+        await self.send_role(PHANTOM, {"t": "ended", "reason": "phantom_died", "embers": self.embers, "summary": self.summary()})
         await self.send_role(HOST, {"t": "peer_gone", "reason": "phantom_died"})
         self.phantom_alive = False
         self.hub.detach(self.phantom, self)
 
     async def encounter_over(self, enc: Encounter) -> None:
         self.encounter = None
+        self.stats["fights"] += 1
+        if enc.outcome == "win":
+            self.stats["won"] += 1
+        if enc.revived and enc.outcome != "lose":
+            self.stats["revives"] += 1
         if enc.outcome == "lose":
             await self.hub.end(self, "host_died")
         elif enc.outcome == "win" and enc.fight.final:
@@ -129,6 +156,15 @@ def clean_handle(h: Any) -> str:
     return h or "Wanderer"
 
 
+# a light filter: the worst words are masked. Mute and report are the real protection.
+_BAD = re.compile(r"\b(fuck\w*|shit\w*|cunt\w*|bitch\w*|nigg\w*|fag\w*|retard\w*|whore\w*|slut\w*)\b", re.I)
+
+
+def clean_text(t: Any) -> str:
+    t = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "", str(t or "")).strip()[: C.CHAT_MAX]
+    return _BAD.sub(lambda m: m.group(0)[0] + "*" * (len(m.group(0)) - 1), t)
+
+
 class Hub:
     def __init__(self, store: Store, rng: random.Random | None = None):
         self.store = store
@@ -138,6 +174,8 @@ class Hub:
         self.mirrors: dict[str, str] = {}  # player -> area
         self.pending: dict[str, Pending] = {}  # target -> pending summon
         self.sessions: dict[str, Session] = {}  # player -> session
+        self.chat_on: dict[str, bool] = {}  # free text with strangers: off unless the player turns it on
+        self.last_chat: dict[str, float] = {}
 
     # ---------- connections ----------
     async def connect(self, pid: str, ws: Sender) -> Conn:
@@ -282,8 +320,11 @@ class Hub:
     def session_msg(self, s: Session, role: str | None) -> dict:
         peer = s.phantom_profile if role == HOST else {"id": s.host, **s.host_profile}
         return {"t": "session", "id": s.id, "role": role, "area": s.area, "peer": peer, "world": s.world,
-                "phantom_hp": s.phantom_hp, "phantom_max": s.phantom_max, "embers": s.embers,
-                "encounter": bool(s.encounter)}
+                "phantom_hp": s.phantom_hp, "phantom_max": s.phantom_max, "embers": s.embers, "charges": s.charges,
+                "encounter": bool(s.encounter), "chat": self.chat_allowed(s), "chat_me": self.chat_on.get(s.host if role == HOST else s.phantom, False)}
+
+    def chat_allowed(self, s: Session) -> bool:
+        return self.chat_on.get(s.host, False) and self.chat_on.get(s.phantom, False)
 
     # ---------- in a session ----------
     def detach(self, pid: str, s: Session) -> None:
@@ -302,7 +343,7 @@ class Hub:
             s.encounter = None
         for t in s.gone.values():
             t.cancel()
-        await s.send_all({"t": "ended", "reason": reason, "embers": s.embers})
+        await s.send_all({"t": "ended", "reason": reason, "embers": s.embers, "summary": s.summary()})
         self.detach(s.host, s)
         self.detach(s.phantom, s)
 
@@ -322,7 +363,13 @@ class Hub:
         elif t == "quick":
             i = msg.get("preset")
             if isinstance(i, int) and 0 <= i < len(C.QUICK_CHAT):
+                s.log({"role": role, "preset": C.QUICK_CHAT[i]})
                 await s.send_all({"t": "quick", "role": role, "preset": i})
+        elif t == "chat":
+            await self.chat(s, pid, role, msg)
+        elif t == "report":
+            await self.store.report(pid, s.pid(other), s.id, str(msg.get("reason", ""))[:200], list(s.chat_log))
+            await self.conns[pid].send({"t": "reported"})
         elif t == "busy" and role == HOST:
             await s.send_role(PHANTOM, {"t": "host_busy", "on": bool(msg.get("on")), "what": str(msg.get("what", ""))[:60]})
         elif t == "leave":
@@ -335,26 +382,83 @@ class Hub:
         elif t == "enc_start" and role == HOST:
             await self.start_encounter(s, msg)
         elif s.encounter:
-            n = int(msg.get("n") or 0)
+            try:
+                n = int(msg.get("n") or 0)
+            except (TypeError, ValueError):
+                return
+            e = s.encounter
             if t == "answer":
-                await s.encounter.answer(role, n, int(msg.get("option", -1)))
+                try:
+                    await e.answer(role, n, int(msg.get("option", -1)))
+                except (TypeError, ValueError):
+                    return
             elif t == "ready":
-                await s.encounter.ready_up(role, n)
+                await e.ready_up(role, n)
+            elif t == "use_charge":
+                await e.use_charge(role, n)
+            elif t == "editor":
+                await e.editor(role, msg)
+            elif t == "code_result":
+                await e.code_result(role, n, bool(msg.get("ok")), str(msg.get("output", "")))
             elif t == "flee" and role == HOST:
-                await s.encounter.flee()
+                await e.flee()
 
     async def start_encounter(self, s: Session, msg: dict) -> None:
         if s.encounter:
             return
-        kind, ref = msg.get("kind"), str(msg.get("ref", ""))
+        kind, ref = msg.get("kind"), str(msg.get("ref", ""))[:60]
         c = load()
-        fight = c.quests.get(ref) if kind == "quest" else c.bosses.get(ref) if kind == "boss" else None
-        if not fight or fight.region != s.area or not fight.pool:
+
+        def num(k: str, default: int = 1) -> int:
+            try:
+                return int(msg.get(k) or default)
+            except (TypeError, ValueError):
+                return default
+
+        rng = random.Random(self.rng.random())
+        common = dict(host_hp=num("hp"), host_max=num("max"), dmg=num("dmg"), hit=num("hit"))
+        if kind in ("quest", "boss"):
+            fight = c.quests.get(ref) if kind == "quest" else c.bosses.get(ref)
+            if not fight or fight.region != s.area or not fight.pool:
+                return await self.err(s.host, "encounter", "That fight can't be shared.")
+            writes = [c.writes[w] for w in c.quest_writes.get(ref, []) if w in c.writes] if kind == "quest" else []
+            s.encounter = Encounter(s, kind, fight, **common, final=fight.final if kind == "boss" else False, rng=rng, writes=writes)
+        elif kind == "custom":
+            # any other fight in the land (map guardians, review phantoms, mimics, hidden spirits, wardens):
+            # the host's game names the questions, the server owns their answers
+            ids = [str(i) for i in (msg.get("qids") or [])][:80]
+            hard = [str(i) for i in (msg.get("hard") or [])][:80]
+            pool = [c.mcq[i] for i in ids if i in c.mcq]
+            if not pool:
+                return await self.err(s.host, "encounter", "That fight can't be shared.")
+            fight = Fight(id=ref or "fight", name=str(msg.get("name", "Enemy"))[:60], pool=pool,
+                          hard=[c.mcq[i] for i in hard if i in c.mcq], region=s.area)
+            tag = str(msg.get("tag", ""))[:20]
+            s.encounter = Encounter(s, "custom", fight, **common, final=False, rng=rng, tag=tag, hearts=bool(msg.get("hearts")),
+                                    enemy_hp=num("enemy_hp", 3))
+        else:
             return await self.err(s.host, "encounter", "That fight can't be shared.")
-        s.encounter = Encounter(s, kind, fight, int(msg.get("hp") or 1), int(msg.get("max") or 1),
-                                int(msg.get("dmg") or 1), int(msg.get("hit") or 1), fight.final if kind == "boss" else False,
-                                random.Random(self.rng.random()))
         await s.encounter.start()
+
+    async def chat(self, s: Session, pid: str, role: str | None, msg: dict) -> None:
+        if not self.chat_allowed(s):
+            return await self.err(pid, "chat", "Free text is off. Both of you have to turn it on.")
+        now = time.monotonic()
+        if now - self.last_chat.get(pid, 0) < C.CHAT_EVERY:
+            return
+        text = clean_text(msg.get("text"))
+        if not text:
+            return
+        self.last_chat[pid] = now
+        s.log({"role": role, "text": text})
+        await s.send_all({"t": "chat", "role": role, "text": text})
+
+    async def chat_pref(self, pid: str, on: bool) -> None:
+        self.chat_on[pid] = on
+        s = self.sessions.get(pid)
+        if s and not s.ended:
+            await s.send_all({"t": "chat_state", "on": self.chat_allowed(s), "host": self.chat_on.get(s.host, False),
+                              "phantom": self.chat_on.get(s.phantom, False)})
 
     async def err(self, pid: str, code: str, text: str) -> None:
         if pid in self.conns:
@@ -377,6 +481,8 @@ class Hub:
             await self.cancel_pending(pid, reason="cancelled")
         elif t == "summon_reply":
             await self.reply(pid, msg)
+        elif t == "chat_pref":
+            await self.chat_pref(pid, bool(msg.get("on")))
         elif t == "ping":
             await self.conns[pid].send({"t": "pong"})
         else:
