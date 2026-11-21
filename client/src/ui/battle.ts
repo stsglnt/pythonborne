@@ -49,6 +49,21 @@ export interface BattleOpts {
   solo?: boolean;
 }
 
+/** the "why?" prompt after a miss: wrong reasons should sound like they could belong to this question,
+ *  so pick the explanations from this fight that share the most words with it (not random ones) */
+const STOP = new Set('the a an of to in is it and or for on with as by be are that this what which when how does do not you your from at its'.split(' '));
+const words = (t: string) => new Set(t.toLowerCase().replace(/[^a-z0-9_]+/g, ' ').split(' ').filter(w => w.length > 2 && !STOP.has(w)));
+export function whyDecoys(q: Question, explain: string, pool: string[]): string[] {
+  const qtext = q.q + ' ' + (q.type === 'mcq' ? q.options.join(' ') + ' ' + (q.code ?? '') : q.type === 'order' ? q.lines.join(' ') : '');
+  const qw = words(qtext + ' ' + explain);
+  const scored = pool.filter(e => e !== explain).map(e => {
+    const ew = words(e);
+    let n = 0; for (const w of ew) if (qw.has(w)) n++;
+    return { e, n: n / Math.sqrt(ew.size + 1) + Math.random() * 0.15 };
+  }).sort((a, b) => b.n - a.n);
+  return shuffle(scored.slice(0, 5)).slice(0, 2).map(x => x.e);
+}
+
 /** seconds per point of poison damage: slower for questions that take longer to answer */
 export function poisonEvery(q: Question): number {
   if (q.type === 'write') return 12;
@@ -509,7 +524,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
       }
       // after a miss on a choice or order question: one tap to say why the right answer is right
       if (!ok && q.type !== 'write' && s.hp > 0) {
-        const others = shuffle(explainPool.filter(e => e !== explain)).slice(0, 2);
+        const others = whyDecoys(q, explain, explainPool);
         if (others.length === 2) return askWhy(line, explain, extra, others, tookHit);
       }
       showExplain(line, explain, extra);
