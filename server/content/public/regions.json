@@ -4855,10 +4855,9 @@
        "    finally:",
        "    start = time.perf_counter()",
        "    try:",
-       "@contextmanager",
+       "@contextlib.contextmanager",
        "def timer():",
-       "from contextlib import contextmanager",
-       "import time"
+       "import contextlib, time"
       ],
       "tier": "hard",
       "level": "specialist"
@@ -5209,7 +5208,7 @@
        "503",
        "403",
        "429 Too Many Requests (often with Retry-After)",
-       "418"
+       "409"
       ]
      },
      {
@@ -5680,7 +5679,7 @@
       "q": "Server pushes live notifications one way to the browser over plain HTTP:",
       "options": [
        "SOAP",
-       "Long DNS",
+       "gRPC",
        "FTP",
        "Server-Sent Events (SSE)"
       ]
@@ -6108,7 +6107,7 @@
       "q": "The client sends a body with a wrong type. FastAPI responds with:",
       "options": [
        "404",
-       "422 Unprocessable Entity with details of each error",
+       "422 Unprocessable Content with details of each error",
        "200 with nulls",
        "500"
       ],
@@ -6156,9 +6155,9 @@
       "q": "Convert a Pydantic v2 model to a dict:",
       "options": [
        "model.model_dump()",
-       "dict(model) only",
+       "model.as_dict()",
        "model.json_dict()",
-       "model.dict() (v1 name)"
+       "model.to_dict()"
       ],
       "level": "specialist"
      },
@@ -6665,7 +6664,7 @@
       "q": "Test async code paths or async dependencies:",
       "options": [
        "TestClient inside asyncio.run",
-       "httpx.AsyncClient(transport=ASGITransport(app=app)) with pytest-anyio / pytest-asyncio",
+       "httpx.AsyncClient(transport=ASGITransport(app=app)) with the anyio pytest plugin or pytest-asyncio",
        "You can't test async",
        "time.sleep in tests"
       ],
@@ -6784,7 +6783,7 @@
       "type": "mcq",
       "q": "Production deployment of a FastAPI app typically uses:",
       "options": [
-       "Uvicorn workers (fastapi run / gunicorn -k uvicorn.workers.UvicornWorker) in Docker behind a reverse proxy with HTTPS",
+       "Several Uvicorn workers (fastapi run --workers 4) in Docker behind a reverse proxy with HTTPS",
        "python main.py with reload",
        "The Swagger UI",
        "fastapi dev on port 80"
@@ -6909,7 +6908,7 @@
       "options": [
        "close, open, endpoint",
        "open, close, endpoint",
-       "open, endpoint, close (after the response is ready)",
+       "open, endpoint, close (close runs after the response is sent)",
        "endpoint, open, close"
       ],
       "code": "def get_db():\n    print(\"open\")\n    yield db\n    print(\"close\")\n\n@app.get(\"/x\")\ndef x(db=Depends(get_db)):\n    print(\"endpoint\")",
@@ -8871,7 +8870,7 @@
       "q": "A leaderboard sorted by score:",
       "options": [
        "A string",
-       "Sorted set: ZADD board 150 \"bo\"; ZREVRANGE board 0 9",
+       "Sorted set: ZADD board 150 \"bo\"; ZRANGE board 0 9 REV",
        "HyperLogLog",
        "A list"
       ],
@@ -9997,7 +9996,7 @@
       "q": "What do the three calls return?",
       "options": [
        "None three times",
-       "1, then 2, then they raise RuntimeError",
+       "1, then 2, then the third call raises RuntimeError",
        "The list [1, 2, RuntimeError] each time",
        "1 every time"
       ],
@@ -10249,7 +10248,7 @@
       "options": [
        "One file per endpoint with SQL inline",
        "API layer (routes) → service layer (business logic) → repository / data access layer",
-       "Database → CSS → HTML",
+       "Repository → service → routes, each calling the layer above",
        "Frontend → Database directly"
       ]
      },
@@ -10396,7 +10395,7 @@
       "q": "GRASP \"Pure Fabrication\":",
       "options": [
        "Fake test data",
-       "A lie in docs",
+       "A deprecated class kept for compatibility",
        "An invented class (not a domain concept) created to keep cohesion high and coupling low, e.g. a Repository",
        "Generated code"
       ],
@@ -10502,7 +10501,7 @@
        "Identical in every way",
        "Both add behaviour by wrapping; the GoF one wraps objects at runtime, Python's wraps functions/classes at definition",
        "Unrelated concepts",
-       "Python decorators are CSS"
+       "Python decorators only work on classes"
       ],
       "level": "specialist"
      },
@@ -10767,7 +10766,7 @@
       "q": "A three-tier architecture:",
       "options": [
        "Three databases",
-       "Three CSS files",
+       "Three servers behind a load balancer",
        "Presentation (client) tier, application (server) tier, data (database) tier",
        "Three microservices"
       ],
@@ -11615,7 +11614,7 @@
        "S3",
        "Route 53",
        "DynamoDB",
-       "ECS on Fargate (or App Runner)"
+       "ECS on Fargate"
       ],
       "level": "specialist"
      },
@@ -11690,7 +11689,7 @@
     "study": [
      "Regions/availability zones and the az CLI",
      "Mapping to AWS: VMs↔EC2, Blob Storage↔S3, Service Bus↔SQS/SNS, AKS↔EKS, Key Vault↔Secrets Manager, Functions↔Lambda",
-     "Azure SQL Database, Cosmos DB, Azure Cache for Redis, Azure CDN / Front Door"
+     "Azure SQL Database, Cosmos DB, Azure Managed Redis, Azure CDN / Front Door"
     ],
     "x": 20,
     "y": 24,
@@ -11784,7 +11783,7 @@
       "type": "mcq",
       "q": "Managed Redis on Azure:",
       "options": [
-       "Azure Cache for Redis",
+       "Azure Managed Redis",
        "Azure SQL Database",
        "Azure DNS",
        "Azure Files"
@@ -11874,7 +11873,7 @@
       "type": "mcq",
       "q": "AAA stands for:",
       "options": [
-       "Always Allow Admins",
+       "Application, Authorization, Availability",
        "API, App, Admin",
        "Access, Audit, Alert",
        "Authentication, Authorization, Accounting"
@@ -11885,7 +11884,7 @@
       "type": "mcq",
       "q": "Defense in depth means:",
       "options": [
-       "Using deep learning",
+       "Very long passwords",
        "Several independent layers of security, so one failure isn't fatal",
        "Hiding the source code",
        "One very strong firewall"
@@ -11978,7 +11977,7 @@
      {
       "id": "sc-owasp.3",
       "type": "mcq",
-      "q": "OWASP Top 10 (2021) #1:",
+      "q": "OWASP Top 10 (2021 and 2025) #1:",
       "options": [
        "Buffer overflow",
        "Cross-Site Scripting",
@@ -12029,7 +12028,7 @@
       "q": "A man-in-the-middle attack on public Wi-Fi is mitigated by:",
       "options": [
        "Longer URLs",
-       "More RAM",
+       "A private browser window",
        "Disabling JavaScript",
        "TLS with proper certificate validation (and HSTS), or a VPN"
       ],
