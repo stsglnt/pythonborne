@@ -6,6 +6,7 @@ import { amuletMods } from '../content/amulets';
 import { admin } from '../game/admin';
 import { layer, closeLayer, esc, richText, highlight, shuffle, toast } from './overlay';
 import { Arena, type SceneKind, type SpriteArt } from './arena';
+import { coop } from '../coop/client';
 
 export interface BattleOpts {
   kind: 'quest' | 'boss' | 'phantom' | 'mimic';
@@ -79,7 +80,10 @@ export interface BattleResult {
 }
 
 export function runBattle(o: BattleOpts): Promise<BattleResult> {
-  return new Promise(resolve => {
+  // a solo fight: your flame of __init__ goes out (you are not idle), and a phantom with you just watches
+  coop.soloFight();
+  if (coop.session?.role === 'host') coop.send({ t: 'busy', on: true, what: o.name });
+  return new Promise<BattleResult>(resolve => {
     const s = o.state;
     const max = maxHp(s);
     let enemy = o.enemyHp;
@@ -780,6 +784,7 @@ export function runBattle(o: BattleOpts): Promise<BattleResult> {
       else if (outcome === 'lose') await arena.fall();
       arena.destroy();
       closeLayer(el);
+      if (coop.session?.role === 'host') coop.send({ t: 'busy', on: false });
       resolve({ outcome, correct, total, embers: earned, slain });
     }
 

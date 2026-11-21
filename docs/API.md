@@ -13,7 +13,7 @@ This is the HTTP contract the FastAPI server will implement. It mirrors `GameSer
   - `403`: the claim isn't allowed, e.g. the boss was never fought
   - `409`: already claimed (for one-off rewards; the response still carries the current state)
   - `429`: rate limited
-- **Answers and solutions** live only on the server (`content/private/answers.json`). The client loads questions from `content/public/`.
+- **Answers and solutions** live only on the server (`server/content/private/answers.json`). The client loads questions from `server/content/public/`.
 
 ## Endpoints
 
@@ -44,3 +44,50 @@ The `ctx` fields of a `Claim` (`first`, `coins`, `slain`, `level`, `runs`, `from
 - **`shrine-medals`, `shrine-practice`, `trial-pickups`, `tower-consolation`:** reflex mini-games can't be verified. Cap them per day and keep their payouts small.
 - **`chest`, `mimic`, `map-loot`, `bush`, `wildlife`:** the server knows the map seed, so it can check that the ref exists and hasn't been claimed. Random rolls happen on the server.
 - **`duel-won`:** the server picks the rival and checks the race result from the answers it graded itself.
+
+## Co-op (phantom summoning)
+
+Design: `docs/coop-spec.md`. Code: `server/app/coop/` (hub, Lock-in engine, balance values in `config.py`),
+`server/app/routers/coop.py`, `client/src/coop/` and `client/src/ui/coopBattle.ts`.
+
+What is built (v1): the Pyre of `__init__` / Mirror of the REPL at each land's campfire, summoning, the phantom
+walking in the host's world (positions at 10 Hz, soft tether), quick-chat presets, **Lock-in & debate** for every
+camp and boss of the land, phantom death (sent home, enemy shrinks back to solo size), host death ends the session,
+the main boss ends it with a victory, and phantom embers credited by the server per own correct answer.
+Not yet: split information, elimination charges, host revive, code-quest mirror, free-text chat, invite links.
+
+### `POST /v1/me/coop/claim`
+Embers the player earned as a phantom that their save hasn't received yet. Each reward row is handed out once.
+→ `{embers, answers}`. The game calls it when the phantom returns home.
+
+### `WebSocket /ws`
+First message `{"t":"auth","token":"<Supabase access token>"}` (closed with 4401 if it's wrong).
+Every message is JSON with a `t` field. Rate limit 30/s, 8 KB per message.
+
+Client → server
+
+| t | fields | |
+|---|---|---|
+| `plant` | `area, handle, look, level, max_hp` | plant your flame at that land's campfire (you must have reached the land) |
+| `extinguish` | | put it out (the game does this on any solo fight or when you leave the land) |
+| `mirror` / `unmirror` | `area` | raise/lower the mirror; while raised you get `flames` updates |
+| `summon` | `target, handle, look, level, world` | summon a flame's owner; `world` is the host's map state the phantom needs |
+| `summon_reply` | `from, accept` | the flame owner's answer |
+| `pos` | `x, y, f, m` | your position (pixels), facing, moving |
+| `quick` | `preset` | quick-chat preset index |
+| `busy` | `on, what` | host only: a solo fight the phantom just waits through |
+| `enc_start` | `kind (quest/boss), ref, hp, max, dmg, hit` | host only: start a shared fight |
+| `answer` | `n, option` | lock in (or change during debate) |
+| `ready` | `n` | end the debate early / go to the next question |
+| `flee` | `n` | host only: retreat (bosses: counts as death) |
+| `leave` | | dismiss the phantom / go home |
+
+Server → client: `hello{presets}`, `planted`, `extinguished`, `flames{area,list}`, `summon_req`, `summon_fail{reason}`,
+`summon_cancel`, `session{id,role,area,peer,world,phantom_hp,phantom_max}`, `peer_pos`, `quick{role,preset}`,
+`host_busy`, `peer_lost{seconds}`, `peer_back`, `peer_gone`, `enc{enemy_hp,enemy_max,hp,...}`,
+`phase{n,q,seconds,phase2}` (no answer in `q`), `peer_locked{n}`, `debate{n,picks,seconds?,changed?}`, `peer_ready`,
+`result{correct,answer,explain,picks,final,resonance,dealt,own,enemy_hp,hp}`, `reward{embers,total}` (phantom only),
+`enc_end{outcome,hp,correct,total}`, `ended{reason,embers}`, `error{code,text}`.
+
+Local testing: start the server with `DEV_AUTH=1` and open the game with `?coopdev=dev:<id>:<email>`. Never set
+`DEV_AUTH` on Render.

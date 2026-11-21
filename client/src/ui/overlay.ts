@@ -299,6 +299,24 @@ body.touch .touch-only { display:block; }
 #areaTitle .at-sub { color:#c8bca8; font-style:italic; font-size:15px; }
 @keyframes areaIn { 0% { opacity:0; transform:translateY(6px) } 18% { opacity:1; transform:none } 75% { opacity:1 } 100% { opacity:0 } }
 @media (max-width: 640px) { .panel { padding:14px; } .grid2 { grid-template-columns:1fr; } .title { font-size:20px; } pre.code { font-size:12px; } }
+
+/* co-op */
+.coop-blue { color:#8fc8ff; }
+.opt.picked { border-color:#8fc8ff; box-shadow: inset 0 0 0 1px #8fc8ff; }
+.opt.picked:disabled { opacity:1; }
+.coop-tags { margin-left:auto; display:flex; gap:4px; } .coop-tags i { font-style:normal; font-size:11px; padding:1px 6px; border:1px solid #8fc8ff55; color:#8fc8ff; border-radius:8px; }
+.coop-chat { margin-top:12px; border-top:1px solid var(--line); padding-top:8px; }
+.coop-chat .chatlog { min-height:18px; }
+.coop-chat .presets { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
+.btn.tiny { padding:3px 8px; font-size:12px; min-height:0; }
+.coop-card { position:fixed; right:16px; top:16px; z-index:60; width:min(340px,90vw); background:#15131c; border:1px solid #8fc8ff88; box-shadow:0 0 24px #4aa0ff33; padding:12px 14px; color:#f0e6d0; font:14px/1.5 Inter, system-ui, sans-serif; }
+.coop-card .title { font-size:16px; }
+.battle-open .coop-hud { display:none; }
+.coop-fog { position:fixed; inset:0; pointer-events:none; z-index:20; box-shadow: inset 0 0 160px 60px rgba(140,190,255,.55); opacity:0; transition: opacity .4s; }
+.coop-fog.on { opacity:1; }
+.coop-fog .warn { position:absolute; top:18%; left:50%; transform:translateX(-50%); color:#cfe6ff; font:600 15px Inter, system-ui, sans-serif; text-shadow:0 1px 3px #000; }
+.coop-bubble { position:fixed; z-index:30; pointer-events:none; background:#15131ccc; border:1px solid #8fc8ff88; color:#e6f2ff; font:12px Inter, system-ui, sans-serif; padding:2px 8px; transform:translate(-50%,-100%); white-space:nowrap; }
+.coop-hud { position:fixed; left:50%; top:56px; transform:translateX(-50%); z-index:25; background:#15131cd0; border:1px solid #8fc8ff66; color:#cfe6ff; font:13px Inter, system-ui, sans-serif; padding:4px 10px; display:flex; gap:10px; align-items:center; }
 `;
 
 let root: HTMLDivElement;

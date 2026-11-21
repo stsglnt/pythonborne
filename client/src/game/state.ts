@@ -24,7 +24,7 @@ export interface SaveState {
   forges: Record<string, boolean>;
   phantoms: Record<string, PhantomEntry>;
   drop: { x: number; y: number; embers: number; region?: string } | null;
-  stats: { answered: number; correct: number; deaths: number; rested?: number };
+  stats: { answered: number; correct: number; deaths: number; rested?: number; coop?: number; pair?: boolean };
   seenIntro: boolean;
   /** Skip Flasks by level (1 entry, 2 specialist, 3 expert) */
   skip: { 1: number; 2: number; 3: number };

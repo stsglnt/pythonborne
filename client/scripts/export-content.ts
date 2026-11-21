@@ -11,7 +11,7 @@ import { SECRET_PLACES } from '../src/content/secrets.ts';
 import { BRUTAL } from '../src/content/brutal.ts';
 import type { Question, ForgeChallenge } from '../src/content/types.ts';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'content');
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'server', 'content');
 const answers: Record<string, unknown> = {};
 const publics: Record<string, unknown> = {};
 
@@ -86,4 +86,4 @@ for (const [id, a] of Object.entries(answers) as [string, Record<string, unknown
 }
 const n = Object.keys(answers).length;
 if (leaks) { console.error(`✗ ${leaks} leaks`); process.exit(1); }
-console.log(`✓ exported ${n} questions and challenges: public → content/public, answers → content/private`);
+console.log(`✓ exported ${n} questions and challenges: public → server/content/public, answers → server/content/private`);

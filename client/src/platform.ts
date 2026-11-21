@@ -16,6 +16,10 @@ export interface Platform {
   publish(entry: Record<string, unknown>): Promise<'ok' | 'unavailable' | 'denied'>;
   unpublish(): Promise<boolean>;
   signOut?(): Promise<void>;
+  /** the sign-in token for the co-op socket (api only) */
+  token?(): Promise<string | null>;
+  /** embers earned as a phantom that this save hasn't received yet (handed out once) */
+  claimCoop?(): Promise<number>;
 }
 
 const env = import.meta.env as Record<string, string | undefined>;
@@ -91,6 +95,10 @@ async function apiPlatform(session: Session): Promise<Platform> {
       try { return (await call('/v1/me/leaderboard', { method: 'PUT', body: JSON.stringify({ on: false }) })).ok; } catch { return false; }
     },
     async signOut() { await sb.auth.signOut(); },
+    token,
+    async claimCoop() {
+      try { const r = await call('/v1/me/coop/claim', { method: 'POST' }); return r.ok ? (await r.json()).embers ?? 0 : 0; } catch { return 0; }
+    },
   };
 }
 

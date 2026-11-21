@@ -24,6 +24,9 @@ import {
 } from '../game/state';
 import { isOpen, dialog, esc, toast, banner, shuffle, layer, closeLayer } from '../ui/overlay';
 import { runBattle } from '../ui/battle';
+import { runCoopBattle, type CoopBattleResult } from '../ui/coopBattle';
+import { coop } from '../coop/client';
+import { CoopLayer } from '../coop/layer';
 import { campQuestions, bossPlan } from '../game/difficulty';
 import { MINIGAMES, playMini, medalFor, MEDALS, type MiniGame } from '../minigames';
 import { NPCS, CHARMS, charmById, type Npc } from '../content/npcs';
@@ -162,6 +165,9 @@ export class World extends Phaser.Scene {
 
   region!: Region;
   observer = false;
+  /** a phantom in someone else's world: like observer (nothing saved, nothing touched) but at walking speed */
+  ghost = false;
+  coopLayer!: CoopLayer;
   riding = false;
   shrineStones = new Map<string, Phaser.GameObjects.Image>();
   npcObjs: Phaser.GameObjects.GameObject[] = [];
@@ -185,10 +191,11 @@ export class World extends Phaser.Scene {
     return k.startsWith(pre) ? (k.slice(pre.length).split(',').map(Number) as [number, number]) : null;
   }
 
-  create(data?: { region?: string; spawn?: 'east' | 'west' | 'camp'; observer?: boolean }) {
+  create(data?: { region?: string; spawn?: 'east' | 'west' | 'camp'; observer?: boolean; ghost?: boolean; coopReturn?: { reason: string; embers: number } }) {
     this.s = this.registry.get('state');
     this.s.visited ??= { 'python-core': true };
-    this.observer = !!data?.observer;
+    this.ghost = !!data?.ghost && !!coop.session;
+    this.observer = !!data?.observer || this.ghost;
     saving.off = this.observer;
     this.region = regionById(data?.region ?? this.s.region ?? 'python-core') ?? regions[0];
     if (!this.observer) { this.s.region = this.region.id; this.s.visited[this.region.id] = true; }
@@ -246,7 +253,7 @@ export class World extends Phaser.Scene {
     this.player.setSize(10, 7).setOffset(3, 9).setCollideWorldBounds(true);
     this.physics.world.setBounds(0, 0, MAP_W * TS, MAP_H * TS);
     this.physics.add.collider(this.player, ground);
-    if (this.observer) (this.player.body as Phaser.Physics.Arcade.Body).checkCollision.none = true;
+    if (this.observer && !this.ghost) (this.player.body as Phaser.Physics.Arcade.Body).checkCollision.none = true;
     this.makeCompanions();
     this.makeCanopy();
 
@@ -285,10 +292,13 @@ export class World extends Phaser.Scene {
     this.buildHud();
     this.observerUi();
     this.spawnPhantoms();
+    this.coopLayer = new CoopLayer(this);
+    if (data?.coopReturn) { const r = data.coopReturn; this.time.delayedCall(600, () => this.guard(() => this.coopLayer.returned(r))); }
     this.time.addEvent({ delay: 30000, loop: true, callback: () => { if (!this.busy && !isOpen()) this.spawnPhantoms(); } });
     this.time.addEvent({ delay: 2200, loop: true, callback: () => this.wanderPhantoms() });
 
-    if (this.observer) this.areaTitle('Observer', this.region.name);
+    if (this.ghost) { /* the co-op layer shows "<host>'s world" */ }
+    else if (this.observer) this.areaTitle('Observer', this.region.name);
     else if (!this.s.seenIntro) this.intro();
     else if (this.region.id !== 'python-core' && data?.spawn) this.areaTitle(this.region.name, this.region.tagline ?? '');
   }
@@ -581,6 +591,10 @@ export class World extends Phaser.Scene {
   }
 
   travel(regionId: string, spawn: 'east' | 'west' | 'camp') {
+    if (this.ghost) return;
+    // leaving the land ends co-op here: the flame goes out, a summoned phantom goes home
+    if (coop.session?.role === 'host') coop.leave();
+    coop.extinguish(); coop.lowerMirror();
     if (!this.observer) saveState(this.s, true);
     this.cameras.main.fadeOut(350, 0, 0, 0);
     this.busy = true;
@@ -1252,7 +1266,7 @@ export class World extends Phaser.Scene {
   // ---------- observer mode (admin) ----------
   observerUi() {
     document.getElementById('obsctl')?.remove();
-    if (!this.registry.get('admin')) return;
+    if (!this.registry.get('admin') || this.ghost) return;
     const el = document.createElement('div');
     el.id = 'obsctl';
     el.innerHTML = this.observer
@@ -1650,6 +1664,7 @@ export class World extends Phaser.Scene {
 
   updateHud() {
     const s = this.s, max = maxHp(s), r = this.region;
+    if (this.ghost) { this.hudEl.innerHTML = `<div class="line"><span class="coop-blue">Phantom</span><span>${esc(r.name)} · ${esc(coop.session?.peer.handle ?? 'host')}'s world</span></div><div class="line" style="color:#9a93a8">${this.s.hp} HP · your host leads; their fights pull you in</div>`; return; }
     if (this.observer) { this.hudEl.innerHTML = `<div class="line"><span class="gold">Observer</span><span>${esc(r.name)}</span></div><div class="line" style="color:#9a93a8">No saving, no fights, walls don't stop you.</div>`; return; }
     const phantoms = this.phantomSprites.reduce((n, p) => n + p.ids.length, 0);
     this.hudEl.innerHTML = `
@@ -1667,6 +1682,7 @@ export class World extends Phaser.Scene {
     syncTouch(!(this.busy || isOpen()), this.s.gear as Record<string, boolean>);
     this.syncMapMarker();
     this.fogFollow();
+    this.coopLayer?.update(dt);
     if (this.busy || isOpen()) {
       body.setVelocity(0, 0);
       this.player.anims.stop();
@@ -1680,7 +1696,7 @@ export class World extends Phaser.Scene {
     if (hit('f') && !this.observer) this.toggleFly();
     this.swingCooldown -= dt;
     if (hit('space') && !this.riding && !this.flying && !this.observer) this.swing();
-    const speed = this.observer ? 240 : this.flying ? 270 : 85 * (this.riding ? 1.9 : 1) * (this.s.gear['messenger-boots'] ? 1.2 : 1) * (wears(this.s, 'petal') ? 1.15 : 1);
+    const speed = this.observer && !this.ghost ? 240 : this.flying ? 270 : 85 * (this.riding ? 1.9 : 1) * (this.s.gear['messenger-boots'] ? 1.2 : 1) * (wears(this.s, 'petal') ? 1.15 : 1);
     let vx = 0, vy = 0;
     if (k.A.isDown || k.LEFT.isDown) vx -= 1;
     if (k.D.isDown || k.RIGHT.isDown) vx += 1;
@@ -1709,6 +1725,7 @@ export class World extends Phaser.Scene {
       this.pressed.delete('e'); this.pressed.delete('enter');
       return;
     }
+    if (this.ghost) { this.promptEl.style.display = 'none'; this.pressed.delete('e'); this.pressed.delete('enter'); return; }
     if (this.observer) {
       this.promptEl.style.display = 'none';
       const go = hit('e') || hit('enter');
@@ -1806,6 +1823,7 @@ export class World extends Phaser.Scene {
         saveState(this.s, true);
       }, () => openCharacter(this.s, () => this.canvases['hero'], () => this.updateLook())).then(a => {
         if (a === 'omen') { window.setTimeout(() => this.omenFight(), 60); return; }
+        if (a === 'coop') { window.setTimeout(() => this.guard(() => this.coopLayer.menu()), 60); return; }
         if (a === 'reset' || a === 'import') this.scene.restart({ region: this.s.region ?? 'python-core', spawn: 'camp' });
         else if (typeof a === 'string' && a.startsWith('travel:')) this.travel(a.slice(7), 'camp');
       });
@@ -1844,11 +1862,15 @@ export class World extends Phaser.Scene {
       if (choice === 'survive') { await this.survival(q); return; }
       if (choice !== 'fight') return;
       const cleared = !!prog?.cleared;
-      const res = await runBattle({
+      const solo = () => runBattle({
         kind: 'quest', name: q.enemy, subtitle: q.timed ? `${q.topic} · poison lake` : q.topic, scene: this.sceneFor(q.x, q.y), foeArt: this.art('enemy-' + q.sprite), heroArt: this.heroArt(), poison: !!q.timed,
         questions: campQuestions(this.s, this.region, q, QUEST_QUESTIONS), enemyHp: QUEST_ENEMY_HITS, dmgPerCorrect: 1, enemyHit: QUEST_HIT,
         embersPerCorrect: cleared ? 5 : 10, state: this.s, hearts: true,
       });
+      let res: { outcome: string; correct: number; total: number } = this.coopReady()
+        ? await this.coopFight('quest', q.id, { name: q.enemy, subtitle: q.topic, scene: this.sceneFor(q.x, q.y), foeArt: this.art('enemy-' + q.sprite), heroArt: this.heroArt(), embersPerCorrect: cleared ? 5 : 10, boss: false })
+        : await solo();
+      if (res.outcome === 'refused') res = await solo();
       const p = this.s.quests[q.id] ?? { cleared: false, best: 0, attempts: 0 };
       p.attempts++;
       p.best = Math.max(p.best, res.correct);
@@ -2067,45 +2089,68 @@ export class World extends Phaser.Scene {
       rec.attempts++;
       this.s.bosses[b.id] = rec;
       const plan = bossPlan(this.s, region, b);
+      const scene: SceneKind = b.hidden ? 'rot' : b.field ? 'vault' : ((region.scene as SceneKind) ?? 'colosseum');
+      if (this.coopReady()) {
+        const cr = await this.coopFight('boss', b.id, { name: b.name, subtitle: b.title, scene, foeArt: this.art('boss-' + b.sprite, 48), heroArt: this.heroArt(), embersPerCorrect: 20, boss: true }, dmg, Math.round(hit * plan.hitMul));
+        if (cr.outcome !== 'refused') { await this.afterBoss(b, cr.outcome); return; }
+      }
       const res = await runBattle({
-        kind: 'boss', name: b.name, subtitle: b.title, scene: b.hidden ? 'rot' : b.field ? 'vault' : ((region.scene as SceneKind) ?? 'colosseum'), foeArt: this.art('boss-' + b.sprite, 48), heroArt: this.heroArt(),
+        kind: 'boss', name: b.name, subtitle: b.title, scene, foeArt: this.art('boss-' + b.sprite, 48), heroArt: this.heroArt(),
         questions: plan.pool, phase2: plan.hard, phase2Text: region.id === 'python-core' ? `${b.name} coils tighter. The questions grow cruel.` : `${b.name} reveals its true form. The questions grow cruel.`,
         enemyHp: b.hp, dmgPerCorrect: dmg, enemyHit: Math.round(hit * plan.hitMul), embersPerCorrect: 20, state: this.s,
         codeReads: codeReadsFor(region.quests.flatMap(q => [...q.questions, ...(q.deep ?? [])]), [...plan.pool, ...plan.hard]),
         ...(MAIN_BOSSES.includes(b.id) ? (hasDraught(this.s, region.id) ? { noClock: true } : { bossClock: true }) : {}),
       });
-      if (res.outcome === 'win') {
-        const bonus = (await game.claim(this.s, { reason: 'boss-defeated', ref: b.id, field: !!b.field })).embers ?? 0;
-        await banner(b.field ? 'ENEMY FELLED' : 'GREAT ENEMY FELLED', 'felled', `${b.name} · +${bonus} embers · +1 flask · items found`, 3500);
-        if (!b.field && !b.hidden) await banner('NEW RANK', 'felled', `You are now ${rankTitle(landsCleared(this.s))}`, 3000);
-        this.markBossDefeated(b);
-        await this.awardGear();
-        if (BOSS_AMULETS[b.id]) await this.grantAmulet(BOSS_AMULETS[b.id]);
-        await this.offerSlot();
-        if (!b.field && !b.hidden && !this.s.finale && landsCleared(this.s) >= MAIN_BOSSES.length) await this.finale();
-        if (b.id === 'pc-hoarder') toast('New look unlocked: Ember Plate. Press C to try it on.', 5000);
-        if (b.id === 'pc-wyrm') await dialog(`<div class="title">Ashwing</div><div class="subtitle">The wyrm yields</div>
-          <p style="line-height:1.6">Pyrrhax lowers its head. From the embers of the fight a young dragon uncurls and lets you climb onto its back.</p>
-          <p style="line-height:1.6">Press <span class="kbd">F</span> to fly. Ashwing is three times faster than walking and flies over trees, water and walls. Press <span class="kbd">F</span> again to land on open ground.</p>`,
-          [{ label: 'Take to the sky', value: 'ok', primary: true, key: 'Enter' }]);
-        if (!b.field) {
-          const next = this.gateInfo(1).target;
-          const steed = b.id === 'pc-ouroboros' ? '<p style="line-height:1.6">A spectral steed steps out of the fading loop: <b class="gold">Yieldmane</b>. Press <span class="kbd">H</span> to ride.</p>' : '';
-          const title = b.id === 'pc-ouroboros' ? 'The Loop is Broken' : `${b.name} has fallen`;
-          await dialog(`<div class="title">${esc(title)}</div><p style="line-height:1.6">You've proven your command of ${esc(region.subject ?? region.name)}.</p>${steed}
-            <p class="meta">${next ? `The eastern gate now opens onto <b>${esc(next.name)}</b>.` : 'You have walked the whole Path of the Full-Stack. Phantoms will keep testing you.'} Keep fighting phantoms to keep this region fresh.</p>`, [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
-          this.placeGates(); this.refreshNpc();
-          const npc = NPCS.find(n => n.region === region.id);
-          if (npc && this.s.npcs[npc.id] === 'dead') toast('Somewhere in this land, a voice has gone quiet.', 5000);
-        }
-      } else if (res.outcome === 'lose') {
-        await this.die(b.field ? undefined : { x: GATE.x, y: GATE.y + 1 });
-      } else if (res.outcome === 'exhausted') {
-        toast(`${b.name} withdraws. You've seen every question it had. Come back stronger.`, 4000);
-      }
+      await this.afterBoss(b, res.outcome);
       saveState(this.s, true);
       this.spawnPhantoms();
     });
+  }
+
+  /** everything after a boss fight, solo or co-op */
+  async afterBoss(b: Boss, outcome: string) {
+    const region = this.region;
+    if (outcome === 'win') {
+      const bonus = (await game.claim(this.s, { reason: 'boss-defeated', ref: b.id, field: !!b.field })).embers ?? 0;
+      await banner(b.field ? 'ENEMY FELLED' : 'GREAT ENEMY FELLED', 'felled', `${b.name} · +${bonus} embers · +1 flask · items found`, 3500);
+      if (!b.field && !b.hidden) await banner('NEW RANK', 'felled', `You are now ${rankTitle(landsCleared(this.s))}`, 3000);
+      this.markBossDefeated(b);
+      await this.awardGear();
+      if (BOSS_AMULETS[b.id]) await this.grantAmulet(BOSS_AMULETS[b.id]);
+      await this.offerSlot();
+      if (!b.field && !b.hidden && !this.s.finale && landsCleared(this.s) >= MAIN_BOSSES.length) await this.finale();
+      if (b.id === 'pc-hoarder') toast('New look unlocked: Ember Plate. Press C to try it on.', 5000);
+      if (b.id === 'pc-wyrm') await dialog(`<div class="title">Ashwing</div><div class="subtitle">The wyrm yields</div>
+        <p style="line-height:1.6">Pyrrhax lowers its head. From the embers of the fight a young dragon uncurls and lets you climb onto its back.</p>
+        <p style="line-height:1.6">Press <span class="kbd">F</span> to fly. Ashwing is three times faster than walking and flies over trees, water and walls. Press <span class="kbd">F</span> again to land on open ground.</p>`,
+        [{ label: 'Take to the sky', value: 'ok', primary: true, key: 'Enter' }]);
+      if (!b.field) {
+        const next = this.gateInfo(1).target;
+        const steed = b.id === 'pc-ouroboros' ? '<p style="line-height:1.6">A spectral steed steps out of the fading loop: <b class="gold">Yieldmane</b>. Press <span class="kbd">H</span> to ride.</p>' : '';
+        const title = b.id === 'pc-ouroboros' ? 'The Loop is Broken' : `${b.name} has fallen`;
+        await dialog(`<div class="title">${esc(title)}</div><p style="line-height:1.6">You've proven your command of ${esc(region.subject ?? region.name)}.</p>${steed}
+          <p class="meta">${next ? `The eastern gate now opens onto <b>${esc(next.name)}</b>.` : 'You have walked the whole Path of the Full-Stack. Phantoms will keep testing you.'} Keep fighting phantoms to keep this region fresh.</p>`, [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
+        this.placeGates(); this.refreshNpc();
+        const npc = NPCS.find(n => n.region === region.id);
+        if (npc && this.s.npcs[npc.id] === 'dead') toast('Somewhere in this land, a voice has gone quiet.', 5000);
+      }
+    } else if (outcome === 'lose') {
+      await this.die(b.field ? undefined : { x: GATE.x, y: GATE.y + 1 });
+    } else if (outcome === 'exhausted') {
+      toast(`${b.name} withdraws. You've seen every question it had. Come back stronger.`, 4000);
+    }
+    saveState(this.s, true);
+    this.spawnPhantoms();
+  }
+
+  // ---------- co-op fights (the server runs them) ----------
+  coopReady() { return coop.session?.role === 'host' && coop.session.area === this.region.id && coop.status === 'on'; }
+  async coopFight(kind: 'quest' | 'boss', ref: string, o: { name: string; subtitle: string; scene: SceneKind; foeArt: SpriteArt; heroArt: SpriteArt[]; embersPerCorrect: number; boss: boolean }, dmg = 1, hit = 1): Promise<CoopBattleResult> {
+    const p = runCoopBattle({ ...o, state: this.s, host: true });
+    coop.send({ t: 'enc_start', kind, ref, hp: this.s.hp, max: maxHp(this.s), dmg, hit });
+    const r = await p;
+    if (r.outcome !== 'refused') this.s.hp = Math.max(0, r.hp);
+    return r;
   }
 
   phantomFight(p: { sprite: Phaser.GameObjects.Image; ids: string[] }) {

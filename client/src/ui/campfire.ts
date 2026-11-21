@@ -12,7 +12,7 @@ import { AMULETS } from '../content/amulets';
 import { publishEntry } from '../game/leaderboard';
 import { renderBoard } from './coliseum';
 import { accessoryImg } from '../art/accessories';
-export type CampfireAction = 'leave' | 'reset' | 'import' | 'omen' | `travel:${string}`;
+export type CampfireAction = 'leave' | 'reset' | 'import' | 'omen' | 'coop' | `travel:${string}`;
 
 export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveState) => void, openChar?: () => Promise<void>): Promise<CampfireAction> {
   return new Promise(resolve => {
@@ -54,6 +54,7 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
             <button class="btn" data-go="travel" ${visited ? '' : 'disabled'}>Fast travel <small>(${visited ? `${visited} other campfire${visited > 1 ? 's' : ''}` : 'no other campfires yet'})</small></button>
             <button class="btn" data-go="progress">Matrix progress</button>
             <button class="btn" data-go="board">Leaderboard <small>(${s.leaderboard?.on ? 'you are on it' : 'optional'})</small></button>
+            ${s.keyItems?.pyre || s.keyItems?.mirror ? '<button class="btn" data-go="coop">Pyre &amp; Mirror <small>(co-op: be summoned, or summon help)</small></button>' : ''}
             <button class="btn" data-go="journal">Shrines, wanderers &amp; amulets</button>
             <button class="btn" data-go="tome">Tome <small>(${s.tome.length} pages found)</small></button>
             <button class="btn" data-go="bell">Ring the Phantom Bell <small>(${pending} restless)</small></button>
@@ -66,6 +67,7 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
       body.querySelectorAll<HTMLButtonElement>('[data-go]').forEach(b => b.onclick = () => {
         const g = b.dataset.go!;
         if (g === 'leave') close('leave');
+        else if (g === 'coop') close('coop');
         else if (g === 'level') level();
         else if (g === 'progress') progress();
         else if (g === 'travel') travel();

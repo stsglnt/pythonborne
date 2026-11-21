@@ -1,6 +1,6 @@
 # Pythonborne — Co-op ("Phantom Summoning") Spec
 
-Status: draft v1 · Target: after backend refactor (FastAPI + simple login) is complete
+Status: v1 built (summon signs via the two items, sessions, Lock-in & debate, phantom death, rewards) · see docs/API.md "Co-op" for what is and isn't done
 Scope: 2-player co-op (host + 1 phantom) across a whole area, server-authoritative
 
 ---
@@ -51,6 +51,14 @@ The server only tracks summonable players while a flame is planted, and only lis
 - **Q1:** free-text chat with strangers is off by default; quick-chat presets are always on.
 - **Q2:** summoning happens only at the area entrance.
 - **Q3:** to plant a flame in an area you must have reached it in your own world (its boss doesn't have to be beaten).
+
+### 3.0.2 Choices made while building v1
+- Every camp and boss of the land uses **Lock-in** (split information and elimination come later).
+- Solo camps have no clock, so a co-op question gets **60 s (90 s with code)**: Lock-in needs a deadline, and this keeps the "never shorter" rule generous. Debate is 30 s. After a result, the next question starts when both press Next (or after 20 s).
+- Only camps and the land's bosses are shared. Other fights (map guardians, review phantoms, hidden places) stay solo for the host; the phantom sees "your host is busy".
+- Reconnect: the session waits 30 s; the running question does not pause yet.
+- Host revive is not built yet: the host at 0 HP dies as in solo and the session ends.
+- Phantom embers: 10 per own correct answer at camps, 20 at bosses, stored server-side and claimed when the phantom gets home.
 
 
 Three ways to get a phantom:

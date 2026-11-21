@@ -42,7 +42,9 @@ export type Claim =
   | { reason: 'secret-boss'; ref: string; first: boolean }
   | { reason: 'duel-won'; ref: string; reward: number; first: boolean }
   | { reason: 'tower-consolation'; ref: string; slain: number }
-  | { reason: 'ember-tended'; ref: string; level: number };
+  | { reason: 'ember-tended'; ref: string; level: number }
+  /** embers earned as a phantom in someone else's world; the amount comes from the server */
+  | { reason: 'coop-reward'; ref: string; embers: number };
 
 export type Rng = () => number;
 
@@ -149,6 +151,9 @@ export function claim(s: SaveState, c: Claim, rng: Rng = Math.random): Reward {
       return apply(s, c.slain >= 8 && rng() < 0.3 ? { skip: { 1: 1 } } : { embers: 10 * c.slain });
     case 'ember-tended':
       return apply(s, { embers: 20 * c.level, bonusFlask: true });
+    case 'coop-reward':
+      s.stats.coop = (s.stats.coop ?? 0) + 1;
+      return apply(s, { embers: Math.max(0, Math.round(c.embers)) });
   }
 }
 
