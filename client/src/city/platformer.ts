@@ -21,7 +21,7 @@ export interface CityHooks {
   /** grant the chest's loot; returns a short line describing it */
   openChest: () => string;
 }
-export type CityResult = 'left' | 'died' | 'won';
+export type CityResult = 'left' | 'died' | 'won' | 'roots';
 
 type Ent = { kind: 's' | 'b' | 'f'; x: number; y: number; vx: number; x0: number; t: number; dead: boolean };
 
@@ -52,6 +52,7 @@ export function runCity(h: CityHooks): Promise<CityResult> {
     const wardens: { id: string; x: number; y: number }[] = [];
     let gate = { x: 0, y: 0 };
     let chest = null as { x: number; y: number; open: boolean } | null;
+    let root = null as { x: number; y: number } | null;
     LEVEL.forEach((row, cy) => [...row].forEach((c, cx) => {
       const x = cx * TS, y = cy * TS;
       if (c === 'P') start = { x: x + 8, y: y + TS };
@@ -61,6 +62,7 @@ export function runCity(h: CityHooks): Promise<CityResult> {
       else if (c === 'V') wardens.push({ id: 'warden-div', x: x + 8, y: y + TS });
       else if (c === 'G') gate = { x: x + 8, y: y + TS };
       else if (c === 'T') chest = { x: x + 8, y: y + TS, open: h.chestOpened };
+      else if (c === 'R') root = { x: x + 8, y: y + TS };
     }));
 
     // ---------- the hammer over the chest ----------
@@ -109,6 +111,7 @@ export function runCity(h: CityHooks): Promise<CityResult> {
     function near(x: number, y: number, r = 22) { return Math.abs(P.x - x) < r && Math.abs(P.y - y) < 28; }
 
     async function use() {
+      if (root && near(root.x, root.y, 18)) return finish('roots');
       if (chest && !chest.open && near(chest.x, chest.y, 20)) {
         chest.open = true;
         toast(h.openChest(), 3200);
@@ -208,8 +211,10 @@ export function runCity(h: CityHooks): Promise<CityResult> {
       // prompt
       const w = wardens.find(w => !h.beaten[w.id] && near(w.x, w.y, 26));
       const ch = chest && !chest.open && near(chest.x, chest.y, 20);
-      promptEl.style.display = w || ch ? 'block' : 'none';
-      if (w) promptEl.innerHTML = `<span class="kbd">E</span>Challenge the ${esc(w.id === 'warden-print' ? 'Warden of the Old Print' : 'Warden of Floored Division')}`;
+      const rt = root && near(root.x, root.y, 18);
+      promptEl.style.display = w || ch || rt ? 'block' : 'none';
+      if (rt) promptEl.innerHTML = '<span class="kbd">E</span>Step into the roots';
+      else if (w) promptEl.innerHTML = `<span class="kbd">E</span>Challenge the ${esc(w.id === 'warden-print' ? 'Warden of the Old Print' : 'Warden of Floored Division')}`;
       else if (ch) promptEl.innerHTML = '<span class="kbd">E</span>Open the old chest';
       const beaten = wardens.filter(w => h.beaten[w.id]).length;
       info.textContent = `Lanterns ${lanterns.filter(l => l.lit).length}/${lanterns.length} · Wardens ${beaten}/2`;
@@ -286,6 +291,16 @@ export function runCity(h: CityHooks): Promise<CityResult> {
         else if (Math.sin(t * 3) > 0.6) { g.fillStyle = 'rgba(232,193,112,.7)'; g.fillRect(x + 3 + Math.sin(t * 7) * 2, y - 13, 1, 1); }
       }
       if (hammer && hammer.state === 'swing' && headPos().z < 0) drawHammer(); // still behind the roofs
+      // the root door: a dark arch with roots that glow faintly
+      if (root) {
+        const x = root.x - camX, y = root.y;
+        const pulse = 0.45 + 0.25 * Math.sin(t * 2.2);
+        g.fillStyle = '#0c0a10'; g.fillRect(x - 6, y - 18, 12, 18); g.fillRect(x - 4, y - 21, 8, 3);
+        g.fillStyle = `rgba(120,220,140,${pulse})`;
+        for (const [rx, ry, rh] of [[-5, -16, 14], [4, -14, 12], [-2, -19, 6], [1, -8, 8]]) g.fillRect(Math.floor(x + rx), Math.floor(y + ry), 1, rh);
+        g.fillRect(x - 5, y - 3, 10, 1);
+        g.fillStyle = `rgba(120,220,140,${pulse * 0.35})`; g.fillRect(x - 8, y - 22, 16, 22);
+      }
       // wardens
       for (const w of wardens) {
         if (h.beaten[w.id]) continue;

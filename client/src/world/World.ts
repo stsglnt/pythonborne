@@ -5,6 +5,7 @@ import * as A from '../art/sprites';
 import { toDataUrl } from '../art/pixel';
 import { game, describeReward, type Reward } from '../game/service';
 import { KEY_ITEMS } from '../content/keyitems';
+import { heraldFor } from '../content/heralds';
 import { keyItemImg } from '../art/accessories';
 
 /** the Cradle's first camp: Iterath, who gives the co-op items */
@@ -190,7 +191,7 @@ export class World extends Phaser.Scene {
     return k.startsWith(pre) ? (k.slice(pre.length).split(',').map(Number) as [number, number]) : null;
   }
 
-  create(data?: { region?: string; spawn?: 'east' | 'west' | 'camp'; observer?: boolean; ghost?: boolean; coopReturn?: { reason: string; embers: number; summary?: unknown } }) {
+  create(data?: { region?: string; spawn?: 'east' | 'west' | 'camp' | 'root'; observer?: boolean; ghost?: boolean; coopReturn?: { reason: string; embers: number; summary?: unknown } }) {
     this.s = this.registry.get('state');
     this.s.visited ??= { 'python-core': true };
     this.ghost = !!data?.ghost && !!coop.session;
@@ -213,6 +214,11 @@ export class World extends Phaser.Scene {
     this.cloud = this.registry.get('cloud');
     this.makeTextures();
     this.wmap = buildMap(this.region);
+    // arriving through the roots: you climb out of this land's hidden way, and it stays open behind you
+    if (data?.spawn === 'root' && this.wmap.lift) {
+      const lf = this.wmap.lift;
+      if (!this.observer && !this.s.broken.includes(this.bk(lf.x, lf.y))) this.s.broken.push(this.bk(lf.x, lf.y));
+    }
     this.grid = this.wmap.grid;
     // apply what the player already broke
     for (const k of this.s.broken) {
@@ -247,6 +253,13 @@ export class World extends Phaser.Scene {
 
     this.placeWorld();
 
+    if (data?.spawn === 'root' && this.wmap.lift) {
+      // step out next to the hidden way
+      const lf = this.wmap.lift;
+      const near = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [-2, 0], [0, 2], [0, -2]]
+        .map(([dx, dy]) => ({ x: lf.x + dx, y: lf.y + dy })).find(p => !isBlocked(this.grid, p.x, p.y));
+      if (near) this.s.pos = near;
+    }
     const start = isBlocked(this.grid, this.s.pos.x, this.s.pos.y) ? { x: this.camp.x, y: this.camp.y - 1 } : this.s.pos;
     this.player = this.physics.add.sprite(start.x * TS + 8, start.y * TS + 8, 'hero', '0');
     this.player.setSize(10, 7).setOffset(3, 9).setCollideWorldBounds(true);
@@ -456,6 +469,7 @@ export class World extends Phaser.Scene {
     this.add.sprite(cf.x, cf.y, 'campfire', '0').play('fire').setDepth(cf.y);
     this.drawEmber(cf.x, cf.y);
     this.interactables.push({ kind: 'campfire', x: this.camp.x, y: this.camp.y, radius: 1.7, label: () => 'Rest at the campfire', act: () => this.rest() });
+    this.placeHerald();
 
     for (const q of region.quests) {
       const p = at(q.x, q.y);
@@ -589,7 +603,7 @@ export class World extends Phaser.Scene {
     }
   }
 
-  travel(regionId: string, spawn: 'east' | 'west' | 'camp') {
+  travel(regionId: string, spawn: 'east' | 'west' | 'camp' | 'root') {
     if (this.ghost) return;
     // leaving the land ends co-op here: the flame goes out, a summoned phantom goes home
     if (coop.session?.role === 'host') coop.leave();
@@ -1044,7 +1058,7 @@ export class World extends Phaser.Scene {
     const glow = this.add.circle(px, py, 10, sp?.hint ?? 0x9ad8ff, 0.2).setDepth(py - 9);
     this.tweens.add({ targets: glow, alpha: 0.05, scale: 1.4, duration: 1100, yoyo: true, repeat: -1 });
     if (sp) { const core = this.add.circle(px, py + 0.5, 3.5, sp.hint, 0.55).setDepth(py - 7).setBlendMode(Phaser.BlendModes.ADD); this.tweens.add({ targets: core, alpha: 0.2, duration: 800, yoyo: true, repeat: -1 }); }
-    this.interactables.push({ kind: 'sign', x: lf.x, y: lf.y, radius: 1.3, label: () => sp ? 'Go down' : 'Step onto the lift', act: () => this.rideLift() });
+    this.interactables.push({ kind: 'sign', x: lf.x, y: lf.y, radius: 1.3, label: () => (sp ? 'Go down' : 'Step onto the lift') + (this.s.roots ? ' · or follow the roots' : ''), act: () => this.rideLift() });
   }
 
   spriteFromSheet(id: string, size = 16): SpriteArt {
@@ -1056,6 +1070,38 @@ export class World extends Phaser.Scene {
   }
 
   rideLift() {
+    const sp = secretFor(this.region.id);
+    if (this.s.roots && !this.observer) {
+      this.guard(async () => {
+        const c = await dialog(`<div class="title">${sp ? esc(sp.door) : 'The old lift'}</div><p style="line-height:1.6">${sp ? esc(sp.doorLine) : 'The lift creaks, waiting to go down to the Eternal City.'}</p><p style="line-height:1.6">Pale roots twist through the stone beside it: <b style="color:#8fe0a0">the Rootway</b>, running under every land.</p>`,
+          [{ label: sp ? 'Go down' : 'Step onto the lift', value: 'down', primary: true, key: 'Enter' }, { label: 'Follow the Rootway', value: 'roots', key: 'R' }, { label: 'Leave', value: 'leave', key: 'Esc' }]);
+        if (c === 'roots') { const to = await this.rootwayPick(); if (to) this.travel(to, 'root'); }
+        else if (c === 'down') window.setTimeout(() => this.descend(), 60);
+      });
+      return;
+    }
+    this.descend();
+  }
+
+  /** the Rootway: hidden roads under the hidden ways, to any land (the gates still need their bosses) */
+  async rootwayPick(): Promise<string | null> {
+    const others = regions.filter(r => r.id !== this.region.id);
+    const pick = await dialog(`<div class="title">The Rootway</div><div class="subtitle">The roots run under every land. Which way do you follow them?</div>
+      <p class="meta">You climb out of that land's own hidden way. Its gates still open only when its great enemy falls.</p><div class="rootway"></div>`,
+      [...others.map(r => ({ label: `${esc(r.name)} <small>· ${esc(r.subject ?? '')}${this.s.visited?.[r.id] ? '' : ' · <span class="gold">unexplored</span>'}</small>`, value: r.id })),
+        { label: 'Stay', value: 'stay', key: 'Esc' }]);
+    return pick && pick !== 'stay' ? pick : null;
+  }
+
+  /** found the roots for the first time */
+  async findRoots(where: string) {
+    const first = !this.s.roots;
+    this.s.roots = true;
+    saveState(this.s, true);
+    if (first) await banner('THE ROOTWAY', 'felled', `${where}: roots that run under every land`, 3200);
+  }
+
+  descend() {
     const sp = secretFor(this.region.id);
     if (sp) { this.guard(() => this.enterSecret(sp)); return; }
     this.guard(async () => {
@@ -1082,6 +1128,11 @@ export class World extends Phaser.Scene {
       const lf = this.wmap.lift!;
       this.player.setPosition((lf.x + 1) * TS + 8, lf.y * TS + 8);
       if (res === 'died') { await this.die({ x: lf.x + 1, y: lf.y }); return; }
+      if (res === 'roots') {
+        await this.findRoots('Behind the warden\'s ledge');
+        const to = await this.rootwayPick();
+        if (to) { this.travel(to, 'root'); return; }
+      }
       if (res === 'won') await dialog(`<div class="title">The lift rises</div><p style="line-height:1.6">Elderhorn's light fades into the false stars. The city will stay down there, unported and unafraid. You can ride down again whenever you like.</p>`, [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
       saveState(s, true);
     });
@@ -1136,6 +1187,45 @@ export class World extends Phaser.Scene {
     return res.outcome === 'lose' ? 'lose' : 'fled';
   }
 
+  // ---------- the herald by the campfire ----------
+  placeHerald() {
+    const h = heraldFor(this.region.id);
+    if (!h) return;
+    const c = this.camp;
+    const taken = (x: number, y: number) => this.interactables.some(i => Math.abs(i.x - x) < 1.2 && Math.abs(i.y - y) < 1.2);
+    const spot = [[2, -1], [-2, -1], [2, 1], [-2, 1], [3, 0], [-3, 0], [0, -2], [1, -2], [-1, -2], [3, -2], [-3, 2]]
+      .map(([dx, dy]) => ({ x: c.x + dx, y: c.y + dy })).find(p => !isBlocked(this.grid, p.x, p.y) && !taken(p.x, p.y));
+    if (!spot) return;
+    const key = 'npc-' + h.sprite;
+    if (!this.sheetTex(key, h.sprite)) return;
+    const px = spot.x * TS + 8, py = spot.y * TS + 8;
+    const spr = this.add.sprite(px, py, key, 0).setDepth(py);
+    this.time.addEvent({ delay: 3100, loop: true, callback: () => spr.setFrame([0, 0, 2, 3, 1][Math.floor(Math.random() * 5)]) });
+    const heard = () => !!this.s.heralds?.[this.region.id];
+    const it: Interactable = { kind: 'sign', x: spot.x, y: spot.y, radius: 1.6, label: () => `Talk to ${h.name}`, act: () => this.talkHerald() };
+    // the first time you come near, they speak on their own
+    if (!heard() && !this.observer) {
+      const greet: Interactable = { kind: 'sign', x: spot.x, y: spot.y, radius: 3.2, auto: true, label: () => `Talk to ${h.name}`, act: () => { this.interactables = this.interactables.filter(i => i !== greet); this.talkHerald(); } };
+      this.interactables.push(greet);
+    }
+    this.interactables.push(it);
+    this.extraLabels.push({ x: spot.x, y: spot.y, text: h.name.split(',')[0], color: '#e8c170' });
+  }
+
+  talkHerald() {
+    const h = heraldFor(this.region.id);
+    if (!h) return;
+    this.guard(async () => {
+      for (let i = 0; i < h.lines.length; i++) {
+        const last = i === h.lines.length - 1;
+        const r = await dialog(`<div class="title">${esc(h.name)}</div><div class="subtitle">${esc(this.region.name)}${this.region.subject ? ` · ${esc(this.region.subject)}` : ''}</div><p style="line-height:1.7;font-style:italic">${esc(h.lines[i])}</p>`,
+          [{ label: last ? 'Thank you' : 'Go on', value: 'next', primary: true, key: 'Enter' }, ...(last ? [] : [{ label: 'Enough', value: 'stop' as const, key: 'Esc' }])]);
+        if (r !== 'next') break;
+      }
+      if (!this.observer) { this.s.heralds = { ...(this.s.heralds ?? {}), [this.region.id]: true }; saveState(this.s, true); }
+    });
+  }
+
   /** tell a summoned phantom what the host is doing alone (a trial run, the city's platforms) */
   hostBusy(on: boolean, what = '') { if (coop.session?.role === 'host') coop.send({ t: 'busy', on, what }); }
 
@@ -1187,6 +1277,13 @@ export class World extends Phaser.Scene {
       await game.claim(s, { reason: 'trial-crossed', ref: sp.region, first });
       saveState(s, true); this.updateHud();
       await banner('TRIAL CROSSED', 'felled', `${sp.trial.name}${first ? ' · +150 embers' : ''}${out.coins ? ` · ${out.coins} ${out.coins === 1 ? 'pickup' : 'pickups'}, +${out.coins * 3} embers` : ''}`, 2800);
+      // at the end of every trial, the stone gives way to roots
+      if (!s.roots) {
+        await this.findRoots(sp.trial.name);
+        const c = await dialog(`<div class="title">The Rootway</div><p style="line-height:1.6">At the end of the trial the stone is cracked, and pale roots push through it, humming. They run under every land. From now on, every hidden way you open lets you follow them.</p>`,
+          [{ label: `Go on to ${sp.boss.name}`, value: 'boss', primary: true, key: 'Enter' }, { label: 'Follow the roots now', value: 'roots', key: 'R' }]);
+        if (c === 'roots') { const to = await this.rootwayPick(); if (to) { this.travel(to, 'root'); return; } }
+      }
     }
     await this.fightSecretBoss(sp);
   }
@@ -1762,6 +1859,9 @@ export class World extends Phaser.Scene {
       }
     }
 
+    // things that act on their own when you come close (a herald's first greeting)
+    const autoIt = this.autoCooldown <= 0 ? this.interactables.find(it => it.auto && Math.hypot(px - it.x, py - it.y) < it.radius) : undefined;
+    if (autoIt) { this.autoCooldown = 1500; autoIt.act(); return; }
     let near: Interactable | null = null, best = Infinity;
     for (const it of this.interactables) {
       const d = Math.hypot(px - it.x, py - it.y);

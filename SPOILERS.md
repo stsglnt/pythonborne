@@ -27,3 +27,9 @@ In every land after the Cradle, one ordinary-looking tree (or, in rocky lands, a
 - There is no clock, unless an amulet adds one.
 - Losing counts as a death.
 - The first win gives +600 embers, a Skip Flask II and the cosmetic in the table.
+
+## The Rootway (hidden roads between lands)
+The gates between lands still open only when a land's great enemy falls. The Rootway is the hidden way around them.
+- **Finding it:** in the Cradle, climb past the Warden of Floored Division (the high ledge in the Eternal City) and jump the gap to the right: a dark arch with glowing roots, "Step into the roots". In every other land, crossing that land's hidden trial finds it.
+- **Using it:** once found, every hidden way you have opened (the cut tree, the lift) offers "Follow the Rootway" to any land. You climb out of that land's own hidden way, which stays open behind you, and the land counts as visited (fast travel works from then on).
+- **Hints:** each land's herald by the campfire mentions roots or "a way down" in their last line.

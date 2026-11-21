@@ -50,6 +50,10 @@ export interface SaveState {
   secrets?: Record<string, { trial?: boolean }>;
   /** key items (co-op: pyre, mirror) */
   keyItems?: Record<string, boolean>;
+  /** found the Rootway: hidden roads between every land, under each land's hidden way */
+  roots?: boolean;
+  /** heralds who have greeted you, by land */
+  heralds?: Record<string, boolean>;
   /** mini-game bests and medals (0-3) */
   minis: Record<string, { best: number; medal: number }>;
   /** wanderers: met, done (rewarded) or dead */
