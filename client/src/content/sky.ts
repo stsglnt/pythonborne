@@ -14,7 +14,7 @@ const ip = camp('nw-ip', 'Subnet Gargoyle', 'Networking basics: IPv4, subnets, g
   mc('3', 'Which is a private IPv4 range?', ['192.168.0.0/16 (also 10.0.0.0/8 and 172.16.0.0/12)', '8.8.8.0/24', '1.1.1.0/24', '200.0.0.0/8'], 'Private addresses aren\'t routed on the public internet.'),
   mc('4', 'The default gateway is:', ['The router your machine sends traffic to for destinations outside its subnet', 'Your DNS server always', 'The loopback interface', 'A firewall rule'], 'route -n or ip route shows it.'),
   mc('5', '127.0.0.1 is:', ['The loopback address: your own machine', 'The router', 'Google DNS', 'A broadcast address'], 'localhost resolves to it.'),
-  mc('6', 'Check which process listens on port 8000 (Linux):', ['ss -ltnp (or netstat -ltnp)', 'ping 8000', 'ifconfig 8000', 'route 8000'], 'ping tests reachability using ICMP.'),
+  mc('6', 'Check which process listens on port 8000 (Linux):', ['ss -ltnp (or netstat -ltnp)', 'ping 8000', 'ifconfig 8000', 'route 8000'], '-l listening sockets, -t TCP, -n numeric ports, -p the owning process.'),
   mc('7', 'See your IP addresses on Windows:', ['ipconfig', 'ifconfig /all on Windows', 'ip addr on Windows CMD', 'netstat -ip'], 'Linux: ip addr (or the older ifconfig).'),
   mc('8', 'A VPN provides:', ['An encrypted tunnel over a public network into a private network', 'Faster internet always', 'A new domain name', 'Free hosting'], 'IPsec, WireGuard and OpenVPN are common VPN technologies.'),
 ]);
@@ -58,7 +58,7 @@ const dockerfile = camp('cl-dockerfile', 'Layer Lich', 'Dockerfiles, Compose fro
   'Registries (Docker Hub, ECR, ACR, GHCR): tag and push; volumes vs bind mounts',
 ], [
   mc('1', 'To get good layer caching for a Python app, copy requirements and install them:', ['Before copying the source code', 'After copying the source code', 'In a separate container', 'It doesn\'t matter'], 'Code changes then don\'t invalidate the pip install layer.'),
-  mc('2', 'CMD vs ENTRYPOINT:', ['ENTRYPOINT sets the executable; CMD gives default arguments that `docker run ... args` can override', 'They are identical', 'CMD runs at build time', 'ENTRYPOINT is deprecated'], 'Both exist in exec form: ["uvicorn", "app:app"].'),
+  mc('2', 'CMD vs ENTRYPOINT:', ['ENTRYPOINT sets the executable; CMD gives default arguments that `docker run ... args` can override', 'They are identical', 'CMD runs at build time', 'ENTRYPOINT is deprecated'], '`docker run img args` replaces CMD; replacing ENTRYPOINT needs --entrypoint.'),
   mc('3', 'Which instruction runs at BUILD time?', ['RUN', 'CMD', 'ENTRYPOINT', 'EXPOSE'], 'RUN pip install ... creates a layer. CMD runs when the container starts.'),
   mc('4', 'Multi-stage builds are used to:', ['Build in a heavy stage and copy only the artifacts into a slim final image', 'Run several apps in one container', 'Deploy to many clouds', 'Speed up the network'], 'Smaller images build faster and have a smaller attack surface.'),
   mc('5', 'In compose, make the API wait until Postgres is actually ready:', ['depends_on with condition: service_healthy plus a healthcheck on db', 'depends_on alone always waits for readiness', 'sleep 10 in the Dockerfile', 'links: db'], 'Plain depends_on only waits for the container to start.'),
@@ -77,16 +77,16 @@ const aws = camp('cl-aws', 'Region Wyvern', 'AWS core services', ['Region, Avail
   mc('2', 'Configure credentials for the AWS CLI:', ['aws configure (or SSO / environment variables)', 'aws login --password', 'pip install credentials', 'Edit /etc/hosts'], 'Avoid long-lived keys; prefer roles and SSO.'),
   mc('3', 'S3 is:', ['Object storage: files ("objects") in buckets, addressed by key', 'A relational database', 'A virtual machine', 'A message queue'], 'Great for uploads, backups and static sites.'),
   mc('4', 'Decouple an API from slow background processing:', ['Send messages to SQS; workers poll and process them', 'Call workers synchronously', 'Use S3 as a queue', 'Use CloudFront'], 'Visibility timeouts and dead-letter queues handle failures.'),
-  mc('5', 'Run your Dockerized FastAPI app without managing servers:', ['ECS on Fargate (or App Runner)', 'S3', 'Route 53', 'DynamoDB'], 'EC2 means managing VMs yourself.'),
+  mc('5', 'Run your Dockerized FastAPI app without managing servers:', ['ECS on Fargate', 'S3', 'Route 53', 'DynamoDB'], 'EC2 means managing VMs yourself.'),
   mc('6', 'Managed PostgreSQL on AWS:', ['RDS (or Aurora)', 'DynamoDB', 'ElastiCache', 'Lambda'], 'DynamoDB is AWS\'s managed NoSQL key-value/document database.'),
   mc('7', 'AWS Lambda:', ['Serverless functions billed per invocation; watch cold starts and time limits', 'A VM you SSH into', 'A CDN', 'A container registry'], 'Triggered by HTTP (API Gateway), S3 events, SQS and more.'),
-  mc('8', 'CloudFront vs ElastiCache:', ['CloudFront is a CDN for content at the edge; ElastiCache is managed Redis/Memcached', 'Both are databases', 'Both are queues', 'They are the same'], 'Secrets Manager stores credentials and rotates them.'),
+  mc('8', 'CloudFront vs ElastiCache:', ['CloudFront is a CDN for content at the edge; ElastiCache is managed Redis/Memcached', 'Both are databases', 'Both are queues', 'They are the same'], 'A CDN caches content near users; ElastiCache keeps hot data in memory next to your app.'),
 ], S);
 
 const azure = camp('cl-azure', 'Azure Djinn', 'Azure core services (and their AWS equivalents)', ['Azure: Region, Availability Zone, Data Center', 'Cloud connect: az', 'Virtual Machines', 'Blob Storage', 'Service Bus', 'K8S service', 'Key Vault', 'SQL Database', 'CosmosDB', 'Cache for Redis', 'Content Delivery Network', 'Azure Functions'], 'imp', [
   'Regions/availability zones and the az CLI',
   'Mapping to AWS: VMs↔EC2, Blob Storage↔S3, Service Bus↔SQS/SNS, AKS↔EKS, Key Vault↔Secrets Manager, Functions↔Lambda',
-  'Azure SQL Database, Cosmos DB, Azure Cache for Redis, Azure CDN / Front Door',
+  'Azure SQL Database, Cosmos DB, Azure Managed Redis, Azure CDN / Front Door',
 ], [
   mc('1', 'Log in with the Azure CLI:', ['az login', 'azure connect', 'aws login --azure', 'az ssh'], 'az account set chooses the subscription.'),
   mc('2', 'The Azure equivalent of S3:', ['Blob Storage', 'Key Vault', 'Cosmos DB', 'Service Bus'], 'Containers hold blobs (Azure\'s word for objects).'),
@@ -95,7 +95,7 @@ const azure = camp('cl-azure', 'Azure Djinn', 'Azure core services (and their AW
   mc('5', 'Store secrets, keys and certificates on Azure:', ['Key Vault', 'Blob Storage public container', 'Environment variables in the repo', 'Cosmos DB'], 'Use managed identities so apps don\'t need stored credentials.'),
   mc('6', 'Cosmos DB is:', ['A globally distributed multi-model NoSQL database', 'A relational SQL server', 'A cache', 'A CDN'], 'It offers several APIs (NoSQL, MongoDB, Cassandra, Gremlin…).'),
   mc('7', 'Azure Functions is the counterpart of:', ['AWS Lambda', 'AWS RDS', 'AWS S3', 'AWS VPC'], 'Event-driven, serverless functions.'),
-  mc('8', 'Managed Redis on Azure:', ['Azure Cache for Redis', 'Azure SQL Database', 'Azure Files', 'Azure DNS'], 'Azure CDN / Front Door cache content at the edge.'),
+  mc('8', 'Managed Redis on Azure:', ['Azure Managed Redis', 'Azure SQL Database', 'Azure Files', 'Azure DNS'], 'It replaces the retiring Azure Cache for Redis; the AWS counterpart is ElastiCache.'),
 ], S);
 
 const sec = camp('sc-basics', 'Least-Privilege Knight', 'Security principles: CIA, least privilege, attack surface, social engineering, AAA', ['Basic security principles: confidentiality, integrity, availability', 'Principle of least privilege', 'Understanding attack surface', 'Understanding social engineering', 'Authentication, authorization and accounting'], 'golem', [
@@ -108,8 +108,8 @@ const sec = camp('sc-basics', 'Least-Privilege Knight', 'Security principles: CI
   mc('2', 'Principle of least privilege:', ['Grant only the minimum permissions needed, for the shortest time', 'Give admins everything to save time', 'Everyone shares one account', 'Disable logging'], 'Your API\'s DB user shouldn\'t be able to DROP tables.'),
   mc('3', 'Attack surface:', ['All the points where an attacker could try to enter or extract data', 'The UI layout', 'The number of developers', 'Your server\'s disk size'], 'Reduce it: close ports, remove unused endpoints, disable debug tools.'),
   mc('4', 'A fake "IT support" email asking for your password is:', ['Social engineering (phishing)', 'A DDoS', 'SQL injection', 'A TLS error'], 'Security training and MFA reduce the risk.'),
-  mc('5', 'AAA stands for:', ['Authentication, Authorization, Accounting', 'Access, Audit, Alert', 'API, App, Admin', 'Always Allow Admins'], 'Who are you, what may you do, what did you do (logs).'),
-  mc('6', 'Defense in depth means:', ['Several independent layers of security, so one failure isn\'t fatal', 'One very strong firewall', 'Hiding the source code', 'Using deep learning'], 'For example: WAF + auth + input validation + least-privilege DB user + encryption.'),
+  mc('5', 'AAA stands for:', ['Authentication, Authorization, Accounting', 'Access, Audit, Alert', 'API, App, Admin', 'Application, Authorization, Availability'], 'Who are you, what may you do, what did you do (logs).'),
+  mc('6', 'Defense in depth means:', ['Several independent layers of security, so one failure isn\'t fatal', 'One very strong firewall', 'Hiding the source code', 'Very long passwords'], 'For example: WAF + auth + input validation + least-privilege DB user + encryption.'),
   mc('7', 'A DDoS attack mainly targets:', ['Availability', 'Confidentiality', 'Integrity', 'Accounting'], 'Mitigated with CDNs, rate limiting and autoscaling.'),
   mc('8', 'Audit logs mainly serve:', ['Accounting: recording who did what and when', 'Authentication', 'Encryption', 'Caching'], 'Protect logs from tampering, and keep secrets out of them.'),
 ]);
@@ -122,11 +122,11 @@ const owasp = camp('sc-owasp', 'OWASP Hydra', 'Applied security: PKI, network at
 ], [
   mc('1', 'Browsers trust a site\'s certificate because:', ['It chains up to a root certificate authority in the browser/OS trust store', 'The site says so', 'It has a padlock icon image', 'It uses HTTP/2'], 'That\'s PKI: a chain of signatures.'),
   mc('2', 'A digital signature is created with:', ['The signer\'s private key, and verified with their public key', 'The public key, verified with the private key', 'A shared password', 'A hash only, no keys'], 'It proves integrity and origin.'),
-  mc('3', 'OWASP Top 10 (2021) #1:', ['Broken Access Control', 'Cross-Site Scripting', 'Buffer overflow', 'Weak passwords'], 'For example, changing /orders/41 to /orders/42 shows someone else\'s order (IDOR).'),
+  mc('3', 'OWASP Top 10 (2021 and 2025) #1:', ['Broken Access Control', 'Cross-Site Scripting', 'Buffer overflow', 'Weak passwords'], 'For example, changing /orders/41 to /orders/42 shows someone else\'s order (IDOR).'),
   mc('4', 'Prevent SQL injection:', ['Parameterized queries / an ORM; never concatenate user input into SQL', 'Escape quotes manually', 'Hide the error messages', 'Use POST instead of GET'], 'Injection in general covers SQL, OS commands and LDAP.'),
   mc('5', 'Cross-site scripting (XSS) is prevented mainly by:', ['Escaping/encoding output, sanitizing HTML, and a Content Security Policy', 'Using HTTPS only', 'Hashing passwords', 'Rate limiting'], 'Angular escapes bindings by default. Avoid bypassSecurityTrustHtml.'),
   mc('6', 'CSRF exploits:', ['A browser automatically sending a victim\'s cookies with a forged cross-site request', 'Weak passwords', 'Open ports', 'Missing indexes'], 'Defend with SameSite cookies, CSRF tokens and checking Origin.'),
-  mc('7', 'A man-in-the-middle attack on public Wi-Fi is mitigated by:', ['TLS with proper certificate validation (and HSTS), or a VPN', 'Longer URLs', 'Disabling JavaScript', 'More RAM'], 'Never disable certificate verification (verify=False).'),
+  mc('7', 'A man-in-the-middle attack on public Wi-Fi is mitigated by:', ['TLS with proper certificate validation (and HSTS), or a VPN', 'Longer URLs', 'Disabling JavaScript', 'A private browser window'], 'Never disable certificate verification (verify=False).'),
   mc('8', 'Store user passwords with:', ['A slow salted hash: argon2 or bcrypt', 'AES encryption with the key in code', 'SHA-1', 'base64'], 'Fast hashes (MD5, SHA-256) are cheap to brute-force.'),
 ], S);
 
