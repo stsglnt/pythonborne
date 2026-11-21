@@ -39,6 +39,8 @@ export interface WorldMap {
   pillars: { x: number; y: number; sec: number }[];
   /** every land hides one ordinary-looking tree with a way down behind it (the Cradle: a lift to the Eternal City) */
   lift?: { x: number; y: number };
+  /** trees that look just like the hidden way (same glimmer) but only talk back when you cut them */
+  decoys: { x: number; y: number }[];
 }
 
 export const key = (x: number, y: number) => x + ',' + y;
@@ -50,8 +52,9 @@ export function buildMap(region: Region): WorldMap {
   const grove = placeGrove(grid, region, secrets);
   const extras = placeExtras(grid, region, secrets.chests, grove);
   const lift = placeLift(grid, region, secrets, grove, extras);
+  const decoys = placeDecoys(grid, region, secrets, grove, extras, lift);
   const pillars = placePillars(grid, region, secrets.chests, grove, [...extras, ...(lift ? [lift] : [])]);
-  return { grid, ...secrets, grove, extras, lift, pillars };
+  return { grid, ...secrets, grove, extras, lift, pillars, decoys };
 }
 
 /** One deep-forest tree beside a path: cut it and a lift is waiting behind it. */
@@ -77,6 +80,31 @@ function placeLift(g: number[][], reg: Region, sec: { loot: Record<string, Loot>
   sec.secret.add(key(x, y));
   sec.loot[key(x, y)] = { kind: 'none' };
   return { x, y };
+}
+
+/** 5–9 forest-edge trees that shimmer exactly like the hidden way. Cut one and it complains. */
+function placeDecoys(g: number[][], reg: Region, sec: { loot: Record<string, Loot>; secret: Set<string>; chests: ChestDef[] }, grove: WorldMap['grove'], extras: { x: number; y: number }[], lift?: { x: number; y: number }) {
+  const r = rng(seedOf(reg.id + ':decoys'));
+  const avoid = [...reg.quests, ...reg.forges, ...reg.bosses, campfireOf(reg.id), GATE, ...SEALED, PROVING, ...sec.chests, ...extras];
+  const cands: [number, number][] = [];
+  for (let y = 4; y < MAP_H - 4; y++) for (let x = 4; x < MAP_W - 4; x++) {
+    if (!(g[y][x] === T.TREE || g[y][x] === T.TREE2) || sec.secret.has(key(x, y)) || sec.loot[key(x, y)]) continue;
+    if (grove && x >= grove.x - 2 && x <= grove.x + grove.w + 1 && y >= grove.y - 2 && y <= grove.y + grove.h + 1) continue;
+    if (y <= GATE.y + 2 && x >= 20 && x <= 44) continue;
+    const n4 = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => g[y + dy][x + dx]);
+    const open = n4.filter(t => !BLOCKED.includes(t as any)).length;
+    if (open !== 1 || n4.filter(t => BLOCKED.includes(t as any)).length < 2) continue;
+    if (avoid.some(p => Math.abs(p.x - x) <= 3 && Math.abs(p.y - y) <= 3)) continue;
+    cands.push([x, y]);
+  }
+  const want = 5 + Math.floor(r() * 5);
+  const out: { x: number; y: number }[] = [];
+  const far = (x: number, y: number) => [...out, ...(lift ? [lift] : [])].every(p => Math.abs(p.x - x) + Math.abs(p.y - y) >= 10);
+  for (let tries = 0; tries < 2000 && out.length < want && cands.length; tries++) {
+    const [x, y] = cands[Math.floor(r() * cands.length)];
+    if (far(x, y)) out.push({ x, y });
+  }
+  return out;
 }
 
 /** Three roadside spots, well apart from camps, chests and each other: shrines and a wanderer. */

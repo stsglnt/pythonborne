@@ -6,6 +6,7 @@ import { toDataUrl } from '../art/pixel';
 import { game, describeReward, type Reward } from '../game/service';
 import { KEY_ITEMS } from '../content/keyitems';
 import { heraldFor } from '../content/heralds';
+import { TREE_LINES, TREE_LAST, TREE_HINTS } from '../content/treelines';
 import { keyItemImg } from '../art/accessories';
 
 /** the Cradle's first camp: Iterath, who gives the co-op items */
@@ -209,7 +210,7 @@ export class World extends Phaser.Scene {
     this.chestSprites.clear();
     this.gateObjs = [];
     this.emberGlow = undefined;
-    this.liftPlaced = false; this.liftSparks = undefined;
+    this.liftPlaced = false; this.liftSparks = undefined; this.decoysDrawn = false;
     this.labels = [];
     this.cloud = this.registry.get('cloud');
     this.makeTextures();
@@ -1026,16 +1027,27 @@ export class World extends Phaser.Scene {
   liftPlaced = false;
   liftSparks?: Phaser.Time.TimerEvent;
   /** While the lift tree still stands, it sheds slow blue sparks so a curious player can spot it. */
+  decoysDrawn = false;
   liftHint() {
+    // decoys shimmer exactly like the hidden way, until they are cut
+    if (!this.decoysDrawn) {
+      this.decoysDrawn = true;
+      for (const d of this.wmap.decoys) if (!this.s.broken.includes(this.bk(d.x, d.y))) this.shimmer(d.x, d.y);
+    }
     const lf = this.wmap.lift;
     if (!lf || this.liftSparks || this.s.broken.includes(this.bk(lf.x, lf.y))) return;
-    const cx = lf.x * TS + 8, cy = lf.y * TS + 6;
+    this.liftSparks = this.shimmer(lf.x, lf.y);
+  }
+
+  /** the faint glow and rising sparks of a tree that might be hiding something (until it is cut) */
+  shimmer(tx: number, ty: number): Phaser.Time.TimerEvent {
+    const cx = tx * TS + 8, cy = ty * TS + 6;
     const sp = secretFor(this.region.id);
     const hue = sp?.hint ?? 0x6fc3ff;
     const glow = this.add.circle(cx, cy, 8, sp ? hue : 0x2a6ab0, 0.22).setDepth(cy + 1).setBlendMode(Phaser.BlendModes.ADD);
     this.tweens.add({ targets: glow, alpha: 0.06, scale: 1.25, duration: 1600, yoyo: true, repeat: -1 });
-    this.liftSparks = this.time.addEvent({ delay: 150, loop: true, callback: () => {
-      if (this.s.broken.includes(this.bk(lf.x, lf.y))) { glow.destroy(); this.liftSparks?.remove(); return; }
+    const ev: Phaser.Time.TimerEvent = this.time.addEvent({ delay: 150, loop: true, callback: () => {
+      if (this.s.broken.includes(this.bk(tx, ty))) { glow.destroy(); ev.remove(); return; }
       const v = this.cameras.main.worldView;
       if (cx < v.x - 20 || cx > v.right + 20 || cy < v.y - 20 || cy > v.bottom + 20) return;
       const x = cx - 7 + Math.random() * 14, y = cy - 4 + Math.random() * 10;
@@ -1045,6 +1057,30 @@ export class World extends Phaser.Scene {
       this.tweens.add({ targets: p, alpha: { from: 0, to: 0.95 }, duration: 350, yoyo: true, hold: 500 });
       this.tweens.add({ targets: p, y: y - 10 - Math.random() * 8, x: x + (Math.random() - 0.5) * 6, duration: 1300, onComplete: () => p.destroy() });
     } });
+    return ev;
+  }
+
+  /** a shimmering decoy was cut: it falls, and has something to say about it */
+  decoyCut(tx: number, ty: number) {
+    this.breakTile(tx, ty, A.T.STUMP, 0x2f5a2c, true);
+    const decoys = this.wmap.decoys;
+    const cut = decoys.filter(d => this.s.broken.includes(this.bk(d.x, d.y))).length;
+    const lf = this.wmap.lift;
+    const liftOpen = !lf || this.s.broken.includes(this.bk(lf.x, lf.y));
+    let line: string;
+    if (cut >= decoys.length && !liftOpen) line = TREE_LAST;
+    else if (cut % 3 === 0) line = TREE_HINTS[Math.floor(cut / 3 - 1) % TREE_HINTS.length];
+    else {
+      // each land hears the lines in its own order
+      let h = 0; for (const c of this.region.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+      line = TREE_LINES[(h + cut * 7) % TREE_LINES.length];
+    }
+    const x = tx * TS + 8, y = ty * TS - 4;
+    const bubble = this.add.text(x, y, line, { fontFamily: 'Inter, system-ui, sans-serif', fontSize: '5px', color: '#f0e6d0', backgroundColor: '#15131ce6', padding: { x: 3, y: 2 }, wordWrap: { width: 110 }, resolution: 4, align: 'center' })
+      .setOrigin(0.5, 1).setDepth(19500).setAlpha(0);
+    this.tweens.add({ targets: bubble, alpha: 1, y: y - 4, duration: 200 });
+    this.time.delayedCall(4200, () => this.tweens.add({ targets: bubble, alpha: 0, duration: 400, onComplete: () => bubble.destroy() }));
+    saveState(this.s);
   }
 
   placeLift() {
@@ -1604,6 +1640,8 @@ export class World extends Phaser.Scene {
       this.placeLift();
       const sp = secretFor(this.region.id);
       if (sp) this.areaTitle(sp.door, sp.doorLine); else this.areaTitle('A hidden lift', 'It hums. Far below, something is waiting.');
+    } else if ((t === A.T.TREE || t === A.T.TREE2) && this.wmap.decoys.some(d => d.x === tx && d.y === ty)) {
+      this.decoyCut(tx, ty);
     } else if (this.wmap.grove && tx === this.wmap.grove.door.x && ty === this.wmap.grove.door.y && t === A.T.TREE) {
       this.breakTile(tx, ty, A.T.STUMP, 0x2f5a2c, true);
       this.openGrove(true);
@@ -1899,8 +1937,35 @@ export class World extends Phaser.Scene {
     }));
   }
 
+  /** a new game starts by choosing a path; only the Python path exists so far */
+  choosePath(): Promise<void> {
+    return new Promise(resolve => {
+      const paths = [
+        { id: 'python', name: 'The Python Path', sub: 'Full-stack, from an Angular developer\'s side of the road', text: 'Python from the first line to specialist depth, then FastAPI, SQL and NoSQL, testing, design, Docker and the cloud. Nine lands, one stack.', ready: true },
+        { id: 'angular', name: 'The Angular Path', sub: 'Full-stack, from a Pythonista\'s side of the road', text: 'TypeScript, components and signals, RxJS, routing, forms and testing, then the browser and the build. For those who know the backend and want the other half.', ready: false },
+        { id: 'llm', name: 'The Oracle\'s Path', sub: 'Becoming an LLM engineer', text: 'Tokens and prompts, embeddings and retrieval, tools and agents, evals, guardrails and running models in production.', ready: false },
+      ];
+      const el = layer(`<div class="panel" style="width:min(860px,95vw)">
+        <div class="title">Choose your path</div>
+        <div class="subtitle">Every path is a full world of lands and enemies. You can only walk one per save.</div>
+        <div class="paths" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:14px">
+          ${paths.map((p, i) => `<button class="btn path-card ${p.ready ? 'primary' : ''}" data-p="${p.id}" ${p.ready ? '' : 'disabled'} style="display:block;text-align:left;padding:14px;white-space:normal;line-height:1.5;${p.ready ? '' : 'opacity:.5'}">
+            <div style="font-size:17px">${p.ready ? `<span class="kbd">${i + 1}</span>` : ''}${esc(p.name)}</div>
+            <div class="meta" style="margin:4px 0 8px">${esc(p.sub)}</div>
+            <div style="font-size:13px">${esc(p.text)}</div>
+            <div class="meta" style="margin-top:10px">${p.ready ? '<span class="gold">Begin</span>' : 'Coming soon'}</div>
+          </button>`).join('')}
+        </div></div>`);
+      const pick = (id: string) => { window.removeEventListener('keydown', onKey, true); closeLayer(el); this.s.path = id as 'python'; saveState(this.s); resolve(); };
+      const onKey = (e: KeyboardEvent) => { if (e.key === '1' || e.key === 'Enter') { e.preventDefault(); pick('python'); } };
+      window.addEventListener('keydown', onKey, true);
+      el.querySelectorAll<HTMLButtonElement>('[data-p]').forEach(b => b.onclick = () => { if (!b.disabled) pick(b.dataset.p!); });
+    });
+  }
+
   intro() {
     this.guard(async () => {
+      if (!this.s.path) await this.choosePath();
       await playOpening(this.canvases['hero']);
       await dialog(`<div class="title">The Cradle of Syntax</div>
         <div class="subtitle">Your rank: Frontend Wanderer</div>
@@ -1969,7 +2034,6 @@ export class World extends Phaser.Scene {
     this.guard(async () => {
       const prog = this.s.quests[q.id];
       const study = q.study?.length ? q.study : q.covers;
-      const best = this.s.arena[q.id] ?? 0;
       const pending = dialog(`
         <div class="title">${esc(q.enemy)}</div>
         <div class="subtitle">${esc(q.topic)}</div>
@@ -1982,11 +2046,10 @@ export class World extends Phaser.Scene {
         <div class="row" style="margin-top:8px"><button class="btn copy-prompt">Copy study prompt</button><span class="meta copied"></span></div>
         <p class="meta" style="margin-top:12px">${QUEST_QUESTIONS} questions · land ${QUEST_ENEMY_HITS} hits to win · each wrong answer costs ${QUEST_HIT} HP (you have ${this.s.hp}).
         ${prog?.cleared ? `<br><span class="ok">Cleared</span> · best ${prog.best}/${QUEST_QUESTIONS} · replays give half embers.` : ''}
-        <br>Proving Tower record: floor ${best + 1}.</p>`,
-        [{ label: 'Fight', value: 'fight', primary: true, key: 'Enter' }, { label: 'Proving Tower', value: 'survive', key: 'S' }, { label: 'Leave', value: 'leave', key: 'Esc' }]);
+</p>`,
+        [{ label: 'Fight', value: 'fight', primary: true, key: 'Enter' }, { label: 'Leave', value: 'leave', key: 'Esc' }]);
       this.wireCopy(studyPrompt(q, this.region));
       const choice = await pending;
-      if (choice === 'survive') { await this.survival(q); return; }
       if (choice !== 'fight') return;
       const cleared = !!prog?.cleared;
       const res = await runBattle({

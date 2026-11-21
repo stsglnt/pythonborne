@@ -50,6 +50,8 @@ export interface SaveState {
   secrets?: Record<string, { trial?: boolean }>;
   /** key items (co-op: pyre, mirror) */
   keyItems?: Record<string, boolean>;
+  /** which learning path this save follows (only 'python' exists so far) */
+  path?: 'python' | 'angular' | 'llm';
   /** found the Rootway: hidden roads between every land, under each land's hidden way */
   roots?: boolean;
   /** heralds who have greeted you, by land */
