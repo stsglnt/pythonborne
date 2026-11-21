@@ -10,7 +10,7 @@
   "quests": [
    {
     "id": "pc-zen",
-    "enemy": "Indentation Imp",
+    "enemy": "Iterath, the Wandering Interpreter",
     "topic": "The Zen of Python, the interpreter and control flow",
     "covers": [
      "The Zen of Python",
@@ -19,7 +19,7 @@
     ],
     "x": 25,
     "y": 38,
-    "sprite": "imp",
+    "sprite": "wizard",
     "questions": [
      {
       "id": "zen1",
