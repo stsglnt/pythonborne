@@ -1,0 +1,383 @@
+"""Who is online for co-op, whose flames burn where, and the running sessions.
+
+Everything lives in memory on one server process (fine for one Render instance; see docs/coop-spec.md 12.1).
+The Hub never trusts a client with answers or rewards: it relays positions and chat presets, and runs encounters.
+
+Words used here:
+- flame: a Pyre of __init__ planted at a land's entrance; its owner can be summoned there
+- mirror: a Mirror of the REPL raised at a land's entrance; it lists the flames there
+- session: host + phantom in the host's world, for one land
+"""
+from __future__ import annotations
+
+import asyncio
+import random
+import re
+import secrets
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+from ..content import load
+from . import config as C
+from .encounter import HOST, PHANTOM, Encounter
+
+
+class Store(Protocol):
+    async def reached(self, player_id: str, area: str) -> bool: ...
+    async def credit(self, player_id: str, session_id: str, embers: int, event: str) -> None: ...
+
+
+class Sender(Protocol):
+    async def send_json(self, data: Any) -> None: ...
+
+
+@dataclass
+class Conn:
+    pid: str
+    ws: Sender
+    session: "Session | None" = None
+
+    async def send(self, msg: dict) -> None:
+        try:
+            await self.ws.send_json(msg)
+        except Exception:  # a closed socket; the disconnect handler cleans up
+            pass
+
+
+@dataclass
+class Flame:
+    pid: str
+    area: str
+    handle: str
+    look: dict
+    level: int
+    max_hp: int
+
+    def public(self) -> dict:
+        return {"id": self.pid, "handle": self.handle, "look": self.look, "level": self.level}
+
+
+@dataclass
+class Pending:
+    host: str
+    target: str
+    area: str
+    world: dict
+    host_profile: dict
+    timer: asyncio.Task | None = None
+
+
+@dataclass
+class Session:
+    hub: "Hub"
+    id: str
+    area: str
+    host: str
+    phantom: str
+    host_profile: dict
+    phantom_profile: dict
+    phantom_max: int
+    phantom_hp: int
+    phantom_alive: bool = True
+    encounter: Encounter | None = None
+    embers: int = 0
+    ended: bool = False
+    world: dict = field(default_factory=dict)
+    gone: dict[str, asyncio.Task] = field(default_factory=dict)
+
+    def pid(self, role: str) -> str:
+        return self.host if role == HOST else self.phantom
+
+    def role_of(self, pid: str) -> str | None:
+        return HOST if pid == self.host else PHANTOM if pid == self.phantom else None
+
+    async def send_role(self, role: str, msg: dict) -> None:
+        if role == PHANTOM and not self.phantom_alive:
+            return
+        c = self.hub.conns.get(self.pid(role))
+        if c and c.session is self:
+            await c.send(msg)
+
+    async def send_all(self, msg: dict) -> None:
+        await self.send_role(HOST, msg)
+        await self.send_role(PHANTOM, msg)
+
+    async def reward_phantom(self, embers: int, event: str) -> None:
+        self.embers += embers
+        await self.hub.store.credit(self.phantom, self.id, embers, event)
+        await self.send_role(PHANTOM, {"t": "reward", "embers": embers, "total": self.embers})
+
+    async def phantom_down(self) -> None:
+        """The phantom fell: sent home at once, keeping what it earned. The host fights on."""
+        await self.send_role(PHANTOM, {"t": "ended", "reason": "phantom_died", "embers": self.embers})
+        await self.send_role(HOST, {"t": "peer_gone", "reason": "phantom_died"})
+        self.phantom_alive = False
+        self.hub.detach(self.phantom, self)
+
+    async def encounter_over(self, enc: Encounter) -> None:
+        self.encounter = None
+        if enc.outcome == "lose":
+            await self.hub.end(self, "host_died")
+        elif enc.outcome == "win" and enc.fight.final:
+            await self.hub.end(self, "victory")
+        elif not self.phantom_alive:
+            await self.hub.end(self, "phantom_died")
+
+
+def clean_handle(h: Any) -> str:
+    h = re.sub(r"[^\w .'-]", "", str(h or ""))[:24].strip()
+    return h or "Wanderer"
+
+
+class Hub:
+    def __init__(self, store: Store, rng: random.Random | None = None):
+        self.store = store
+        self.rng = rng or random.Random()
+        self.conns: dict[str, Conn] = {}
+        self.flames: dict[str, dict[str, Flame]] = {}  # area -> owner -> flame
+        self.mirrors: dict[str, str] = {}  # player -> area
+        self.pending: dict[str, Pending] = {}  # target -> pending summon
+        self.sessions: dict[str, Session] = {}  # player -> session
+
+    # ---------- connections ----------
+    async def connect(self, pid: str, ws: Sender) -> Conn:
+        old = self.conns.get(pid)
+        conn = Conn(pid, ws)
+        self.conns[pid] = conn
+        if old:
+            await old.send({"t": "replaced"})
+        await conn.send({"t": "hello", "id": pid, "presets": C.QUICK_CHAT})
+        s = self.sessions.get(pid)
+        if s and not s.ended:
+            t = s.gone.pop(pid, None)
+            if t:
+                t.cancel()
+            conn.session = s
+            await conn.send(self.session_msg(s, s.role_of(pid)))
+            await s.send_role(PHANTOM if s.role_of(pid) == HOST else HOST, {"t": "peer_back"})
+        return conn
+
+    async def disconnect(self, pid: str, ws: Sender) -> None:
+        c = self.conns.get(pid)
+        if not c or c.ws is not ws:
+            return  # an older socket of a player who reconnected
+        del self.conns[pid]
+        await self.extinguish(pid)
+        self.mirrors.pop(pid, None)
+        await self.cancel_pending(pid)
+        s = self.sessions.get(pid)
+        if s and not s.ended:
+            await s.send_role(PHANTOM if s.role_of(pid) == HOST else HOST, {"t": "peer_lost", "seconds": C.RECONNECT_GRACE})
+
+            async def give_up():
+                await asyncio.sleep(C.RECONNECT_GRACE)
+                s.gone.pop(pid, None)
+                if pid not in self.conns:
+                    await self.end(s, "disconnected")
+
+            s.gone[pid] = asyncio.create_task(give_up())
+
+    # ---------- flames and mirrors ----------
+    def flame_list(self, area: str, viewer: str) -> list[dict]:
+        return [f.public() for f in self.flames.get(area, {}).values() if f.pid != viewer and f.pid not in self.pending]
+
+    async def push_flames(self, area: str) -> None:
+        for pid, a in list(self.mirrors.items()):
+            if a == area and pid in self.conns:
+                await self.conns[pid].send({"t": "flames", "area": area, "list": self.flame_list(area, pid)})
+
+    async def plant(self, pid: str, msg: dict) -> None:
+        area = str(msg.get("area", ""))
+        if pid in self.sessions:
+            return await self.err(pid, "busy", "You are already in someone's world.")
+        if area not in {f.region for f in load().quests.values()}:
+            return await self.err(pid, "area", "No such land.")
+        if not await self.store.reached(pid, area):
+            return await self.err(pid, "unreached", "You can only plant a flame in a land you have reached.")
+        await self.extinguish(pid, push=False)
+        self.flames.setdefault(area, {})[pid] = Flame(pid, area, clean_handle(msg.get("handle")), dict(msg.get("look") or {}),
+                                                      int(msg.get("level") or 1), max(10, min(2000, int(msg.get("max_hp") or 100))))
+        await self.conns[pid].send({"t": "planted", "area": area})
+        await self.push_flames(area)
+
+    async def extinguish(self, pid: str, push: bool = True) -> None:
+        for area, fl in self.flames.items():
+            if fl.pop(pid, None):
+                if pid in self.conns:
+                    await self.conns[pid].send({"t": "extinguished", "area": area})
+                if push:
+                    await self.push_flames(area)
+                return
+
+    async def mirror(self, pid: str, msg: dict) -> None:
+        if pid in self.sessions:
+            return await self.err(pid, "busy", "You already have a phantom with you.")
+        area = str(msg.get("area", ""))
+        self.mirrors[pid] = area
+        await self.conns[pid].send({"t": "flames", "area": area, "list": self.flame_list(area, pid)})
+
+    # ---------- summoning ----------
+    async def summon(self, host: str, msg: dict) -> None:
+        target = str(msg.get("target", ""))
+        area = self.mirrors.get(host)
+        flame = self.flames.get(area or "", {}).get(target)
+        if host in self.sessions or host in self.pending or any(p.host == host for p in self.pending.values()):
+            return await self.err(host, "busy", "You are already summoning someone.")
+        if not area or not flame or target in self.pending or target in self.sessions or target not in self.conns:
+            return await self.conns[host].send({"t": "summon_fail", "target": target, "reason": "gone"})
+        profile = {"handle": clean_handle(msg.get("handle")), "look": dict(msg.get("look") or {}), "level": int(msg.get("level") or 1)}
+        p = Pending(host, target, area, dict(msg.get("world") or {}), profile)
+        self.pending[target] = p
+        await self.conns[target].send({"t": "summon_req", "from": host, "area": area, **profile, "seconds": C.SUMMON_TIMEOUT})
+        await self.push_flames(area)
+
+        async def timeout():
+            await asyncio.sleep(C.SUMMON_TIMEOUT)
+            if self.pending.get(target) is p:
+                p.timer = None
+                await self.cancel_pending(target, reason="timeout")
+
+        p.timer = asyncio.create_task(timeout())
+
+    async def cancel_pending(self, pid: str, reason: str = "gone") -> None:
+        """Drop any summon that involves pid (as host or target)."""
+        for target, p in list(self.pending.items()):
+            if pid not in (p.host, p.target):
+                continue
+            del self.pending[target]
+            if p.timer and p.timer is not asyncio.current_task():
+                p.timer.cancel()
+            if p.host in self.conns:
+                await self.conns[p.host].send({"t": "summon_fail", "target": target, "reason": reason})
+            if p.target in self.conns and pid == p.host:
+                await self.conns[p.target].send({"t": "summon_cancel", "from": p.host})
+            await self.push_flames(p.area)
+
+    async def reply(self, target: str, msg: dict) -> None:
+        p = self.pending.get(target)
+        if not p or p.host != msg.get("from"):
+            return
+        if not msg.get("accept"):
+            return await self.cancel_pending(target, reason="declined")
+        del self.pending[target]
+        if p.timer:
+            p.timer.cancel()
+        flame = self.flames.get(p.area, {}).get(target)
+        if not flame or p.host not in self.conns or target not in self.conns or p.host in self.sessions:
+            if p.host in self.conns:
+                await self.conns[p.host].send({"t": "summon_fail", "target": target, "reason": "gone"})
+            return
+        await self.extinguish(target)
+        await self.extinguish(p.host)
+        self.mirrors.pop(p.host, None)
+        self.mirrors.pop(target, None)
+        phantom_max = max(10, round(flame.max_hp * C.PHANTOM_HP_MULT))
+        s = Session(self, secrets.token_hex(8), p.area, p.host, target, host_profile=p.host_profile,
+                    phantom_profile=flame.public(), phantom_max=phantom_max, phantom_hp=phantom_max, world=p.world)
+        self.sessions[p.host] = self.sessions[target] = s
+        for pid in (p.host, target):
+            self.conns[pid].session = s
+            await self.conns[pid].send(self.session_msg(s, s.role_of(pid)))
+
+    def session_msg(self, s: Session, role: str | None) -> dict:
+        peer = s.phantom_profile if role == HOST else {"id": s.host, **s.host_profile}
+        return {"t": "session", "id": s.id, "role": role, "area": s.area, "peer": peer, "world": s.world,
+                "phantom_hp": s.phantom_hp, "phantom_max": s.phantom_max, "embers": s.embers,
+                "encounter": bool(s.encounter)}
+
+    # ---------- in a session ----------
+    def detach(self, pid: str, s: Session) -> None:
+        if self.sessions.get(pid) is s:
+            del self.sessions[pid]
+        c = self.conns.get(pid)
+        if c and c.session is s:
+            c.session = None
+
+    async def end(self, s: Session, reason: str) -> None:
+        if s.ended:
+            return
+        s.ended = True
+        if s.encounter:
+            s.encounter.stop()
+            s.encounter = None
+        for t in s.gone.values():
+            t.cancel()
+        await s.send_all({"t": "ended", "reason": reason, "embers": s.embers})
+        self.detach(s.host, s)
+        self.detach(s.phantom, s)
+
+    async def in_session(self, pid: str, msg: dict) -> None:
+        s = self.sessions.get(pid)
+        if not s or s.ended:
+            return
+        role = s.role_of(pid)
+        other = PHANTOM if role == HOST else HOST
+        t = msg.get("t")
+        if t == "pos":
+            try:
+                pos = {"x": float(msg["x"]), "y": float(msg["y"]), "f": str(msg.get("f", "down"))[:6], "m": bool(msg.get("m"))}
+            except (KeyError, TypeError, ValueError):
+                return
+            await s.send_role(other, {"t": "peer_pos", **pos})
+        elif t == "quick":
+            i = msg.get("preset")
+            if isinstance(i, int) and 0 <= i < len(C.QUICK_CHAT):
+                await s.send_all({"t": "quick", "role": role, "preset": i})
+        elif t == "busy" and role == HOST:
+            await s.send_role(PHANTOM, {"t": "host_busy", "on": bool(msg.get("on")), "what": str(msg.get("what", ""))[:60]})
+        elif t == "leave":
+            if role == PHANTOM and s.encounter:
+                # leaving mid-fight is like falling: the host fights on alone
+                s.encounter.rescale_for_solo()
+                await s.phantom_down()
+            else:
+                await self.end(s, "host_left" if role == HOST else "phantom_left")
+        elif t == "enc_start" and role == HOST:
+            await self.start_encounter(s, msg)
+        elif s.encounter:
+            n = int(msg.get("n") or 0)
+            if t == "answer":
+                await s.encounter.answer(role, n, int(msg.get("option", -1)))
+            elif t == "ready":
+                await s.encounter.ready_up(role, n)
+            elif t == "flee" and role == HOST:
+                await s.encounter.flee()
+
+    async def start_encounter(self, s: Session, msg: dict) -> None:
+        if s.encounter:
+            return
+        kind, ref = msg.get("kind"), str(msg.get("ref", ""))
+        c = load()
+        fight = c.quests.get(ref) if kind == "quest" else c.bosses.get(ref) if kind == "boss" else None
+        if not fight or fight.region != s.area or not fight.pool:
+            return await self.err(s.host, "encounter", "That fight can't be shared.")
+        s.encounter = Encounter(s, kind, fight, int(msg.get("hp") or 1), int(msg.get("max") or 1),
+                                int(msg.get("dmg") or 1), int(msg.get("hit") or 1), fight.final if kind == "boss" else False,
+                                random.Random(self.rng.random()))
+        await s.encounter.start()
+
+    async def err(self, pid: str, code: str, text: str) -> None:
+        if pid in self.conns:
+            await self.conns[pid].send({"t": "error", "code": code, "text": text})
+
+    # ---------- dispatch ----------
+    async def handle(self, pid: str, msg: dict) -> None:
+        t = msg.get("t")
+        if t == "plant":
+            await self.plant(pid, msg)
+        elif t == "extinguish":
+            await self.extinguish(pid)
+        elif t == "mirror":
+            await self.mirror(pid, msg)
+        elif t == "unmirror":
+            self.mirrors.pop(pid, None)
+        elif t == "summon":
+            await self.summon(pid, msg)
+        elif t == "summon_cancel":
+            await self.cancel_pending(pid, reason="cancelled")
+        elif t == "summon_reply":
+            await self.reply(pid, msg)
+        elif t == "ping":
+            await self.conns[pid].send({"t": "pong"})
+        else:
+            await self.in_session(pid, msg)

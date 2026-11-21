@@ -34,3 +34,8 @@ class LeaderboardIn(BaseModel):
 class LeaderboardRow(BaseModel):
     id: str
     entry: dict[str, Any]
+
+
+class CoopClaimOut(BaseModel):
+    embers: int
+    answers: int

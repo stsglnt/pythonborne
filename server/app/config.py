@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     # comma-separated emails that get observer mode and the testing tools
     admin_emails: str = ""
+    # local testing only: lets the co-op socket accept "dev:<id>:<email>" instead of a real token. Never set in production.
+    dev_auth: bool = False
 
     @property
     def async_database_url(self) -> str:

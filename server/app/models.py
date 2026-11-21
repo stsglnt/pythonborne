@@ -52,3 +52,17 @@ class Event(Base):
     kind: Mapped[str] = mapped_column(String(40))
     data: Mapped[dict] = mapped_column(JsonType, default=dict)
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CoopReward(Base):
+    """Embers a phantom earned in someone else's world, one row per correct answer.
+    Written by the server during the session; the phantom's game claims them when it returns home."""
+
+    __tablename__ = "coop_rewards"
+    id: Mapped[int] = mapped_column(BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True)
+    player_id: Mapped[str] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"), index=True)
+    session_id: Mapped[str] = mapped_column(String(40))
+    embers: Mapped[int] = mapped_column(Integer)
+    event: Mapped[str] = mapped_column(String(80))
+    claimed: Mapped[bool] = mapped_column(Boolean, default=False)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

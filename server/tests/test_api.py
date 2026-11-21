@@ -48,3 +48,14 @@ async def test_leaderboard_opt_in_filters_fields(as_user):
         assert rows == [{"id": "u-alice", "entry": {"handle": "Alice", "lands": 2}}]
         await c.put("/v1/me/leaderboard", json={"on": False})
         assert (await c.get("/v1/leaderboard")).json() == []
+
+
+async def test_coop_claim_hands_out_rewards_once(as_user):
+    from app.coop.store import DbStore
+    async with as_user("alice") as c:
+        await c.get("/v1/me")  # creates the player
+        await DbStore().credit("u-alice", "s1", 10, "quest:pc-zen:zen1")
+        await DbStore().credit("u-alice", "s1", 20, "boss:pc-ouroboros:x")
+        r = await c.post("/v1/me/coop/claim")
+        assert r.json() == {"embers": 30, "answers": 2}
+        assert (await c.post("/v1/me/coop/claim")).json() == {"embers": 0, "answers": 0}
