@@ -3,6 +3,7 @@ import { regions, questionById, regionById, regionOfQuestion } from '../content'
 import type { Quest, Boss, Forge, Question, Region } from '../content/types';
 import * as A from '../art/sprites';
 import { toDataUrl } from '../art/pixel';
+import { game, describeReward, type Reward } from '../game/service';
 import { territories, territoryAt } from './map';
 import { buildMap, MAP_W, MAP_H, GATE, GATES, PROVING, isBlocked, key, biomeOf, BIOME_INFO, type WorldMap, type ChestDef } from './map';
 import { pythonTips, techTips, funFacts, breaks, type Tip } from '../content/tips';
@@ -675,17 +676,12 @@ export class World extends Phaser.Scene {
       const res = await playMini(g, { best: rec.best, hostImg: sheetPortrait('mon:' + g.host, 5) });
       if (!res.runs) return;
       const medal = Math.max(rec.medal, medalFor(g, Math.max(0, res.best)));
-      const gains: string[] = [];
-      for (let m = rec.medal + 1; m <= medal; m++) {
-        if (m === 1) { s.embers += 150; s.items.ward += 1; gains.push('150 embers', 'a Ward'); }
-        if (m === 2) { s.skip[2]++; s.items.fifty += 2; gains.push('a Skip Flask II', 'two 50/50s'); }
-        if (m === 3) { s.skip[3]++; s.items.scroll += 2; gains.push('a Skip Flask III', 'two Scrolls'); }
-      }
-      const practice = 10 * res.runs; s.embers += practice;
+      const won = medal > rec.medal ? describeReward(await game.claim(s, { reason: 'shrine-medals', ref: g.id, from: rec.medal, to: medal })) : '';
+      const practice = (await game.claim(s, { reason: 'shrine-practice', ref: g.id, runs: res.runs })).embers ?? 0;
       s.minis[g.id] = { best: Math.max(rec.best, res.best), medal };
       saveState(s, true);
       this.shrineStones.get(g.id)?.setFrame(String(medal));
-      if (gains.length) await banner(`${MEDALS[medal].toUpperCase()} MEDAL`, 'felled', `${g.name} · ${gains.join(', ')}`, 3500);
+      if (won) await banner(`${MEDALS[medal].toUpperCase()} MEDAL`, 'felled', `${g.name} · ${won}`, 3500);
       else toast(`+${practice} embers for practice`);
       if (medal === 3) await this.grantAmulet('haste');
       if (Object.values(s.minis).filter(m => m.medal >= 3).length >= 18 && medal === 3 && rec.medal < 3) toast('Gold at every shrine! A golden raccoon has joined the heroes in your character screen.', 6000);
@@ -746,9 +742,7 @@ export class World extends Phaser.Scene {
     this.npcHits.delete(n.id);
     this.guard(async () => {
       const s = this.s;
-      s.npcs[n.id] = 'looted';
-      const embers = 250;
-      s.embers += embers;
+      const embers = (await game.claim(s, { reason: 'npc-loot', ref: n.id, killed: true })).embers ?? 0;
       saveState(s, true);
       this.placeNpc(n);
       this.refreshNpc();
@@ -780,7 +774,7 @@ export class World extends Phaser.Scene {
       let lines: string[], extra = '';
       if (st === 'dead') {
         lines = n.lines.dead.length ? n.lines.dead : [`${n.name} is gone.`];
-        s.embers += 200; s.npcs[n.id] = 'looted';
+        await game.claim(s, { reason: 'npc-loot', ref: n.id, killed: false });
         extra = '<p class="meta">You take what is left: 200 embers. Whatever they meant to give you is lost.</p>';
       } else if (st === 'looted') {
         lines = n.lines.dead.length ? [n.lines.dead[0]] : ['Nothing remains.'];
@@ -791,7 +785,7 @@ export class World extends Phaser.Scene {
       } else if (this.npcReady(n)) {
         lines = n.lines.reward;
         const c = charmById(n.charm)!;
-        s.charms[c.id] = true; s.npcs[n.id] = 'done';
+        await game.unlock(s, { kind: 'charm', id: c.id, source: 'npc:' + n.id }); s.npcs[n.id] = 'done';
         wearIfFree(s, 'charm', c.id);
         extra = `<div class="item acc-row" style="margin-top:12px">${accessoryImg(c.id, 40)}<span><b class="gold">${esc(c.name)}</b><br><small>${esc(c.effect)}</small></span></div>
           <p class="meta">${wears(s, c.id) ? 'Worn. ' : ''}Change charms in the character screen (C).</p>`;
@@ -1057,7 +1051,7 @@ export class World extends Phaser.Scene {
         boss: () => this.fightElderhorn(),
         chestOpened: !!s.legacy.chest,
         openChest: () => {
-          s.legacy.chest = true; s.embers += 300; s.skip[2]++; s.items.ward++;
+          void game.claim(s, { reason: 'legacy-chest', ref: 'eternal-city' });
           saveState(s, true);
           return 'The chest creaks open: 300 embers, a Skip Flask II and a Ward. Above you, something unlatches…';
         },
@@ -1110,8 +1104,7 @@ export class World extends Phaser.Scene {
     });
     if (res.outcome === 'win') {
       const first = !rec.defeated;
-      rec.defeated = true; rec.at = rec.at ?? Date.now();
-      if (first) { s.embers += 800; s.skip[3]++; s.maxFlasks++; }
+      await game.claim(s, { reason: 'legacy-boss', ref: E.id, first });
       saveState(s, true);
       await banner('GREAT SPIRIT FELLED', 'felled', first ? 'Elderhorn · +800 embers · Skip Flask III · +1 flask · Ancestral Antlers' : 'Elderhorn', 4000);
       if (first) toast('New look unlocked: Ancestral Antlers. Press C to wear them.', 5000);
@@ -1136,15 +1129,14 @@ export class World extends Phaser.Scene {
     }
     if (go === 'trial') {
       const out = await runTrial(sp, this.canvases['hero']);
-      if (out.coins) { s.embers += out.coins * 3; }
+      if (out.coins) await game.claim(s, { reason: 'trial-pickups', ref: sp.region, coins: out.coins });
       if (out.result !== 'won') {
         saveState(s, true); this.updateHud();
         if (out.result === 'failed') toast(`Thrown back out.${out.coins ? ` You kept ${out.coins * 3} embers.` : ''} The way down stays open.`, 4000);
         return;
       }
       const first = !crossed;
-      s.secrets[sp.region] = { trial: true };
-      if (first) s.embers += 150;
+      await game.claim(s, { reason: 'trial-crossed', ref: sp.region, first });
       saveState(s, true); this.updateHud();
       await banner('TRIAL CROSSED', 'felled', `${sp.trial.name}${first ? ' · +150 embers' : ''}${out.coins ? ` · ${out.coins} ${out.coins === 1 ? 'pickup' : 'pickups'}, +${out.coins * 3} embers` : ''}`, 2800);
     }
@@ -1168,8 +1160,7 @@ export class World extends Phaser.Scene {
     this.player.setPosition((lf.x + 1) * TS + 8, lf.y * TS + 8);
     if (res.outcome === 'win') {
       const first = !rec.defeated;
-      rec.defeated = true; rec.at = rec.at ?? Date.now();
-      if (first) { s.embers += 600; s.skip[2]++; }
+      await game.claim(s, { reason: 'secret-boss', ref: B.id, first });
       saveState(s, true); this.updateHud();
       await banner('HIDDEN SPIRIT FELLED', 'felled', first ? `${B.name} · +600 embers · Skip Flask II · ${sp.reward.name}` : B.name, 4000);
       if (first) toast(`New look unlocked: ${sp.reward.name}. Press C to try it on.`, 5000);
@@ -1362,10 +1353,8 @@ export class World extends Phaser.Scene {
     const kind = c.content;
     this.guard(async () => {
       spr.setFrame('1');
-      this.s.chests[c.id] = true;
-      this.s.embers += 20;
+      await game.claim(this.s, { reason: 'chest', ref: c.id, refill: kind === 'break' });
       const tip = this.drawTip(kind);
-      if (kind === 'break') { this.s.hp = maxHp(this.s); this.s.flasks = this.s.maxFlasks; }
       saveState(this.s, true);
       await this.showTip(tip, kind);
     });
@@ -1408,12 +1397,9 @@ export class World extends Phaser.Scene {
         questions: pool, enemyHp: 2, dmgPerCorrect: 1, enemyHit: 15, embersPerCorrect: 15, state: this.s, hearts: true, noRetreat: true,
       });
       if (res.outcome === 'win') {
-        this.s.chests[c.id] = true;
         spr.setFrame('1');
-        const lvl: 1 | 2 = Math.random() < 0.3 ? 2 : 1;
-        this.s.skip[lvl]++;
-        this.s.embers += 50;
-        await banner('ENEMY FELLED', 'felled', `Fanged Coffer · +50 embers · Skip Flask ${lvl === 1 ? 'I' : 'II'} found`);
+        const got = await game.claim(this.s, { reason: 'mimic', ref: c.id });
+        await banner('ENEMY FELLED', 'felled', `Fanged Coffer · ${describeReward(got)} found`);
         await this.grantAmulet('pact');
       } else {
         await this.die();
@@ -1451,7 +1437,7 @@ export class World extends Phaser.Scene {
     const tx = Math.round(px + dir[0] * 0.9), ty = Math.round(py + dir[1] * 0.9);
     // wildlife: two blows and it falls (a few embers for your trouble)
     const struck = this.fauna?.strike(sx, sy, this.time.now);
-    if (struck === 'killed') { this.s.embers += 3; saveState(this.s); this.updateHud(); toast('+3 embers'); return; }
+    if (struck === 'killed') { void game.claim(this.s, { reason: 'wildlife', ref: this.region.id }); saveState(this.s); this.updateHud(); toast('+3 embers'); return; }
     if (struck === 'hit') return;
     // chests can be opened with the sword too
     for (const c of this.wmap.chests) {
@@ -1511,9 +1497,9 @@ export class World extends Phaser.Scene {
     const loot = this.wmap.loot[key(x, y)] ?? { kind: 'none' };
     const cx = x * TS + 8, cy = y * TS;
     if (secretTree) toast('The tree was hollow…');
-    if (loot.kind === 'embers') { this.s.embers += loot.n; this.floatText(cx, cy, `+${loot.n}`); }
+    if (loot.kind === 'embers') { void game.claim(this.s, { reason: 'map-loot', ref: key(x, y), embers: loot.n }); this.floatText(cx, cy, `+${loot.n}`); }
     else if (loot.kind === 'flask') {
-      this.s.skip[loot.level]++;
+      void game.claim(this.s, { reason: 'map-loot', ref: key(x, y), skip: loot.level });
       const name = ['', 'I', 'II', 'III'][loot.level];
       const what = ['', 'entry', 'entry & specialist', 'any'][loot.level];
       this.floatText(cx, cy, `Skip Flask ${name}`, ['', '#6ab0f0', '#b07ad8', '#f0c040'][loot.level]);
@@ -1526,12 +1512,13 @@ export class World extends Phaser.Scene {
     this.updateHud();
   }
 
-  bushDrop() {
-    const r = Math.random();
+  async bushDrop() {
     const cx = this.player.x, cy = this.player.y - 10;
-    if (r < 0.06) { const n = 5 + Math.floor(Math.random() * 3) * 5; this.s.embers += n; this.floatText(cx, cy, `+${n}`); }
-    else if (r < 0.08) { this.s.skip[1]++; this.floatText(cx, cy, 'Skip Flask I', '#6ab0f0'); toast('Skip Flask I found in the bush.'); }
-    else if (r < 0.12) {
+    const got = await game.claim(this.s, { reason: 'bush', ref: this.region.id });
+    if (got.embers) this.floatText(cx, cy, `+${got.embers}`);
+    else if (got.skip) { this.floatText(cx, cy, 'Skip Flask I', '#6ab0f0'); toast('Skip Flask I found in the bush.'); }
+    else if (Math.random() < 0.04 / 0.92) {
+      // a torn page of the tome (client-side collection of tips)
       const fresh = pythonTips.filter(t => !this.s.tome.includes(t.id));
       if (fresh.length) {
         const tip = fresh[Math.floor(Math.random() * fresh.length)];
@@ -1707,10 +1694,10 @@ export class World extends Phaser.Scene {
 
     // recover dropped embers
     if (this.s.drop && (this.s.drop.region ?? 'python-core') === this.region.id && Math.hypot(px - this.s.drop.x, py - this.s.drop.y) < 0.8) {
-      const n = this.s.drop.embers;
-      this.s.embers += n; this.s.drop = null;
-      this.refreshDrop(); this.updateHud(); saveState(this.s, true);
-      toast(`Embers recovered: ${n}`);
+      void game.recoverDrop(this.s).then(n => {
+        this.refreshDrop(); this.updateHud(); saveState(this.s, true);
+        toast(`Embers recovered: ${n}`);
+      });
     }
     // phantom ambush
     this.autoCooldown -= dt;
@@ -1776,10 +1763,8 @@ export class World extends Phaser.Scene {
   // ---------- actions ----------
   rest() {
     this.guard(async () => {
-      this.s.hp = maxHp(this.s);
-      this.s.flasks = this.s.maxFlasks;
-      this.s.pos = { x: this.camp.x, y: this.camp.y - 1 };
-      if (this.s.gear['compass'] && this.s.skip[2] < 3) { this.s.skip[2]++; toast('The Architect\'s Compass: +1 Skip Flask II'); }
+      const { compass } = await game.rest(this.s, this.camp);
+      if (compass) toast('The Architect\'s Compass: +1 Skip Flask II');
       for (const k of this.s.cutBushes) {
         const own = this.ownKey(k); if (!own) continue;
         const [x, y] = own;
@@ -1842,10 +1827,8 @@ export class World extends Phaser.Scene {
       this.s.quests[q.id] = p;
       if (res.outcome === 'win') {
         if (!p.cleared) {
-          p.cleared = true;
-          this.s.embers += 100;
-          const item = (['fifty', 'ward', 'scroll'] as const)[Math.floor(Math.random() * 3)];
-          this.s.items[item]++;
+          const got = await game.claim(this.s, { reason: 'camp-cleared', ref: q.id });
+          const item = (Object.keys(got.items ?? {})[0] ?? 'ward') as 'fifty' | 'ward' | 'scroll';
           await banner('ENEMY FELLED', 'felled', `${q.enemy} · +100 embers · ${({ fifty: '50/50 Potion', ward: 'Ward', scroll: 'Hint Scroll' })[item]} found · ${this.region.stat} mastery ${mastery(this.s, this.region.id)}/${this.region.quests.length}`);
           this.refreshBanners();
           await this.awardGear();
@@ -1937,9 +1920,7 @@ export class World extends Phaser.Scene {
     if (!out.rival || out.result === 'left') { saveState(s, true); return; }
     if (out.result === 'win') {
       const first = !s.duels.beaten[out.rival.id];
-      s.duels.wins++; s.duels.beaten[out.rival.id] = true;
-      s.embers += out.rival.reward;
-      if (first && out.rival.id === 'recur') s.skip[2]++;
+      await game.claim(s, { reason: 'duel-won', ref: out.rival.id, reward: out.rival.reward, first });
       saveState(s, true);
       void publishEntry(s);
       await banner('DUEL WON', 'felled', `${out.rival.name} yields · +${out.rival.reward} embers${first && out.rival.id === 'recur' ? ' · Skip Flask II' : ''} · your time ${out.you?.toFixed(1)} s`, 3200);
@@ -1999,8 +1980,7 @@ export class World extends Phaser.Scene {
     ];
     if (!pool.length) {
       // everything found: a consolation for the climb
-      const flask = slain >= 8 && Math.random() < 0.3;
-      if (flask) s.skip[1]++; else s.embers += 10 * slain;
+      const flask = !!(await game.claim(s, { reason: 'tower-consolation', ref: 'tower', slain })).skip;
       saveState(s, true);
       await banner('LEFT ON THE FLOOR', 'felled', flask ? 'A Skip Flask I, half-buried in the sand' : `${10 * slain} embers, scattered in the sand`, 2600);
       return;
@@ -2010,7 +1990,7 @@ export class World extends Phaser.Scene {
     if (d.kind === 'amulet') { await banner('LEFT ON THE FLOOR', 'felled', 'Something glints between the bones of the last floor', 2200); await this.grantAmulet(d.id); return; }
     if (d.kind === 'charm') {
       const c = charmById(d.id)!;
-      s.charms[c.id] = true;
+      await game.unlock(s, { kind: 'charm', id: c.id, source: 'tower' });
       const worn = wearIfFree(s, 'charm', c.id);
       saveState(s, true); this.updateHud();
       await dialog(`<div style="text-align:center;margin-bottom:6px">${accessoryImg(c.id, 64)}</div><div class="title">Charm: ${esc(c.name)}</div>
@@ -2066,11 +2046,7 @@ export class World extends Phaser.Scene {
         ...(MAIN_BOSSES.includes(b.id) ? (hasDraught(this.s, region.id) ? { noClock: true } : { bossClock: true }) : {}),
       });
       if (res.outcome === 'win') {
-        rec.defeated = true; rec.at = rec.at ?? Date.now();
-        const bonus = b.field ? 400 : 1000;
-        this.s.embers += bonus;
-        this.s.maxFlasks++;
-        this.s.items.fifty += 2; this.s.items.ward += 2; this.s.items.scroll += 2;
+        const bonus = (await game.claim(this.s, { reason: 'boss-defeated', ref: b.id, field: !!b.field })).embers ?? 0;
         await banner(b.field ? 'ENEMY FELLED' : 'GREAT ENEMY FELLED', 'felled', `${b.name} · +${bonus} embers · +1 flask · items found`, 3500);
         if (!b.field && !b.hidden) await banner('NEW RANK', 'felled', `You are now ${rankTitle(landsCleared(this.s))}`, 3000);
         this.markBossDefeated(b);
@@ -2124,15 +2100,9 @@ export class World extends Phaser.Scene {
 
   async die(at?: { x: number; y: number }) {
     const s = this.s;
-    s.stats.deaths++;
-    if (s.drop) toast(`Your earlier lost embers (${s.drop.embers}) are gone forever.`, 4000);
-    const spot = at ?? { ...s.pos };
-    s.drop = s.embers > 0 ? { x: spot.x, y: spot.y, embers: s.embers, region: this.region.id } : null;
-    s.embers = 0;
-    await banner('YOU DIED', 'died', s.drop ? `${s.drop.embers} embers lie where you fell` : '', 3000);
-    s.hp = maxHp(s);
-    s.flasks = s.maxFlasks;
-    s.pos = { x: this.camp.x, y: this.camp.y - 1 };
+    const { dropped, lostForever } = await game.die(s, at ?? { ...s.pos }, this.region.id, this.camp);
+    if (lostForever) toast(`Your earlier lost embers (${lostForever}) are gone forever.`, 4000);
+    await banner('YOU DIED', 'died', dropped ? `${dropped} embers lie where you fell` : '', 3000);
     this.player.setPosition(s.pos.x * TS + 8, s.pos.y * TS + 8);
     this.refreshDrop();
     saveState(s, true);
@@ -2183,9 +2153,7 @@ export class World extends Phaser.Scene {
       if (res.outcome === 'lose') { await this.die(); saveState(s, true); return; }
       if (res.outcome === 'fled') { toast('The omen fades unanswered. The ember waits.'); return; }
       const level = tendEmber(s);
-      const bonus = 20 * level;
-      s.embers += bonus;
-      s.flasks = Math.max(s.flasks, s.maxFlasks + 1);
+      const bonus = (await game.claim(s, { reason: 'ember-tended', ref: 'campfire', level })).embers ?? 0;
       saveState(s, true);
       await banner('EMBER TENDED', 'felled', `Ember ${level}/${EMBER_MAX} · +${bonus} embers · one extra flask until you next rest`, 3500);
       this.drawEmber(this.camp.x * TS + 8, this.camp.y * TS + 8);
@@ -2213,8 +2181,8 @@ export class World extends Phaser.Scene {
   async finale() {
     const s = this.s;
     s.finale = true;
-    s.gear['golden-sword'] = true;
-    s.gear['fullstack-armor'] = true;
+    await game.unlock(s, { kind: 'gear', id: 'golden-sword', source: 'finale' });
+    await game.unlock(s, { kind: 'gear', id: 'fullstack-armor', source: 'finale' });
     s.look = { ...currentLook(s), base: 'custom', head: 'fullstack-helm', chest: 'fullstack', legs: 'fullstack-greaves' };
     this.updateLook();
     saveState(s, true);
@@ -2227,7 +2195,7 @@ export class World extends Phaser.Scene {
   async grantAmulet(id: string) {
     const s = this.s, a = amuletById(id);
     if (!a || s.amulets[id] || this.observer) return;
-    s.amulets[id] = true;
+    await game.unlock(s, { kind: 'amulet', id, source: 'drop' });
     saveState(s, true);
     const wear = await dialog(`<div style="text-align:center;margin-bottom:6px">${accessoryImg(a.id, 64)}</div><div class="title">Amulet: ${esc(a.name)}</div>
       <p style="line-height:1.6;font-style:italic">${esc(a.lore)}</p>

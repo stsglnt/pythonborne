@@ -1,0 +1,4557 @@
+{
+ "zen1": {
+  "answer": 3,
+  "explain": "`import this` prints the 19 aphorisms by Tim Peters. It is an easter egg module in the standard library."
+ },
+ "zen2": {
+  "answer": 1,
+  "explain": "Others include \"Readability counts\", \"Errors should never pass silently\" and \"There should be one-- and preferably only one --obvious way to do it.\""
+ },
+ "zen3": {
+  "answer": 0,
+  "explain": "The REPL stores the last expression result in `_`. Handy as a calculator: `2 ** 10` then `_ * 2`."
+ },
+ "zen4": {
+  "answer": 2,
+  "explain": "`-i` keeps the interpreter open after the script finishes, great for poking at state after a crash. `-c \"code\"` runs a string, `-m module` runs a module."
+ },
+ "zen5": {
+  "answer": 1,
+  "explain": "A loop's `else` runs when the loop finished without `break`. No even number was found, so `else` runs."
+ },
+ "zen6": {
+  "answer": 2,
+  "explain": "range(start, stop, step): start at 2, step 3, stop before 10 → 2, 5, 8."
+ },
+ "zen7": {
+  "answer": 1,
+  "explain": "Empty containers, 0, 0.0, None, False and \"\" are falsy. \"0\", \" \" and [0] are non-empty, so truthy."
+ },
+ "zen8": {
+  "answer": 0,
+  "explain": "Comparisons chain. `a < b < c` is `a < b and b < c`, with b evaluated once."
+ },
+ "zen9": {
+  "answer": 0,
+  "explain": "`pass` is a no-op placeholder. `continue` jumps to the next iteration, skipping the rest of the body."
+ },
+ "zen10": {
+  "answer": 1,
+  "explain": "When run as a script, `__name__` is \"__main__\". When imported, it is the module name, so the block is skipped."
+ },
+ "zen11": {
+  "answer": 1,
+  "explain": "`match` (Python 3.10+) tries cases in order. `_` is the wildcard that matches anything."
+ },
+ "zen12": {
+  "answer": 3,
+  "explain": "`:=` (3.8+) is an assignment expression: it assigns and returns the value in one step."
+ },
+ "zen13": {
+  "answer": 0,
+  "explain": "At i == 2 the print is skipped by continue. Prints 1 and 3."
+ },
+ "zen14": {
+  "answer": 0,
+  "explain": "PEP 8: 4 spaces. Mixing tabs and spaces raises TabError in Python 3."
+ },
+ "zen15": {
+  "answer": 0,
+  "explain": "Python's ternary is `value_if_true if condition else value_if_false`."
+ },
+ "pc-zen.w1": {
+  "check": "assert fizz(3) == \"Fizz\"\nassert fizz(10) == \"Buzz\"\nassert fizz(30) == \"FizzBuzz\"\nassert fizz(7) == \"7\"",
+  "solution": "def fizz(n):\n    if n % 15 == 0:\n        return \"FizzBuzz\"\n    if n % 3 == 0:\n        return \"Fizz\"\n    if n % 5 == 0:\n        return \"Buzz\"\n    return str(n)",
+  "explain": "Check the combined case (divisible by 15) first, otherwise the \"Fizz\" branch catches it.",
+  "alts": [
+   {
+    "label": "build the word, fall back to the number",
+    "code": "def fizz(n):\n    word = (\"Fizz\" if n % 3 == 0 else \"\") + (\"Buzz\" if n % 5 == 0 else \"\")\n    return word or str(n)"
+   }
+  ]
+ },
+ "dzen1": {
+  "answer": 2,
+  "explain": "The loop variable keeps its last value after the loop. Python has no block scope."
+ },
+ "dzen2": {
+  "answer": 1,
+  "explain": "`or` returns the first truthy operand. If none is truthy, it returns the last one."
+ },
+ "dzen3": {
+  "answer": 0,
+  "explain": "`and` returns the first falsy operand, or the last operand if all are truthy."
+ },
+ "dzen4": {
+  "answer": 1,
+  "explain": "Sequence patterns match the structure, and names like y capture values."
+ },
+ "dzen5": {
+  "answer": 3,
+  "explain": "-m finds a module on sys.path and runs it as __main__. Handy: python -m venv, python -m pip, python -m json.tool."
+ },
+ "dzen6": {
+  "answer": 2,
+  "explain": "while-else runs the else block when the condition becomes false, i.e. when there was no break."
+ },
+ "dzen7": {
+  "answer": 3,
+  "explain": "enumerate yields (index, item) pairs. start sets the first index."
+ },
+ "dzen8": {
+  "answer": 3,
+  "explain": "zip stops at the shortest input. Use itertools.zip_longest, or zip(..., strict=True) to raise instead."
+ },
+ "dzen9": {
+  "answer": 1,
+  "explain": "A conditional expression always needs an else branch."
+ },
+ "dzen10": {
+  "answer": 3,
+  "explain": "range(0, 10, 3) is 0, 3, 6, 9. Ranges support len and indexing without building a list."
+ },
+ "dzen11": {
+  "answer": 1,
+  "explain": "Binary floats can't represent 0.1 exactly. Compare with math.isclose(), or use decimal.Decimal for money."
+ },
+ "dzen12": {
+  "answer": 2,
+  "explain": "Any non-empty string is truthy, even \"False\"."
+ },
+ "seq1": {
+  "answer": 0,
+  "explain": "append adds one element (the whole list). extend adds each element of the iterable."
+ },
+ "seq2": {
+  "answer": 3,
+  "explain": "A slice with step -1 walks backwards over the whole sequence, reversing it."
+ },
+ "seq3": {
+  "answer": 1,
+  "explain": "Assignment copies the reference, not the list. a and b are the same object. Use a.copy() or a[:] for a shallow copy."
+ },
+ "seq4": {
+  "answer": 3,
+  "explain": "del with a slice removes indices 1 and 2 (stop is exclusive)."
+ },
+ "seq5": {
+  "answer": 3,
+  "explain": "The comma makes the tuple, not the parentheses. (1) is just the int 1. tuple(1) fails because 1 is not iterable."
+ },
+ "seq6": {
+  "answer": 0,
+  "explain": "The tuple can't rebind its slots, but the list inside it is mutable and can change."
+ },
+ "seq7": {
+  "answer": 2,
+  "explain": "Starred assignment collects the remaining items into a list (always a list, even from a tuple)."
+ },
+ "seq8": {
+  "answer": 2,
+  "explain": "list.sort() sorts in place and returns None. sorted(nums) returns a new list."
+ },
+ "seq9": {
+  "answer": 2,
+  "explain": "`key` is a function applied to each item to get the sort value. Python sorting is stable."
+ },
+ "seq10": {
+  "answer": 2,
+  "explain": "`* 2` on the outer list repeats the reference to the same inner list. Use `[[0] * 2 for _ in range(2)]`."
+ },
+ "seq11": {
+  "answer": 1,
+  "explain": "list.pop(0) is O(n) because every element shifts. deque.popleft() is O(1)."
+ },
+ "seq12": {
+  "answer": 0,
+  "explain": "Slices are forgiving and clamp to the bounds. Indexing out of range raises IndexError."
+ },
+ "seq13": {
+  "answer": 0,
+  "explain": "del unbinds a name. Objects are freed by reference counting when no references remain."
+ },
+ "seq14": {
+  "answer": 3,
+  "explain": "namedtuple fields are accessible by name and by index. It is still an immutable tuple."
+ },
+ "seq15": {
+  "answer": 3,
+  "explain": "Sequences support `*` (repeat) and `+` (concatenate)."
+ },
+ "pc-seq.w1": {
+  "check": "a = [1, 2, 3, 4]\nassert rotate(a, 1) == [4, 1, 2, 3]\nassert rotate(a, 6) == [3, 4, 1, 2]\nassert rotate([], 3) == []\nassert a == [1, 2, 3, 4]",
+  "solution": "def rotate(xs, k):\n    if not xs:\n        return []\n    k %= len(xs)\n    return xs[-k:] + xs[:-k]",
+  "explain": "k % len(xs) handles big k, and slicing builds a new list. Guard the empty list: modulo by zero raises ZeroDivisionError.",
+  "alts": [
+   {
+    "label": "collections.deque",
+    "code": "from collections import deque\n\ndef rotate(xs, k):\n    d = deque(xs)\n    d.rotate(k)\n    return list(d)"
+   }
+  ]
+ },
+ "dseq1": {
+  "answer": 1,
+  "explain": "Slice assignment replaces the slice with the items of the iterable, so the list can grow or shrink."
+ },
+ "dseq2": {
+  "answer": 2,
+  "explain": "[start:stop:step]: every second item from index 0, then from index 1."
+ },
+ "dseq3": {
+  "answer": 3,
+  "explain": "sorted returns a new list. .sort() changes the list in place."
+ },
+ "dseq4": {
+  "answer": 0,
+  "explain": "The right side is packed into a tuple first, then unpacked: a clean swap."
+ },
+ "dseq5": {
+  "answer": 1,
+  "explain": "x * 2 builds a new list. Only nested mutable objects would be shared."
+ },
+ "dseq6": {
+  "answer": 3,
+  "explain": "list += accepts any iterable (it works like extend). But a = a + (3,) raises TypeError."
+ },
+ "dseq7": {
+  "answer": 2,
+  "explain": "*_ swallows the middle. The underscore is a conventional throwaway name."
+ },
+ "dseq8": {
+  "answer": 1,
+  "explain": ".copy() is shallow: the inner lists are shared. Use copy.deepcopy for independent copies."
+ },
+ "dseq9": {
+  "answer": 2,
+  "explain": "index returns the first position (raises ValueError if missing). count counts occurrences."
+ },
+ "dseq10": {
+  "answer": 3,
+  "explain": "Tuples support + and * like lists; the result is a new tuple."
+ },
+ "dseq11": {
+  "answer": 0,
+  "explain": "del a[:] empties the list in place (like a.clear()). del a would remove the name."
+ },
+ "dseq12": {
+  "answer": 1,
+  "explain": "pop() removes the last item, pop(0) the first."
+ },
+ "map1": {
+  "answer": 0,
+  "explain": "{} is an empty dict. An empty set must be written set()."
+ },
+ "map2": {
+  "answer": 0,
+  "explain": "& is intersection, | union, - difference, ^ symmetric difference."
+ },
+ "map3": {
+  "answer": 1,
+  "explain": "Set elements and dict keys must be hashable. Lists are mutable and unhashable. Use a tuple."
+ },
+ "map4": {
+  "answer": 3,
+  "explain": "get returns None (or the given default) instead of raising KeyError like d[\"b\"]."
+ },
+ "map5": {
+  "answer": 1,
+  "explain": "Insertion order is part of the language spec since 3.7 (CPython 3.6 as a detail)."
+ },
+ "map6": {
+  "answer": 1,
+  "explain": "defaultdict calls the factory (list) to create missing keys."
+ },
+ "map7": {
+  "answer": 3,
+  "explain": "| merges dicts. On conflicts, the right operand wins."
+ },
+ "map8": {
+  "answer": 3,
+  "explain": "Sequences compare lexicographically, item by item. A shorter sequence that is a prefix is smaller."
+ },
+ "map9": {
+  "answer": 2,
+  "explain": "Different sequence types are never equal. `[1, 2] < (1, 2)` raises TypeError."
+ },
+ "map10": {
+  "answer": 0,
+  "explain": "Iterate over a copy: `for k in list(d):`."
+ },
+ "map11": {
+  "answer": 0,
+  "explain": "keys(), values() and items() return live views that reflect later changes."
+ },
+ "map12": {
+  "answer": 1,
+  "explain": "frozenset is the immutable, hashable set."
+ },
+ "map13": {
+  "answer": 3,
+  "explain": "1 == 1.0 == True and they hash the same, so it's one key. The first key object is kept and the last value wins."
+ },
+ "map14": {
+  "answer": 1,
+  "explain": "collections.Counter counts hashable items. most_common(n) returns [(item, count), ...]."
+ },
+ "map15": {
+  "answer": 1,
+  "explain": "setdefault returns the existing value or inserts and returns the default."
+ },
+ "map16": {
+  "answer": 2,
+  "explain": "Sets and dicts are hash tables, so membership is O(1) on average. For lists it is O(n)."
+ },
+ "pc-map.w1": {
+  "check": "assert word_count(\"the cat The hat\") == {\"the\": 2, \"cat\": 1, \"hat\": 1}\nassert word_count(\"\") == {}",
+  "solution": "def word_count(text):\n    counts = {}\n    for w in text.lower().split():\n        counts[w] = counts.get(w, 0) + 1\n    return counts",
+  "explain": "dict.get(key, 0) avoids KeyError; collections.Counter(text.lower().split()) does the same in one line.",
+  "alts": [
+   {
+    "label": "Counter",
+    "code": "from collections import Counter\n\ndef word_count(text):\n    return dict(Counter(text.lower().split()))"
+   },
+   {
+    "label": "defaultdict",
+    "code": "from collections import defaultdict\n\ndef word_count(text):\n    counts = defaultdict(int)\n    for w in text.lower().split():\n        counts[w] += 1\n    return dict(counts)"
+   }
+  ]
+ },
+ "dmap1": {
+  "answer": 2,
+  "explain": "remove raises KeyError for a missing element. discard does not."
+ },
+ "dmap2": {
+  "answer": 0,
+  "explain": "<= is subset, < is proper subset (a set isn't a proper subset of itself)."
+ },
+ "dmap3": {
+  "answer": 3,
+  "explain": "pop removes and returns the value. With a default, a missing key returns the default."
+ },
+ "dmap4": {
+  "answer": 0,
+  "explain": "Iterating a dict yields its keys."
+ },
+ "dmap5": {
+  "answer": 0,
+  "explain": "Later entries overwrite earlier ones: the classic way to apply overrides."
+ },
+ "dmap6": {
+  "answer": 3,
+  "explain": "Counters add counts together. They also support -, & (min) and | (max)."
+ },
+ "dmap7": {
+  "answer": 2,
+  "explain": "set(\"hello\") is {\"h\", \"e\", \"l\", \"o\"}. Duplicates disappear."
+ },
+ "dmap8": {
+  "answer": 1,
+  "explain": "^ is symmetric difference: items in exactly one of the sets."
+ },
+ "dmap9": {
+  "answer": 2,
+  "explain": "dict(d) makes a shallow copy: both dicts point to the same list."
+ },
+ "dmap10": {
+  "answer": 1,
+  "explain": "Swapping keys and values only works if the values are hashable and unique."
+ },
+ "dmap11": {
+  "answer": 1,
+  "explain": "The second setdefault returns the existing list, so both appends land in it."
+ },
+ "dmap12": {
+  "answer": 3,
+  "explain": "Sets are unordered, lists are ordered."
+ },
+ "std1": {
+  "answer": 0,
+  "explain": "bool is a subclass of int. True == 1 and False == 0."
+ },
+ "std2": {
+  "answer": 0,
+  "explain": "None is a singleton, so compare identity with `is`. `not x` is also True for 0, \"\" and []."
+ },
+ "std3": {
+  "answer": 0,
+  "explain": "Immutable: int, float, str, tuple, bytes, frozenset. Mutable: list, dict, set, bytearray."
+ },
+ "std4": {
+  "answer": 3,
+  "explain": "Python ints have arbitrary precision. Only floats overflow."
+ },
+ "std5": {
+  "answer": 2,
+  "explain": "os.environ is a mapping. os.getenv(\"HOME\", default) also works."
+ },
+ "std6": {
+  "answer": 1,
+  "explain": "glob does shell-style wildcard matching. pathlib.Path(\".\").glob(\"*.py\") is the modern equivalent."
+ },
+ "std7": {
+  "answer": 2,
+  "explain": "argv[0] is the script name. Use argparse for real argument parsing."
+ },
+ "std8": {
+  "answer": 2,
+  "explain": "SystemExit is an exception (it inherits from BaseException), so finally blocks still run."
+ },
+ "std9": {
+  "answer": 0,
+  "explain": "Shells can then redirect it separately: `python app.py 2> errors.log`."
+ },
+ "std10": {
+  "answer": 3,
+  "explain": "re.match anchors at the start of the string. re.search scans the whole string."
+ },
+ "std11": {
+  "answer": 1,
+  "explain": "With several groups, findall returns tuples of groups. With one group, a list of strings."
+ },
+ "std12": {
+  "answer": 3,
+  "explain": "Without r, \"\\b\" would be a backspace character instead of the regex word boundary."
+ },
+ "std13": {
+  "answer": 0,
+  "explain": "pathlib overloads / for joining. os.path.join(\"data\", \"file.txt\") is the older equivalent."
+ },
+ "std14": {
+  "answer": 2,
+  "explain": "`def todo(): ...` is valid. Ellipsis is also used in type hints and NumPy slicing."
+ },
+ "std15": {
+  "answer": 3,
+  "explain": "os.system only returns the exit code. subprocess.run is the recommended API."
+ },
+ "pc-std.w1": {
+  "check": "assert ext_counts([\"a.py\", \"b.PY\", \"notes.txt\", \"Makefile\"]) == {\"py\": 2, \"txt\": 1}",
+  "solution": "import os\n\ndef ext_counts(names):\n    out = {}\n    for n in names:\n        ext = os.path.splitext(n)[1].lower().lstrip(\".\")\n        if ext:\n            out[ext] = out.get(ext, 0) + 1\n    return out",
+  "explain": "splitext returns (\"b\", \".PY\"); an empty extension means there was none.",
+  "alts": [
+   {
+    "label": "Counter over a generator",
+    "code": "import os\nfrom collections import Counter\n\ndef ext_counts(names):\n    exts = (os.path.splitext(n)[1].lower().lstrip(\".\") for n in names)\n    return dict(Counter(e for e in exts if e))"
+   }
+  ]
+ },
+ "dstd1": {
+  "answer": 3,
+  "explain": "/ always returns a float. // floors toward negative infinity, so -7 // 2 is -4."
+ },
+ "dstd2": {
+  "answer": 3,
+  "explain": "divmod returns (a // b, a % b) in one call."
+ },
+ "dstd3": {
+  "answer": 0,
+  "explain": "round() uses banker's rounding: halves go to the nearest even number."
+ },
+ "dstd4": {
+  "answer": 1,
+  "explain": "bool is a subclass of int."
+ },
+ "dstd5": {
+  "answer": 2,
+  "explain": "\\s+ matches runs of whitespace (spaces, tabs, newlines). sub replaces every match."
+ },
+ "dstd6": {
+  "answer": 0,
+  "explain": "fullmatch requires the whole string to match. re.match would match \"123\"."
+ },
+ "dstd7": {
+  "answer": 0,
+  "explain": "\\b is a word boundary, so \\b\\w matches the first character of each word."
+ },
+ "dstd8": {
+  "answer": 2,
+  "explain": "pathlib gives you name, stem, suffix and parent as attributes."
+ },
+ "dstd9": {
+  "answer": 0,
+  "explain": "splitext splits off only the last extension. pathlib's Path.suffixes gives all of them."
+ },
+ "dstd10": {
+  "answer": 3,
+  "explain": "A non-integer argument is printed to stderr and the exit code is 1."
+ },
+ "dstd11": {
+  "answer": 2,
+  "explain": "str counts code points. UTF-8 encodes é as two bytes."
+ },
+ "dstd12": {
+  "answer": 0,
+  "explain": "int(text, base) parses numbers in other bases."
+ },
+ "dstd13": {
+  "answer": 0,
+  "explain": "os.environ is a mapping: use .get() or os.getenv() for optional values."
+ },
+ "fn1": {
+  "answer": 1,
+  "explain": "Default values are evaluated once, when the function is defined. Use `bag=None` and create the list inside."
+ },
+ "fn2": {
+  "answer": 3,
+  "explain": "*args collects extra positional arguments into a tuple. **kwargs collects keyword arguments into a dict."
+ },
+ "fn3": {
+  "answer": 3,
+  "explain": "Parameters after a bare `*` are keyword-only."
+ },
+ "fn4": {
+  "answer": 3,
+  "explain": "Parameters before `/` are positional-only (3.8+), so `a=` is not allowed."
+ },
+ "fn5": {
+  "answer": 0,
+  "explain": "Assigning inside a function makes the name local for the whole function. Use `global count` (or better, return a value)."
+ },
+ "fn6": {
+  "answer": 0,
+  "explain": "Name lookup follows LEGB: Local, Enclosing, Global, Built-in. nonlocal targets the Enclosing scope."
+ },
+ "fn7": {
+  "answer": 3,
+  "explain": "Modules are cached in sys.modules after the first import. importlib.reload forces a re-run."
+ },
+ "fn8": {
+  "answer": 0,
+  "explain": "Without __all__, it imports all public names (those not starting with _)."
+ },
+ "fn9": {
+  "answer": 2,
+  "explain": "tricks is a class attribute shared by all instances. Create it in __init__ as self.tricks = []."
+ },
+ "fn10": {
+  "answer": 1,
+  "explain": "classmethods are used for alternative constructors like `from_json(cls, data)`. A staticmethod gets no automatic first argument."
+ },
+ "fn11": {
+  "answer": 2,
+  "explain": "You can later add `@area.setter` for validation without changing the callers."
+ },
+ "fn12": {
+  "answer": 3,
+  "explain": "Double underscore triggers name mangling to avoid clashes in subclasses. It is not real privacy."
+ },
+ "fn13": {
+  "answer": 2,
+  "explain": "Closures capture variables, not values (late binding). Fix with `lambda i=i: i`."
+ },
+ "fn14": {
+  "answer": 1,
+  "explain": "Every function returns something. Without a return, it returns None."
+ },
+ "fn15": {
+  "answer": 3,
+  "explain": "super() follows the method resolution order, which matters with multiple inheritance."
+ },
+ "fn16": {
+  "answer": 2,
+  "explain": "Module = one .py file. Package = directory of modules, imported as pkg.module."
+ },
+ "pc-func.w1": {
+  "check": "s = Stack()\ns.push(1); s.push(2)\nassert len(s) == 2 and s.peek() == 2\nassert s.pop() == 2 and len(s) == 1\nt = Stack()\nassert len(t) == 0",
+  "solution": "class Stack:\n    def __init__(self):\n        self._items = []\n    def push(self, x):\n        self._items.append(x)\n    def pop(self):\n        return self._items.pop()\n    def peek(self):\n        return self._items[-1]\n    def __len__(self):\n        return len(self._items)",
+  "explain": "Create the list in __init__ (not as a class attribute), or every Stack would share it."
+ },
+ "dfn1": {
+  "answer": 2,
+  "explain": "Everything after a bare * is keyword-only, so call f(a=2)."
+ },
+ "dfn2": {
+  "answer": 3,
+  "explain": "c comes after *args, so it's keyword-only. Unfilled *args is an empty tuple, **kw an empty dict."
+ },
+ "dfn3": {
+  "answer": 3,
+  "explain": "The closure keeps n alive between calls, and nonlocal lets it rebind n."
+ },
+ "dfn4": {
+  "answer": 0,
+  "explain": "Assigning through the instance creates an instance attribute that shadows the class attribute."
+ },
+ "dfn5": {
+  "answer": 0,
+  "explain": "super().hi() calls the parent implementation."
+ },
+ "dfn6": {
+  "answer": 1,
+  "explain": "A property without @c.setter is read-only."
+ },
+ "dfn7": {
+  "answer": 1,
+  "explain": "The default is computed once at definition, so every call returns the same timestamp. Use t=None and compute it inside."
+ },
+ "dfn8": {
+  "answer": 0,
+  "explain": "Lambdas support default arguments like regular functions."
+ },
+ "dfn9": {
+  "answer": 0,
+  "explain": "Returning several values really returns one tuple, which you can unpack."
+ },
+ "dfn10": {
+  "answer": 0,
+  "explain": "A classmethod receives the class, which makes it great for alternative constructors. It also works for subclasses."
+ },
+ "dfn11": {
+  "answer": 0,
+  "explain": "sys.path is a plain list you can inspect. A local file named like a stdlib module can shadow it."
+ },
+ "dfn12": {
+  "answer": 2,
+  "explain": "A subclass instance is an instance of its parents, but not the other way round."
+ },
+ "du1": {
+  "answer": 1,
+  "explain": "Containers like lists show their elements with repr. Aim for repr like `Point(x=1, y=2)`."
+ },
+ "du2": {
+  "answer": 1,
+  "explain": "Equal objects must have equal hashes. Python disables hashing until you define a consistent __hash__."
+ },
+ "du3": {
+  "answer": 3,
+  "explain": "Without __bool__, truthiness falls back to __len__: zero length means falsy."
+ },
+ "du4": {
+  "answer": 3,
+  "explain": "Instances with __call__ are callable, like functions."
+ },
+ "du5": {
+  "answer": 3,
+  "explain": "Without __contains__, `in` falls back to iterating with __iter__ (or __getitem__)."
+ },
+ "du6": {
+  "answer": 3,
+  "explain": "int.__add__(Money) returns NotImplemented, then Python tries Money.__radd__(0)."
+ },
+ "du7": {
+  "answer": 2,
+  "explain": "Returning NotImplemented lets Python try the reflected operation on the other operand."
+ },
+ "du8": {
+  "answer": 2,
+  "explain": "An iterable has __iter__ that returns an iterator. An iterator also has __next__."
+ },
+ "du9": {
+  "answer": 3,
+  "explain": "__new__ is needed when subclassing immutable types (int, str, tuple) or for singletons."
+ },
+ "du10": {
+  "answer": 2,
+  "explain": "__exit__ receives (exc_type, exc, traceback). Returning True suppresses the exception."
+ },
+ "du11": {
+  "answer": 2,
+  "explain": "__bool__ takes priority. __len__ is only a fallback."
+ },
+ "du12": {
+  "answer": 2,
+  "explain": "total_ordering fills in the rest. Python 3 has no __cmp__."
+ },
+ "du13": {
+  "answer": 1,
+  "explain": "Assignment is __setitem__, deletion is __delitem__, attribute access is __getattr__."
+ },
+ "du14": {
+  "answer": 1,
+  "explain": "__init__ must return None. Customize creation in __new__ instead."
+ },
+ "du15": {
+  "answer": 1,
+  "explain": "__imul__ is the in-place version for `a *= b`."
+ },
+ "pc-dunder.w1": {
+  "check": "assert Vec(1, 2) + Vec(3, 4) == Vec(4, 6)\nassert abs(Vec(3, 4)) == 5\nassert Vec(1, 1) != Vec(1, 2)",
+  "solution": "import math\n\nclass Vec:\n    def __init__(self, x, y):\n        self.x, self.y = x, y\n    def __add__(self, o):\n        return Vec(self.x + o.x, self.y + o.y)\n    def __eq__(self, o):\n        return (self.x, self.y) == (o.x, o.y)\n    def __abs__(self):\n        return math.hypot(self.x, self.y)",
+  "explain": "__add__, __eq__ and __abs__ hook into +, == and abs(). Without __eq__, == compares identity.",
+  "alts": [
+   {
+    "label": "a dataclass gives you __eq__ for free",
+    "code": "import math\nfrom dataclasses import dataclass\n\n@dataclass\nclass Vec:\n    x: float\n    y: float\n    def __add__(self, o):\n        return Vec(self.x + o.x, self.y + o.y)\n    def __abs__(self):\n        return math.hypot(self.x, self.y)"
+   }
+  ]
+ },
+ "ddu1": {
+  "answer": 2,
+  "explain": "Containers show their items with repr, and str() falls back to __repr__ when __str__ is missing."
+ },
+ "ddu2": {
+  "answer": 3,
+  "explain": "Without __iter__, Python iterates by calling __getitem__(0), (1)… until IndexError."
+ },
+ "ddu3": {
+  "answer": 2,
+  "explain": "The default __eq__ compares identity, and two new objects are different."
+ },
+ "ddu4": {
+  "answer": 3,
+  "explain": "Objects with __call__ behave like functions, and can keep state."
+ },
+ "ddu5": {
+  "answer": 3,
+  "explain": "__bool__ decides truthiness in if, while, and, or, not."
+ },
+ "ddu6": {
+  "answer": 2,
+  "explain": "sorted only needs __lt__ to order objects."
+ },
+ "ddu7": {
+  "answer": 0,
+  "explain": "as binds whatever __enter__ returns. __exit__ runs when the block ends."
+ },
+ "ddu8": {
+  "answer": 2,
+  "explain": "If __exit__ returns a truthy value, the exception is suppressed (that's what contextlib.suppress does)."
+ },
+ "ddu9": {
+  "answer": 0,
+  "explain": "That's why += mutates lists in place but creates new tuples."
+ },
+ "ddu10": {
+  "answer": 3,
+  "explain": "__slots__ fixes the allowed attributes and saves memory: no per-instance __dict__."
+ },
+ "ddu11": {
+  "answer": 0,
+  "explain": "Rule: a == b implies hash(a) == hash(b). Base both on the same immutable fields."
+ },
+ "ddu12": {
+  "answer": 0,
+  "explain": "__contains__ powers in. __len__ powers len() and truthiness when __bool__ is missing."
+ },
+ "ex1": {
+  "answer": 1,
+  "explain": "`else` runs when no exception was raised. `finally` always runs."
+ },
+ "ex2": {
+  "answer": 2,
+  "explain": "finally runs before the function exits, and its return overrides. Avoid returning in finally (3.14 warns about it)."
+ },
+ "ex3": {
+  "answer": 1,
+  "explain": "SystemExit, KeyboardInterrupt and GeneratorExit sit directly under BaseException on purpose."
+ },
+ "ex4": {
+  "answer": 1,
+  "explain": "Use `from None` to hide the original context."
+ },
+ "ex5": {
+  "answer": 1,
+  "explain": "Catch the most specific exception you can handle. \"Errors should never pass silently.\""
+ },
+ "ex6": {
+  "answer": 0,
+  "explain": "Inherit from Exception (or your own base AppError) so `except Exception` handlers still work."
+ },
+ "ex7": {
+  "answer": 2,
+  "explain": "\"w\" truncates, \"a\" appends, \"r+\" reads and writes an existing file, \"x\" is exclusive creation."
+ },
+ "ex8": {
+  "answer": 0,
+  "explain": "File objects are context managers. __exit__ calls close()."
+ },
+ "ex9": {
+  "answer": 2,
+  "explain": "Use line.rstrip(\"\\n\") when needed. f.read() loads everything; f.readlines() gives a list."
+ },
+ "ex10": {
+  "answer": 2,
+  "explain": "Binary mode skips decoding. Text mode decodes using an encoding."
+ },
+ "ex11": {
+  "answer": 2,
+  "explain": "Being explicit avoids \"works on my machine\" bugs. Python 3.15 makes UTF-8 the default."
+ },
+ "ex12": {
+  "answer": 3,
+  "explain": "Handlers are checked top to bottom. The first match wins."
+ },
+ "ex13": {
+  "answer": 1,
+  "explain": "Multiple context managers can share one with. Parentheses around them are allowed since 3.10."
+ },
+ "ex14": {
+  "answer": 2,
+  "explain": "StringIO is for str, BytesIO for bytes. Both support read/write/seek like real files."
+ },
+ "ex15": {
+  "answer": 3,
+  "explain": "A bare `raise` keeps the original traceback."
+ },
+ "pc-exc.w1": {
+  "check": "assert safe_int(\"42\") == 42\nassert safe_int(\"x\") == 0\nassert safe_int(None, -1) == -1",
+  "solution": "def safe_int(s, default=0):\n    try:\n        return int(s)\n    except (ValueError, TypeError):\n        return default",
+  "explain": "Catch exactly the exceptions you expect, as a tuple. A bare except would also hide real bugs.",
+  "alts": [
+   {
+    "label": "contextlib.suppress",
+    "code": "from contextlib import suppress\n\ndef safe_int(s, default=0):\n    with suppress(ValueError, TypeError):\n        return int(s)\n    return default"
+   }
+  ]
+ },
+ "dex1": {
+  "answer": 2,
+  "explain": "Python 3 deletes the except target at the end of the block. Assign it to another name if you need it later."
+ },
+ "dex2": {
+  "answer": 0,
+  "explain": "try/finally without except is valid. finally runs, then the exception continues upward."
+ },
+ "dex3": {
+  "answer": 2,
+  "explain": "OSError is the parent of FileNotFoundError, PermissionError, IsADirectoryError and friends."
+ },
+ "dex4": {
+  "answer": 1,
+  "explain": "Use from None when the original error is an implementation detail that would confuse users."
+ },
+ "dex5": {
+  "answer": 1,
+  "explain": "\"w+\" truncates first, \"a\" appends only, \"x\" must create a new file."
+ },
+ "dex6": {
+  "answer": 2,
+  "explain": "The file position is at the end. f.seek(0) rewinds."
+ },
+ "dex7": {
+  "answer": 0,
+  "explain": "write returns the number of characters written."
+ },
+ "dex8": {
+  "answer": 1,
+  "explain": "pathlib helpers (read_text, write_text, read_bytes) are great for small files."
+ },
+ "dex9": {
+  "answer": 3,
+  "explain": "JSON null becomes Python None, arrays become lists, objects become dicts."
+ },
+ "dex10": {
+  "answer": 2,
+  "explain": "Asserts can be disabled with -O. Use real exceptions for input validation."
+ },
+ "dex11": {
+  "answer": 1,
+  "explain": "\"Easier to ask forgiveness than permission\". It also avoids race conditions, e.g. a file that disappears between a check and the open."
+ },
+ "dex12": {
+  "answer": 3,
+  "explain": "finally runs before the function actually returns, so its print appears first."
+ },
+ "co1": {
+  "answer": 1,
+  "explain": "Odd x (1, 3) pass the filter, then get doubled."
+ },
+ "co2": {
+  "answer": 0,
+  "explain": "The for clauses nest left to right, like nested for loops written in the same order."
+ },
+ "co3": {
+  "answer": 0,
+  "explain": "Dict comprehension: {key: value for ...}."
+ },
+ "co4": {
+  "answer": 3,
+  "explain": "Set comprehension: braces without key: value. Duplicates collapse."
+ },
+ "co5": {
+  "answer": 0,
+  "explain": "Generator expressions use parentheses and are lazy. `sum(x*x for x in data)` needs no extra brackets."
+ },
+ "co6": {
+  "answer": 0,
+  "explain": "if/else before `for` transforms each item. An `if` after the for filters items out."
+ },
+ "co7": {
+  "answer": 2,
+  "explain": "Read it as: for row in m: for y in row: yield y."
+ },
+ "co8": {
+  "answer": 3,
+  "explain": "In Python 3, comprehension variables live in their own scope and don't leak."
+ },
+ "co9": {
+  "answer": 2,
+  "explain": "Generators are single-use. The second sum sees an exhausted generator."
+ },
+ "co10": {
+  "answer": 1,
+  "explain": "*m unpacks the rows as separate arguments. zip pairs up the i-th items."
+ },
+ "co11": {
+  "answer": 1,
+  "explain": "With brackets, the whole list is built before any() starts."
+ },
+ "co12": {
+  "answer": 0,
+  "explain": "When inverting a dict, duplicate values collide and the last one wins."
+ },
+ "co13": {
+  "answer": 2,
+  "explain": "Multiple ifs are ANDed: odd and not divisible by 3."
+ },
+ "co14": {
+  "answer": 0,
+  "explain": "A comprehension builds a value. Use a plain loop for side effects or complex logic. Readability counts."
+ },
+ "pc-comp.w1": {
+  "check": "assert squares_of_odds([1, 2, 3, 4, 5]) == [1, 9, 25]\nassert squares_of_odds([]) == []",
+  "solution": "def squares_of_odds(xs):\n    return [x * x for x in xs if x % 2]",
+  "explain": "The filter goes at the end: [expression for item in iterable if condition]."
+ },
+ "dco1": {
+  "answer": 2,
+  "explain": "x=0 has an empty inner range, x=1 gives y=0, x=2 gives y=0 and y=1."
+ },
+ "dco2": {
+  "answer": 3,
+  "explain": "A set comprehension keeps only the unique results."
+ },
+ "dco3": {
+  "answer": 0,
+  "explain": "A neat counting idiom (or \"banana\".count(\"a\"))."
+ },
+ "dco4": {
+  "answer": 1,
+  "explain": "A comprehension inside a comprehension builds a nested list (the inner one runs per r)."
+ },
+ "dco5": {
+  "answer": 0,
+  "explain": "The generator holds a reference to the same list and only iterates when consumed, so it sees the appended 4."
+ },
+ "dco6": {
+  "answer": 0,
+  "explain": "The outermost iterable is evaluated right away, when the generator is created. Rebinding the name later doesn't matter."
+ },
+ "dco7": {
+  "answer": 1,
+  "explain": "Filter first (len > 2), then transform."
+ },
+ "dco8": {
+  "answer": 3,
+  "explain": "A conditional expression in the output position transforms each item."
+ },
+ "dco9": {
+  "answer": 3,
+  "explain": "Duplicate keys: the last value wins."
+ },
+ "dco10": {
+  "answer": 0,
+  "explain": "Pass a generator to max/min, or use key= to compare by a property."
+ },
+ "dco11": {
+  "answer": 2,
+  "explain": "zip + dict is a quick way to pair keys with values. map applies a function to every item."
+ },
+ "dco12": {
+  "answer": 2,
+  "explain": "all() of an empty iterable is True (vacuous truth). any() of an empty iterable is False."
+ },
+ "fh1": {
+  "answer": 1,
+  "explain": "Multiplying repeats the same inner list. The comprehension creates three separate lists."
+ },
+ "fh2": {
+  "answer": 1,
+  "explain": "Adding a duplicate does nothing. discard ignores missing items (remove would raise KeyError)."
+ },
+ "fh3": {
+  "answer": 1,
+  "explain": "fromkeys uses the same default object for every key. Use {k: [] for k in keys}."
+ },
+ "fh4": {
+  "answer": 1,
+  "explain": "With a negative step, the slice starts at index 4 and stops before index 1."
+ },
+ "fh5": {
+  "answer": 0,
+  "explain": "Missing keys count as 0 in a Counter. i and s tie at 4; most_common keeps first-seen order for ties, and i appears first."
+ },
+ "fh6": {
+  "explain": "Result: {\"a\": [\"ant\", \"asp\"], \"b\": [\"bee\"]}.",
+  "lines": [
+   "from collections import defaultdict",
+   "groups = defaultdict(list)",
+   "for w in [\"ant\", \"bee\", \"asp\"]:",
+   "    groups[w[0]].append(w)",
+   "print(dict(groups))"
+  ]
+ },
+ "pc-wyrm.h1": {
+  "answer": 3,
+  "explain": "Default values are evaluated once, when the function is defined. The same list is shared between calls; use L=None and create a new list inside."
+ },
+ "pc-wyrm.h2": {
+  "answer": 2,
+  "explain": "Multiplying the outer list copies the reference: both rows are the same inner list. Use [[0] * 2 for _ in range(2)]."
+ },
+ "pc-wyrm.h3": {
+  "answer": 1,
+  "explain": "Closures capture variables, not values (late binding). By the time they run, i is 2. Fix: lambda i=i: i."
+ },
+ "pc-wyrm.h4": {
+  "answer": 2,
+  "explain": "a.n.append mutates the shared class attribute. b.n = [2] creates an instance attribute that shadows it, only for b."
+ },
+ "pc-wyrm.h5": {
+  "answer": 2,
+  "explain": "finally always runs, and a return inside it overrides the pending return (and even swallows exceptions). Avoid returning from finally."
+ },
+ "pc-wyrm.h6": {
+  "answer": 2,
+  "explain": "+= on a list mutates it in place first, then the tuple item assignment fails with TypeError. The list was already changed."
+ },
+ "pc-wyrm.h7": {
+  "answer": 1,
+  "explain": "round() uses banker's rounding (to the nearest even number), and 0.1 + 0.2 is 0.30000000000000004 in binary floating point. Use math.isclose or Decimal."
+ },
+ "pc-wyrm.h8": {
+  "answer": 0,
+  "explain": "True == 1 == 1.0 and they hash the same, so they are one key. The first key object is kept, the last value wins."
+ },
+ "h1": {
+  "answer": 1,
+  "explain": "The default list is shared between calls (1, 2). An explicit [] is fresh (1). The next default call sees the shared list again (3)."
+ },
+ "h2": {
+  "answer": 0,
+  "explain": "a[:] is a copy. `+=` on a list mutates it in place (extend), so c, an alias, sees 4 items."
+ },
+ "h3": {
+  "answer": 0,
+  "explain": "Tuples are immutable, so `+=` builds a new tuple and rebinds t. u still points at the old one."
+ },
+ "h4": {
+  "answer": 3,
+  "explain": "Use counts[w] = counts.get(w, 0) + 1, a defaultdict(int), or collections.Counter(text.split())."
+ },
+ "h5": {
+  "answer": 3,
+  "explain": "Defining __eq__ without __hash__ makes instances unhashable. Building the set {A(1)} raises TypeError before print runs, even though == and list membership would work."
+ },
+ "h6": {
+  "answer": 1,
+  "explain": "The return value is computed, then finally runs (printing) before the function actually returns."
+ },
+ "h7": {
+  "answer": 3,
+  "explain": "Removing while iterating shifts indices and can skip elements. Here it happens to work, but with [2, 4] you would get [4]. Iterate over a copy or use a comprehension."
+ },
+ "h8": {
+  "answer": 3,
+  "explain": "After removing 2, 4 moves to index 0 while the loop moves on to index 1 (5). 4 is skipped. Classic bug."
+ },
+ "h9": {
+  "answer": 0,
+  "explain": "inner looks up x in the enclosing scope when called, not when defined. By then x is 30."
+ },
+ "h10": {
+  "answer": 1,
+  "explain": "i=1: j in {0} → 0. i=2: j in {0, 1} → 0, 2."
+ },
+ "h11": {
+  "answer": 0,
+  "explain": "A with block closes the file on any exit path. Also consider encoding=\"utf-8\"."
+ },
+ "h12": {
+  "answer": 2,
+  "explain": "d[1, 2] is the same as d[(1, 2)]. The comma makes a tuple."
+ },
+ "h13": {
+  "answer": 3,
+  "explain": "With no __bool__, truthiness uses __len__. 0 is falsy, 1 is truthy."
+ },
+ "h14": {
+  "answer": 1,
+  "explain": "list() consumes the generator. Membership on an exhausted generator finds nothing."
+ },
+ "h15": {
+  "answer": 0,
+  "explain": "Uppercase letters sort before lowercase (by code point). With key=str.lower, b and B tie, and the stable sort keeps their original order (b first)."
+ },
+ "h16": {
+  "answer": 3,
+  "explain": "`or` returns its first truthy operand, the ValueError class. Catch several with `except (A, B):`."
+ },
+ "h17": {
+  "answer": 3,
+  "explain": "== compares values. `is` compares identity. Two separately built lists are different objects. (Never use `is` for numbers.)"
+ },
+ "h18": {
+  "explain": "The class definition comes first, then the data, the sort, and the output: [\"b\", \"a\"].",
+  "lines": [
+   "class Player:",
+   "    def __init__(self, name, score):",
+   "        self.name, self.score = name, score",
+   "ps = [Player(\"a\", 3), Player(\"b\", 9)]",
+   "ps.sort(key=lambda p: p.score, reverse=True)",
+   "print([p.name for p in ps])"
+  ]
+ },
+ "h19": {
+  "explain": "Initialize the counter, open with a context manager, iterate lazily, filter blank lines.",
+  "lines": [
+   "count = 0",
+   "with open(\"log.txt\", encoding=\"utf-8\") as f:",
+   "    for line in f:",
+   "        if line.strip():",
+   "            count += 1",
+   "print(count)"
+  ]
+ },
+ "h20": {
+  "explain": "Define the exception class first, then raise it in try and catch it by type.",
+  "lines": [
+   "class InsufficientFunds(Exception):",
+   "    pass",
+   "try:",
+   "    raise InsufficientFunds(\"balance too low\")",
+   "except InsufficientFunds as e:",
+   "    print(\"Error:\", e)"
+  ]
+ },
+ "h21": {
+  "answer": 3,
+  "explain": "Small ints in a set print in hash order, which for small ints is ascending. The dict comprehension overwrites key \"a\" with the later word, avocado."
+ },
+ "h22": {
+  "answer": 0,
+  "explain": "SystemExit is a BaseException, not an Exception, so the handler doesn't catch it. finally still runs."
+ },
+ "brutal.pc-ouroboros.1": {
+  "answer": 0,
+  "explain": "list += mutates the list in place first, then the tuple item assignment fails. The TypeError is caught, but the list already changed."
+ },
+ "brutal.pc-ouroboros.2": {
+  "answer": 2,
+  "explain": "[[]] * 3 repeats the SAME inner list three times; += mutates it in place, so every slot shows the change."
+ },
+ "brutal.pc-ouroboros.3": {
+  "answer": 1,
+  "explain": "% takes the sign of the divisor, int() truncates toward zero, // floors toward negative infinity."
+ },
+ "brutal.pc-ouroboros.4": {
+  "answer": 3,
+  "explain": "In CPython hash(-1) is -2, because -1 is reserved as an error code in the C API."
+ },
+ "brutal.pc-ouroboros.5": {
+  "answer": 2,
+  "explain": "The lambdas close over the variable i, not its value; after the comprehension i is 2 for all of them."
+ },
+ "brutal.pc-ouroboros.6": {
+  "answer": 1,
+  "explain": "0.125 and 0.375 are exact in binary, so round-half-to-even applies: to 0.12 and 0.38."
+ },
+ "brutal.pc-ouroboros.7": {
+  "answer": 2,
+  "explain": "The assignment makes a local for the whole function body, so reading it before the assignment fails."
+ },
+ "brutal.pc-ouroboros.8": {
+  "answer": 2,
+  "explain": "The default list is created once and shared by every call."
+ },
+ "f1-count": {
+  "tests": "assert count_words(\"The cat the\") == {\"the\": 2, \"cat\": 1}, 'count_words(\"The cat the\")'\nassert count_words(\"\") == {}, \"empty string should give {}\"\nassert count_words(\"a  b\\na\") == {\"a\": 2, \"b\": 1}, \"split on any whitespace\"",
+  "solution": "from collections import Counter\n\ndef count_words(text):\n    return dict(Counter(text.lower().split()))\n"
+ },
+ "f1-flatten": {
+  "tests": "assert flatten([[1, 2], [3], []]) == [1, 2, 3], \"flatten basic\"\nassert flatten([]) == [], \"flatten empty\"\nassert evens_squared([1, 2, 3, 4]) == [4, 16], \"evens_squared basic\"\nassert evens_squared([-2, 7]) == [4], \"negative evens count too\"",
+  "solution": "def flatten(grid):\n    return [x for row in grid for x in row]\n\ndef evens_squared(nums):\n    return [n * n for n in nums if n % 2 == 0]\n"
+ },
+ "f1-parse": {
+  "tests": "assert parse_ints([\"1\", \"x\", \" 3 \", None, 4.0]) == [1, 3, 4], \"mixed input\"\nassert parse_ints([]) == [], \"empty\"\nassert parse_ints([\"-7\"]) == [-7], \"negative numbers\"",
+  "solution": "def parse_ints(items):\n    result = []\n    for item in items:\n        try:\n            result.append(int(item))\n        except (ValueError, TypeError):\n            continue\n    return result\n"
+ },
+ "f2-vector": {
+  "tests": "assert Vector(1, 2) + Vector(3, 4) == Vector(4, 6), \"__add__ / __eq__\"\nassert repr(Vector(1, 2)) == \"Vector(1, 2)\", \"__repr__\"\nassert abs(Vector(3, 4)) == 5.0, \"__abs__\"\nassert len({Vector(1, 1), Vector(1, 1)}) == 1, \"__hash__ consistent with __eq__\"\nassert Vector(1, 2) != \"Vector(1, 2)\", \"comparing to other types should not crash\"",
+  "solution": "import math\n\nclass Vector:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n\n    def __add__(self, other):\n        return Vector(self.x + other.x, self.y + other.y)\n\n    def __eq__(self, other):\n        if not isinstance(other, Vector):\n            return NotImplemented\n        return (self.x, self.y) == (other.x, other.y)\n\n    def __hash__(self):\n        return hash((self.x, self.y))\n\n    def __repr__(self):\n        return f\"Vector({self.x}, {self.y})\"\n\n    def __abs__(self):\n        return math.hypot(self.x, self.y)\n"
+ },
+ "f2-stack": {
+  "tests": "s = Stack()\nassert not s, \"empty stack should be falsy\"\ns.push(1); s.push(2)\nassert len(s) == 2 and s, \"len / truthiness\"\nassert s.peek() == 2, \"peek returns top without removing\"\nassert s.pop() == 2 and s.pop() == 1, \"pop order (LIFO)\"\ntry:\n    s.pop()\n    raise AssertionError(\"pop on empty should raise IndexError\")\nexcept IndexError as e:\n    assert str(e) == \"empty stack\", \"message should be 'empty stack'\"",
+  "solution": "class Stack:\n    def __init__(self):\n        self._items = []\n\n    def push(self, item):\n        self._items.append(item)\n\n    def pop(self):\n        if not self._items:\n            raise IndexError(\"empty stack\")\n        return self._items.pop()\n\n    def peek(self):\n        if not self._items:\n            raise IndexError(\"empty stack\")\n        return self._items[-1]\n\n    def __len__(self):\n        return len(self._items)\n"
+ },
+ "f2-group": {
+  "tests": "r = group_by_length([\"bb\", \"a\", \"cc\", \"bb\"])\nassert r == {1: [\"a\"], 2: [\"bb\", \"cc\"]}, \"basic grouping, duplicates removed\"\nassert list(r) == [1, 2], \"keys ascending\"\nassert group_by_length([]) == {}, \"empty\"",
+  "solution": "from collections import defaultdict\n\ndef group_by_length(words):\n    groups = defaultdict(set)\n    for w in words:\n        groups[len(w)].add(w)\n    return {k: sorted(v) for k, v in sorted(groups.items())}\n"
+ },
+ "dp-deco.d1": {
+  "answer": 1,
+  "explain": "A decorator is just a callable that takes a function and returns a replacement."
+ },
+ "dp-deco.d2": {
+  "answer": 1,
+  "explain": "Decorators apply bottom-up: the nearest one wraps first."
+ },
+ "dp-deco.d3": {
+  "answer": 0,
+  "explain": "Without it, tracebacks, docs and tools see \"wrapper\" instead of your function."
+ },
+ "dp-deco.d4": {
+  "answer": 0,
+  "explain": "The wrapper replaced greet, and without functools.wraps its name is the inner function's: w."
+ },
+ "dp-deco.d5": {
+  "answer": 3,
+  "explain": "Decorators with arguments are factories: retry(3) builds the real decorator, which then wraps the function."
+ },
+ "dp-deco.d6": {
+  "answer": 1,
+  "explain": "That's why FastAPI's @app.get registers routes as soon as the module is imported."
+ },
+ "dp-deco.d7": {
+  "answer": 2,
+  "explain": "Calls with the same arguments return the cached result. Unhashable arguments like lists raise TypeError."
+ },
+ "dp-deco.d8": {
+  "answer": 0,
+  "explain": "@dataclass reads the annotations and adds __init__, __repr__ and __eq__ to the class."
+ },
+ "dp-deco.w1": {
+  "check": "@count_calls\ndef hi():\n    return \"hi\"\nhi(); hi()\nassert hi.calls == 2 and hi() == \"hi\" and hi.calls == 3\nassert hi.__name__ == \"hi\"",
+  "solution": "import functools\n\ndef count_calls(fn):\n    @functools.wraps(fn)\n    def wrapper(*args, **kwargs):\n        wrapper.calls += 1\n        return fn(*args, **kwargs)\n    wrapper.calls = 0\n    return wrapper",
+  "explain": "functools.wraps copies __name__ and __doc__. Functions are objects, so the wrapper can carry its own counter.",
+  "alts": [
+   {
+    "label": "a class as the decorator",
+    "code": "import functools\n\nclass count_calls:\n    def __init__(self, fn):\n        functools.update_wrapper(self, fn)\n        self.fn = fn\n        self.calls = 0\n    def __call__(self, *args, **kwargs):\n        self.calls += 1\n        return self.fn(*args, **kwargs)"
+   }
+  ]
+ },
+ "dp-gen.g1": {
+  "answer": 1,
+  "explain": "An iterable gives you an iterator via __iter__. An iterator also knows how to produce the next item."
+ },
+ "dp-gen.g2": {
+  "answer": 0,
+  "explain": "Each next() resumes the generator until the next yield."
+ },
+ "dp-gen.g3": {
+  "answer": 0,
+  "explain": "Generators are lazy. Nothing runs before you start iterating."
+ },
+ "dp-gen.g4": {
+  "answer": 0,
+  "explain": "islice takes the first three items from an infinite generator lazily."
+ },
+ "dp-gen.g5": {
+  "answer": 0,
+  "explain": "It also passes send() and throw() through, and evaluates to the subgenerator's return value."
+ },
+ "dp-gen.g6": {
+  "answer": 0,
+  "explain": "You can loop over a list many times because each loop gets a new iterator."
+ },
+ "dp-gen.g7": {
+  "answer": 1,
+  "explain": "Lazy pipelines (generators feeding generators) process huge inputs in tiny memory."
+ },
+ "dp-gen.g8": {
+  "answer": 3,
+  "explain": "You must prime a generator with next() (or send(None)) before sending a value."
+ },
+ "dp-gen.w1": {
+  "check": "import inspect\nassert inspect.isgeneratorfunction(chunks)\nassert list(chunks([1, 2, 3, 4, 5], 2)) == [[1, 2], [3, 4], [5]]\nassert list(chunks([], 3)) == []",
+  "solution": "def chunks(xs, n):\n    for i in range(0, len(xs), n):\n        yield xs[i:i + n]",
+  "explain": "yield makes it lazy: each chunk is produced only when asked for.",
+  "alts": [
+   {
+    "label": "itertools.islice, works on any iterable",
+    "code": "from itertools import islice\n\ndef chunks(xs, n):\n    it = iter(xs)\n    while chunk := list(islice(it, n)):\n        yield chunk"
+   }
+  ]
+ },
+ "dp-ctx.c1": {
+  "answer": 2,
+  "explain": "The value you yield is what `as` binds to."
+ },
+ "dp-ctx.c2": {
+  "answer": 2,
+  "explain": "Returning True from __exit__ suppresses the exception."
+ },
+ "dp-ctx.c3": {
+  "answer": 0,
+  "explain": "suppress swallows only the exceptions you list."
+ },
+ "dp-ctx.c4": {
+  "answer": 2,
+  "explain": "reduce folds the list: ((1*2)*3)*4."
+ },
+ "dp-ctx.c5": {
+  "answer": 1,
+  "explain": "filter keeps odd numbers (1, 3), then map doubles them."
+ },
+ "dp-ctx.c6": {
+  "answer": 2,
+  "explain": "If it needs a statement, write a def."
+ },
+ "dp-ctx.c7": {
+  "answer": 1,
+  "explain": "partial pre-fills arguments: int(\"101\", base=2)."
+ },
+ "dp-ctx.c8": {
+  "answer": 3,
+  "explain": "ExitStack.enter_context() registers each manager, and all are closed in reverse order."
+ },
+ "dp-ctx.w1": {
+  "check": "with ignore_value_error():\n    int(\"x\")\ntry:\n    with ignore_value_error():\n        raise KeyError(\"k\")\n    assert False, \"KeyError should escape\"\nexcept KeyError:\n    pass",
+  "solution": "from contextlib import contextmanager\n\n@contextmanager\ndef ignore_value_error():\n    try:\n        yield\n    except ValueError:\n        pass",
+  "explain": "With @contextmanager the exception is re-raised at the yield; catching it there suppresses it. contextlib.suppress(ValueError) is the built-in version.",
+  "alts": [
+   {
+    "label": "a class with __enter__/__exit__",
+    "code": "class ignore_value_error:\n    def __enter__(self):\n        return self\n    def __exit__(self, exc_type, exc, tb):\n        return exc_type is not None and issubclass(exc_type, ValueError)"
+   },
+   {
+    "label": "the standard library already has it",
+    "code": "from contextlib import suppress\n\ndef ignore_value_error():\n    return suppress(ValueError)"
+   }
+  ]
+ },
+ "dp-obj.o1": {
+  "answer": 2,
+  "explain": "type(x) == Base is False for subclasses, which breaks polymorphism."
+ },
+ "dp-obj.o2": {
+  "answer": 3,
+  "explain": "getattr/setattr/hasattr work with attribute names as strings."
+ },
+ "dp-obj.o3": {
+  "answer": 1,
+  "explain": "__getattribute__ runs on every access, so overriding it is easy to get wrong."
+ },
+ "dp-obj.o4": {
+  "answer": 0,
+  "explain": "C3 linearization: D first, then its bases in order, with A (shared) only after both."
+ },
+ "dp-obj.o5": {
+  "answer": 2,
+  "explain": "property, classmethod, staticmethod and functions (bound methods) are all descriptors."
+ },
+ "dp-obj.o6": {
+  "answer": 1,
+  "explain": "x lives on the class, not in the instance __dict__, but dir() lists class attributes too."
+ },
+ "dp-obj.o7": {
+  "answer": 2,
+  "explain": "Inside it, call super().__setattr__(name, value) to actually store the value."
+ },
+ "dp-obj.o8": {
+  "answer": 0,
+  "explain": "That's what makes cooperative multiple inheritance (mixins) work."
+ },
+ "dp-obj.w1": {
+  "check": "s = Strict()\ns.x = 1; s.y = 2\nassert (s.x, s.y) == (1, 2)\ntry:\n    s.z = 3\n    assert False, \"z should be rejected\"\nexcept AttributeError:\n    pass",
+  "solution": "class Strict:\n    allowed = {\"x\", \"y\"}\n    def __setattr__(self, name, value):\n        if name not in self.allowed:\n            raise AttributeError(name)\n        super().__setattr__(name, value)",
+  "explain": "Call super().__setattr__ to actually store the value; assigning self.name inside __setattr__ would recurse forever. __slots__ = (\"x\", \"y\") is another way."
+ },
+ "dp-imp.i1": {
+  "answer": 2,
+  "explain": "importlib.reload(module) forces re-execution."
+ },
+ "dp-imp.i2": {
+  "answer": 2,
+  "explain": "This is how plugin systems load modules dynamically."
+ },
+ "dp-imp.i3": {
+  "answer": 3,
+  "explain": "Since PEP 420, folders without it can be namespace packages."
+ },
+ "dp-imp.i4": {
+  "answer": 2,
+  "explain": "Relative imports need the module to know its package. Scripts run as __main__ have none."
+ },
+ "dp-imp.i5": {
+  "answer": 0,
+  "explain": "Fix it by moving shared code into a third module, or importing inside a function."
+ },
+ "dp-imp.i6": {
+  "answer": 0,
+  "explain": "Never name your modules after stdlib or popular packages."
+ },
+ "dp-imp.i7": {
+  "answer": 1,
+  "explain": "It's only \"__main__\" for the module being run directly."
+ },
+ "dp-imp.i8": {
+  "answer": 0,
+  "explain": "python -m site shows the paths. Each venv has its own site-packages."
+ },
+ "dp-imp.w1": {
+  "check": "import os.path, json\nassert load(\"json\") is json\nassert load(\"os.path\") is os.path",
+  "solution": "import importlib\n\ndef load(name):\n    return importlib.import_module(name)",
+  "explain": "importlib.import_module returns the leaf module; __import__(\"os.path\") would return the top-level os package."
+ },
+ "dp-mem.m1": {
+  "answer": 0,
+  "explain": "The cyclic GC is an extra safety net for reference cycles."
+ },
+ "dp-mem.m2": {
+  "answer": 1,
+  "explain": "Two objects that point to each other keep each other's count above zero."
+ },
+ "dp-mem.m3": {
+  "answer": 1,
+  "explain": "The object lives on if other references exist."
+ },
+ "dp-mem.m4": {
+  "answer": 2,
+  "explain": "WeakValueDictionary drops entries once nothing else uses them."
+ },
+ "dp-mem.m5": {
+  "answer": 1,
+  "explain": "Most objects die young, so checking young ones often is cheap and effective."
+ },
+ "dp-mem.m6": {
+  "answer": 2,
+  "explain": "with and try/finally give deterministic cleanup."
+ },
+ "dp-mem.m7": {
+  "answer": 1,
+  "explain": "Use it for curiosity, not logic."
+ },
+ "dp-mem.m8": {
+  "answer": 2,
+  "explain": "Use == for values. Reserve is for None and other singletons."
+ },
+ "dp-mem.w1": {
+  "check": "n = Node(1, Node(2))\nassert n.next.value == 2 and n.value == 1\nassert not hasattr(n, \"__dict__\")",
+  "solution": "class Node:\n    __slots__ = (\"value\", \"next\")\n    def __init__(self, value, next=None):\n        self.value = value\n        self.next = next",
+  "explain": "__slots__ replaces the per-instance dict with fixed storage: less memory, faster access, no new attributes."
+ },
+ "dp-async.a1": {
+  "answer": 1,
+  "explain": "Forgetting await gives you \"coroutine was never awaited\" warnings."
+ },
+ "dp-async.a2": {
+  "answer": 1,
+  "explain": "asyncio.run creates the event loop, runs main until it completes, then closes the loop."
+ },
+ "dp-async.a3": {
+  "answer": 3,
+  "explain": "gather runs both concurrently and returns the results in argument order."
+ },
+ "dp-async.a4": {
+  "answer": 1,
+  "explain": "Use await asyncio.sleep, an async library, or offload with asyncio.to_thread."
+ },
+ "dp-async.a5": {
+  "answer": 1,
+  "explain": "Coroutines wait concurrently. They don't compute in parallel."
+ },
+ "dp-async.a6": {
+  "answer": 2,
+  "explain": "Keep a reference to the task, or it might be garbage-collected."
+ },
+ "dp-async.a7": {
+  "answer": 2,
+  "explain": "In a normal def, await is a SyntaxError."
+ },
+ "dp-async.a8": {
+  "answer": 0,
+  "explain": "asyncio.timeout is the modern (3.11+) way."
+ },
+ "dp-async.w1": {
+  "accept": [
+   "res = await asyncio.gather(a(), b())",
+   "res = await gather(a(), b())"
+  ],
+  "solution": "res = await asyncio.gather(a(), b())",
+  "explain": "asyncio.gather schedules both and returns their results in order. Awaiting them one after another would run them sequentially."
+ },
+ "dp-conc.t1": {
+  "answer": 1,
+  "explain": "Threads still help when they spend time waiting on I/O. Python 3.13+ has an optional free-threaded build."
+ },
+ "dp-conc.t2": {
+  "answer": 0,
+  "explain": "Each process has its own interpreter and GIL, so they really run in parallel."
+ },
+ "dp-conc.t3": {
+  "answer": 2,
+  "explain": "I/O-bound work releases the GIL while waiting."
+ },
+ "dp-conc.t4": {
+  "answer": 3,
+  "explain": "+= is a read, then an add, then a write, and a thread switch can happen in between."
+ },
+ "dp-conc.t5": {
+  "answer": 2,
+  "explain": "Spawn is the default on Windows and macOS."
+ },
+ "dp-conc.t6": {
+  "answer": 2,
+  "explain": "Arguments and results are pickled between processes."
+ },
+ "dp-conc.t7": {
+  "answer": 0,
+  "explain": "Cooperative switching means fewer race windows, but one blocking call stalls everyone."
+ },
+ "dp-conc.t8": {
+  "answer": 0,
+  "explain": "Daemon threads are fine for heartbeat-style helpers, but not for work that must finish."
+ },
+ "dp-conc.w1": {
+  "accept": [
+   "results = list(ex.map(fetch, urls))",
+   "results = [r for r in ex.map(fetch, urls)]",
+   "results = [f.result() for f in [ex.submit(fetch, u) for u in urls]]"
+  ],
+  "solution": "results = list(ex.map(fetch, urls))",
+  "explain": "Executor.map keeps the input order. Threads suit I/O-bound work like fetching URLs; use ProcessPoolExecutor for CPU-bound work because of the GIL."
+ },
+ "dp-tools.x1": {
+  "answer": 3,
+  "explain": "store_true sets args.verbose to True when the flag is present."
+ },
+ "dp-tools.x2": {
+  "answer": 1,
+  "explain": "type=int converts values; default= sets fallbacks."
+ },
+ "dp-tools.x3": {
+  "answer": 1,
+  "explain": "It calls pdb.set_trace() by default. PYTHONBREAKPOINT=0 disables it."
+ },
+ "dp-tools.x4": {
+  "answer": 3,
+  "explain": "n runs the next line without entering calls, p expr prints, l lists source, w shows the stack."
+ },
+ "dp-tools.x5": {
+  "answer": 1,
+  "explain": "For data exchange use JSON. Pickle is only for data you produced yourself."
+ },
+ "dp-tools.x6": {
+  "answer": 0,
+  "explain": "shelve stores pickled values by key. sqlite3 gives you a full SQL database with no server."
+ },
+ "dp-tools.x7": {
+  "answer": 1,
+  "explain": "timeit runs the snippet many times and reports the best timing."
+ },
+ "dp-tools.x8": {
+  "answer": 1,
+  "explain": "cProfile reports calls and timings per function. snakeviz can visualize the output."
+ },
+ "dp-tools.w1": {
+  "check": "p = make_parser()\na = p.parse_args([\"data.csv\", \"--verbose\"])\nassert a.path == \"data.csv\" and a.verbose is True\nassert p.parse_args([\"x\"]).verbose is False",
+  "solution": "import argparse\n\ndef make_parser():\n    p = argparse.ArgumentParser()\n    p.add_argument(\"path\")\n    p.add_argument(\"--verbose\", action=\"store_true\")\n    return p",
+  "explain": "action=\"store_true\" makes a boolean flag that defaults to False."
+ },
+ "dp-boss.dh1": {
+  "answer": 1,
+  "explain": "repeat(3) builds the decorator, which wraps hi in a loop."
+ },
+ "dp-boss.dh2": {
+  "answer": 1,
+  "explain": "A generator's return value goes into StopIteration.value. list() ignores it."
+ },
+ "dp-boss.dh3": {
+  "answer": 2,
+  "explain": "super() follows the MRO D, B, C, A, so each class is called once."
+ },
+ "dp-boss.dh4": {
+  "answer": 2,
+  "explain": "x exists, so __getattr__ isn't called. y is missing, so __getattr__ answers."
+ },
+ "dp-boss.dh5": {
+  "answer": 2,
+  "explain": "Both start together, and b sleeps less, so it prints first."
+ },
+ "dp-boss.dh6": {
+  "answer": 3,
+  "explain": "Functions are objects: the counter lives on the wrapper function itself."
+ },
+ "dp-boss.dh7": {
+  "answer": 3,
+  "explain": "Cache keys must be hashable: pass a tuple instead."
+ },
+ "dp-boss.dh8": {
+  "explain": "Imports first, then the decorator and generator. try/finally guarantees the print even on errors.",
+  "lines": [
+   "import time",
+   "from contextlib import contextmanager",
+   "@contextmanager",
+   "def timer():",
+   "    start = time.perf_counter()",
+   "    try:",
+   "        yield",
+   "    finally:",
+   "        print(time.perf_counter() - start)"
+  ]
+ },
+ "brutal.dp-boss.1": {
+  "answer": 0,
+  "explain": "`continue` inside finally swallows the pending return, so the loop runs to the end. (Newer Pythons warn about it, but it still runs.)"
+ },
+ "brutal.dp-boss.2": {
+  "answer": 3,
+  "explain": "send(5) resumes the generator: the paused yield evaluates to 5, so x is 5 and the next yield gives 10."
+ },
+ "brutal.dp-boss.3": {
+  "answer": 2,
+  "explain": "Calling a class calls type(cls).__call__; the metaclass overrides it and never builds an instance."
+ },
+ "brutal.dp-boss.4": {
+  "answer": 0,
+  "explain": "A descriptor with only __get__ is a non-data descriptor: the instance __dict__ wins over it."
+ },
+ "brutal.dp-boss.5": {
+  "answer": 3,
+  "explain": "Defining __eq__ without __hash__ sets __hash__ to None, so instances become unhashable."
+ },
+ "brutal.dp-boss.6": {
+  "answer": 2,
+  "explain": "Deleting the last reference closes the paused generator: GeneratorExit runs its finally block."
+ },
+ "brutal.dp-boss.7": {
+  "answer": 0,
+  "explain": "Calling an async function only creates a coroutine object; nothing runs until it is awaited."
+ },
+ "brutal.dp-boss.8": {
+  "answer": 0,
+  "explain": "super() follows the MRO of the instance (C, B, A, object), so B.hi runs, then A.hi through super()."
+ },
+ "df-memo": {
+  "tests": "calls = []\n@memoize\ndef sq(x):\n    calls.append(x)\n    return x * x\nassert sq(3) == 9 and sq(3) == 9, \"returns the result\"\nassert calls == [3], \"second call must come from the cache\"\nassert sq(4) == 16 and calls == [3, 4], \"different args are computed\"\nassert sq.__name__ == \"sq\", \"use functools.wraps\"",
+  "solution": "import functools\n\ndef memoize(fn):\n    cache = {}\n    @functools.wraps(fn)\n    def wrapper(*args):\n        if args not in cache:\n            cache[args] = fn(*args)\n        return cache[args]\n    return wrapper\n"
+ },
+ "df-chunks": {
+  "tests": "assert list(chunks(range(5), 2)) == [[0, 1], [2, 3], [4]], \"basic\"\nassert list(chunks([], 3)) == [], \"empty\"\nimport itertools\nit = chunks(itertools.count(), 3)\nassert next(it) == [0, 1, 2] and next(it) == [3, 4, 5], \"must be lazy\"",
+  "solution": "def chunks(iterable, n):\n    batch = []\n    for item in iterable:\n        batch.append(item)\n        if len(batch) == n:\n            yield batch\n            batch = []\n    if batch:\n        yield batch\n"
+ },
+ "df-catch": {
+  "tests": "with Catch(ValueError) as c:\n    int(\"x\")\nassert isinstance(c.error, ValueError), \"stores the exception\"\nwith Catch(KeyError) as c2:\n    pass\nassert c2.error is None, \"no error\"\ntry:\n    with Catch(KeyError):\n        1 / 0\n    raise AssertionError(\"ZeroDivisionError should propagate\")\nexcept ZeroDivisionError:\n    pass",
+  "solution": "class Catch:\n    def __init__(self, *exc_types):\n        self.exc_types = exc_types\n        self.error = None\n\n    def __enter__(self):\n        return self\n\n    def __exit__(self, et, e, tb):\n        if et is not None and issubclass(et, self.exc_types):\n            self.error = e\n            return True\n        return False\n"
+ },
+ "ws-http.1": {
+  "answer": 1,
+  "explain": "Your Angular app calling /api/users is a client consuming a web service."
+ },
+ "ws-http.2": {
+  "answer": 2,
+  "explain": "State is layered on top with cookies, tokens or sessions."
+ },
+ "ws-http.3": {
+  "answer": 1,
+  "explain": "WebSockets and SSE later allow server push over a connection the client opened."
+ },
+ "ws-http.4": {
+  "answer": 1,
+  "explain": "JSON has object, array, string, number, boolean and null. Dates travel as strings (usually ISO 8601)."
+ },
+ "ws-http.5": {
+  "answer": 2,
+  "explain": "JSON also allows no comments and no trailing commas."
+ },
+ "ws-http.6": {
+  "answer": 2,
+  "explain": "None becomes null, True becomes true."
+ },
+ "ws-http.7": {
+  "answer": 3,
+  "explain": "Request line, headers, blank line, then the optional body."
+ },
+ "ws-http.8": {
+  "answer": 1,
+  "explain": "Content-Type describes the body being sent. Accept describes what the client wants back."
+ },
+ "ws-http.w1": {
+  "check": "assert get_name('{\"name\": \"Ada\", \"age\": 36}') == \"Ada\"\nassert get_name(\"{}\") is None",
+  "solution": "import json\n\ndef get_name(body):\n    return json.loads(body).get(\"name\")",
+  "explain": "json.loads turns the JSON text into a dict; .get returns None for a missing key.",
+  "alts": [
+   {
+    "label": "guard against a body that is not an object",
+    "code": "import json\n\ndef get_name(body):\n    data = json.loads(body)\n    return data.get(\"name\") if isinstance(data, dict) else None"
+   }
+  ]
+ },
+ "ws-methods.1": {
+  "answer": 2,
+  "explain": "Safe methods can be cached and prefetched without side effects."
+ },
+ "ws-methods.2": {
+  "answer": 2,
+  "explain": "Sending the same POST twice can create two resources."
+ },
+ "ws-methods.3": {
+  "answer": 1,
+  "explain": "With PUT, missing fields are typically reset."
+ },
+ "ws-methods.4": {
+  "answer": 1,
+  "explain": "The Location header points at /users/42."
+ },
+ "ws-methods.5": {
+  "answer": 0,
+  "explain": "204 means success with no body."
+ },
+ "ws-methods.6": {
+  "answer": 3,
+  "explain": "400 is a malformed request, 404 a missing resource, 500 an unhandled server error."
+ },
+ "ws-methods.7": {
+  "answer": 2,
+  "explain": "Rate limiters return 429."
+ },
+ "ws-methods.8": {
+  "answer": 2,
+  "explain": "ETags let clients skip re-downloading unchanged data."
+ },
+ "ws-methods.w1": {
+  "accept": [
+   "201 Created"
+  ],
+  "solution": "201 Created",
+  "explain": "201 Created says a new resource exists; the response usually carries a Location header pointing to it. 200 OK is for a plain success."
+ },
+ "ws-rest.1": {
+  "answer": 1,
+  "explain": "The others are client-server, cacheable, uniform interface and layered system (plus optional code on demand)."
+ },
+ "ws-rest.2": {
+  "answer": 0,
+  "explain": "URLs name resources (nouns); HTTP methods are the verbs."
+ },
+ "ws-rest.3": {
+  "answer": 1,
+  "explain": "Level 0: a single endpoint (the \"swamp of POX\"). Level 1: resources. Level 2: verbs. Level 3: hypermedia."
+ },
+ "ws-rest.4": {
+  "answer": 0,
+  "explain": "For example, an order response includes links to \"cancel\" or \"pay\"."
+ },
+ "ws-rest.5": {
+  "answer": 0,
+  "explain": "Nest a resource when it belongs to its parent."
+ },
+ "ws-rest.6": {
+  "answer": 0,
+  "explain": "Query parameters handle filtering, sorting and pagination."
+ },
+ "ws-rest.7": {
+  "answer": 2,
+  "explain": "URL prefixes are the simplest and most visible option."
+ },
+ "ws-rest.8": {
+  "answer": 2,
+  "explain": "gRPC and JSON-RPC are RPC style. Both styles are valid; REST is common for public APIs."
+ },
+ "ws-rest.w1": {
+  "accept": [
+   "/posts/42/comments/7",
+   "/posts/42/comments/7/"
+  ],
+  "solution": "/posts/42/comments/7",
+  "explain": "Resources are nouns, collections are plural, and nesting shows ownership. The verb comes from the HTTP method, not the URL."
+ },
+ "ws-auth.1": {
+  "answer": 0,
+  "explain": "Anyone who sees the header can decode the credentials."
+ },
+ "ws-auth.2": {
+  "answer": 0,
+  "explain": "Avoid putting tokens in URLs: they end up in logs and browser history."
+ },
+ "ws-auth.3": {
+  "answer": 2,
+  "explain": "The signature covers the header and payload."
+ },
+ "ws-auth.4": {
+  "answer": 3,
+  "explain": "Never put passwords or secrets in a JWT. Always verify the signature and the exp claim."
+ },
+ "ws-auth.5": {
+  "answer": 1,
+  "explain": "\"Log in with Google\" is OIDC built on top of OAuth 2.0."
+ },
+ "ws-auth.6": {
+  "answer": 2,
+  "explain": "The implicit flow is deprecated. Client Credentials is for server-to-server calls."
+ },
+ "ws-auth.7": {
+  "answer": 2,
+  "explain": "Examples: Okta, Azure AD/Entra, Keycloak."
+ },
+ "ws-auth.8": {
+  "answer": 2,
+  "explain": "Store refresh tokens carefully (httpOnly cookies on the web)."
+ },
+ "ws-auth.w1": {
+  "check": "assert bearer_token(\"Bearer abc.def\") == \"abc.def\"\nassert bearer_token(\"bearer xyz\") == \"xyz\"\nassert bearer_token(\"Basic dXNlcg==\") is None\nassert bearer_token(None) is None",
+  "solution": "def bearer_token(header):\n    if not header:\n        return None\n    scheme, _, token = header.partition(\" \")\n    return token if scheme.lower() == \"bearer\" and token else None",
+  "explain": "The header is \"<scheme> <credentials>\". partition splits once and never raises.",
+  "alts": [
+   {
+    "label": "split with a limit",
+    "code": "def bearer_token(header):\n    parts = (header or \"\").split(\" \", 1)\n    if len(parts) == 2 and parts[0].lower() == \"bearer\" and parts[1]:\n        return parts[1]\n    return None"
+   }
+  ]
+ },
+ "ws-api.1": {
+  "answer": 2,
+  "explain": "You still meet it in banking, government and legacy enterprise systems."
+ },
+ "ws-api.2": {
+  "answer": 1,
+  "explain": "Clients generate stubs from the WSDL."
+ },
+ "ws-api.3": {
+  "answer": 0,
+  "explain": "Swagger UI renders it as interactive docs. FastAPI generates it automatically."
+ },
+ "ws-api.4": {
+  "answer": 3,
+  "explain": "Generated clients keep the frontend in sync with backend models."
+ },
+ "ws-api.5": {
+  "answer": 3,
+  "explain": "Design-first helps when several teams agree on a contract up front."
+ },
+ "ws-api.6": {
+  "answer": 3,
+  "explain": "Microservices evolved from SOA ideas, with smaller, independently deployable services."
+ },
+ "ws-api.7": {
+  "answer": 3,
+  "explain": "ROA is basically REST principles applied as an architecture."
+ },
+ "ws-api.8": {
+  "answer": 3,
+  "explain": "Pick REST for most new public APIs. SOAP only when integration demands it."
+ },
+ "ws-api.w1": {
+  "accept": [
+   "/users/{id}"
+  ],
+  "solution": "/users/{id}",
+  "explain": "OpenAPI uses curly braces for path parameters; the parameter is then described under \"parameters\" with in: path."
+ },
+ "ws-transport.1": {
+  "answer": 2,
+  "explain": "TLS stops eavesdropping and tampering, and proves you're talking to the real server."
+ },
+ "ws-transport.2": {
+  "answer": 1,
+  "explain": "HTTP/1.1 needed several connections to avoid head-of-line blocking."
+ },
+ "ws-transport.3": {
+  "answer": 1,
+  "explain": "QUIC avoids TCP's head-of-line blocking and speeds up connection setup."
+ },
+ "ws-transport.4": {
+  "answer": 1,
+  "explain": "ws:// and wss:// URLs are used for chat, live dashboards and games."
+ },
+ "ws-transport.5": {
+  "answer": 1,
+  "explain": "It's great for service-to-service calls. Browsers need gRPC-Web."
+ },
+ "ws-transport.6": {
+  "answer": 3,
+  "explain": "SSE is simpler than WebSockets when you only need server-to-client messages."
+ },
+ "ws-transport.7": {
+  "answer": 0,
+  "explain": "CORS is enforced by browsers based on the response headers the server sends."
+ },
+ "ws-transport.8": {
+  "answer": 1,
+  "explain": "Custom headers like Authorization or JSON bodies trigger preflights."
+ },
+ "ws-transport.w1": {
+  "accept": [
+   "Access-Control-Allow-Origin: *"
+  ],
+  "solution": "Access-Control-Allow-Origin: *",
+  "explain": "The browser enforces CORS; the server opts in with Access-Control-Allow-Origin. \"*\" cannot be combined with credentials."
+ },
+ "ws-boss.1": {
+  "answer": 0,
+  "explain": "Payment APIs (Stripe, for example) store the key and the first response."
+ },
+ "ws-boss.2": {
+  "answer": 3,
+  "explain": "401 means \"authenticate again\". The client can use its refresh token."
+ },
+ "ws-boss.3": {
+  "answer": 3,
+  "explain": "They are authenticated but not authorized."
+ },
+ "ws-boss.4": {
+  "answer": 1,
+  "explain": "Optimistic concurrency control prevents lost updates."
+ },
+ "ws-boss.5": {
+  "answer": 2,
+  "explain": "DELETE is idempotent but not safe. POST is neither."
+ },
+ "ws-boss.6": {
+  "answer": 1,
+  "explain": "SSE is one-way. WebSockets are full duplex."
+ },
+ "ws-boss.7": {
+  "answer": 3,
+  "explain": "Hypermedia controls tell the client what it can do next."
+ },
+ "ws-boss.8": {
+  "answer": 3,
+  "explain": "Send it in the Authorization header instead."
+ },
+ "brutal.ws-boss.1": {
+  "answer": 2,
+  "explain": "A failed If-Match precondition is 412. 428 is for when the server demands a precondition the client did not send."
+ },
+ "brutal.ws-boss.2": {
+  "answer": 0,
+  "explain": "Safe means read-only (GET, HEAD, OPTIONS, TRACE). PUT and DELETE change state but repeating them has the same effect."
+ },
+ "brutal.ws-boss.3": {
+  "answer": 2,
+  "explain": "CONTINUATION frames carry the rest of a header block, and nothing else may be interleaved on that connection until it ends."
+ },
+ "brutal.ws-boss.4": {
+  "answer": 2,
+  "explain": "Access-Control-Max-Age says how long the preflight answer may be reused."
+ },
+ "brutal.ws-boss.5": {
+  "answer": 2,
+  "explain": "The challenge goes with the authorization request; the original verifier proves possession at the token request."
+ },
+ "brutal.ws-boss.6": {
+  "answer": 1,
+  "explain": "RFC 8470: 425 Too Early protects against replay of 0-RTT early data."
+ },
+ "brutal.ws-boss.7": {
+  "answer": 2,
+  "explain": "Lax blocks cross-site subresource requests and unsafe methods, but allows top-level GET navigations."
+ },
+ "fa-basics.1": {
+  "answer": 0,
+  "explain": "Type hints drive parsing, validation and the OpenAPI docs."
+ },
+ "fa-basics.2": {
+  "answer": 0,
+  "explain": "Give it a default to make it optional: q: str | None = None."
+ },
+ "fa-basics.3": {
+  "answer": 0,
+  "explain": "Use fastapi run (no reload) or uvicorn with workers in production."
+ },
+ "fa-basics.4": {
+  "answer": 1,
+  "explain": "The raw schema lives at /openapi.json."
+ },
+ "fa-basics.5": {
+  "answer": 2,
+  "explain": "Routers keep large apps organized, like Angular feature modules."
+ },
+ "fa-basics.6": {
+  "answer": 0,
+  "explain": "FastAPI turns it into a JSON error response."
+ },
+ "fa-basics.7": {
+  "answer": 3,
+  "explain": "Map domain errors to HTTP responses in one place."
+ },
+ "fa-basics.8": {
+  "answer": 3,
+  "explain": "Wrap it in a cached get_settings() dependency."
+ },
+ "fa-basics.w1": {
+  "accept": [
+   "@app.get(\"/items/{item_id}\")"
+  ],
+  "solution": "@app.get(\"/items/{item_id}\")",
+  "explain": "Path operation decorators are named after the HTTP method; {item_id} becomes a function parameter."
+ },
+ "fa-pyd.1": {
+  "answer": 0,
+  "explain": "Simple types become query params. Models become the body."
+ },
+ "fa-pyd.2": {
+  "answer": 1,
+  "explain": "The error lists the location, message and type for every field."
+ },
+ "fa-pyd.3": {
+  "answer": 2,
+  "explain": "Using separate In and Out schemas is a key safety habit."
+ },
+ "fa-pyd.4": {
+  "answer": 1,
+  "explain": "Constraints also appear in the OpenAPI schema."
+ },
+ "fa-pyd.5": {
+  "answer": 2,
+  "explain": "Without a default, the field is required (even if it can be None)."
+ },
+ "fa-pyd.6": {
+  "answer": 0,
+  "explain": "Other renames: .json() became .model_dump_json(), parse_obj became model_validate."
+ },
+ "fa-pyd.7": {
+  "answer": 2,
+  "explain": "You can also use status.HTTP_201_CREATED."
+ },
+ "fa-pyd.8": {
+  "answer": 3,
+  "explain": "Nested models validate recursively."
+ },
+ "fa-pyd.w1": {
+  "accept": [
+   "class Item(BaseModel):\n    name: str\n    price: float = 0",
+   "class Item(BaseModel):\n    name: str\n    price: float = 0.0"
+  ],
+  "solution": "class Item(BaseModel):\n    name: str\n    price: float = 0",
+  "explain": "Fields are type-annotated class attributes; a default makes a field optional in the request body."
+ },
+ "fa-di.1": {
+  "answer": 2,
+  "explain": "It's the same idea as Angular's DI, configured with function parameters."
+ },
+ "fa-di.2": {
+  "answer": 2,
+  "explain": "The perfect pattern for opening and closing resources."
+ },
+ "fa-di.3": {
+  "answer": 3,
+  "explain": "Use Depends(get_db, use_cache=False) to opt out."
+ },
+ "fa-di.4": {
+  "answer": 0,
+  "explain": "Overrides are DI's superpower in tests."
+ },
+ "fa-di.5": {
+  "answer": 3,
+  "explain": "Middleware wraps every request and response (logging, timing, headers)."
+ },
+ "fa-di.6": {
+  "answer": 3,
+  "explain": "Be specific with origins in production."
+ },
+ "fa-di.7": {
+  "answer": 0,
+  "explain": "Only use async def when everything inside is awaitable."
+ },
+ "fa-di.8": {
+  "answer": 2,
+  "explain": "Thin endpoints, logic in services, and DI for wiring."
+ },
+ "fa-di.w1": {
+  "accept": [
+   "db: Session = Depends(get_db)",
+   "db: Annotated[Session, Depends(get_db)]"
+  ],
+  "solution": "db: Session = Depends(get_db)",
+  "explain": "Depends tells FastAPI to call get_db per request (and run its cleanup after a yield). Annotated is the modern form."
+ },
+ "fa-auth.1": {
+  "answer": 1,
+  "explain": "It doesn't validate the token: your get_current_user does."
+ },
+ "fa-auth.2": {
+  "answer": 0,
+  "explain": "Verify by hashing the attempt and comparing, never by decrypting."
+ },
+ "fa-auth.3": {
+  "answer": 3,
+  "explain": "Protect endpoints with user = Depends(get_current_user)."
+ },
+ "fa-auth.4": {
+  "answer": 0,
+  "explain": "That's what the OAuth2 password flow specifies, and Swagger's Authorize button uses it."
+ },
+ "fa-auth.5": {
+  "answer": 2,
+  "explain": "Dependencies compose: require_role depends on get_current_user."
+ },
+ "fa-auth.6": {
+  "answer": 0,
+  "explain": "Rotate secrets and keep them out of git."
+ },
+ "fa-auth.7": {
+  "answer": 3,
+  "explain": "Keep error messages vague (\"Incorrect username or password\")."
+ },
+ "fa-auth.8": {
+  "answer": 2,
+  "explain": "sub is usually the user id, iss the issuer, jti a unique token id (useful for revocation)."
+ },
+ "fa-auth.w1": {
+  "accept": [
+   "raise HTTPException(status_code=401, detail=\"Not authenticated\")",
+   "raise HTTPException(401, \"Not authenticated\")",
+   "raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=\"Not authenticated\")"
+  ],
+  "solution": "raise HTTPException(status_code=401, detail=\"Not authenticated\")",
+  "explain": "Raising HTTPException stops the handler and FastAPI turns it into a JSON error response. Add headers={\"WWW-Authenticate\": \"Bearer\"} for OAuth2."
+ },
+ "fa-orm.1": {
+  "answer": 1,
+  "explain": "You still need to understand the SQL it generates."
+ },
+ "fa-orm.2": {
+  "answer": 1,
+  "explain": "User.objects is Django's API."
+ },
+ "fa-orm.3": {
+  "answer": 0,
+  "explain": "back_populates links both sides."
+ },
+ "fa-orm.4": {
+  "answer": 0,
+  "explain": "joinedload uses a JOIN. selectinload uses a second query with IN, which works well for collections."
+ },
+ "fa-orm.5": {
+  "answer": 2,
+  "explain": "Let the database do the aggregation."
+ },
+ "fa-orm.6": {
+  "answer": 3,
+  "explain": "A session per request with commit or rollback keeps data consistent."
+ },
+ "fa-orm.7": {
+  "answer": 0,
+  "explain": "Review autogenerated migrations before running them."
+ },
+ "fa-orm.8": {
+  "answer": 2,
+  "explain": "Same concept: eager loading to avoid N+1."
+ },
+ "fa-orm.w1": {
+  "accept": [
+   "selectinload(User.posts)"
+  ],
+  "solution": "selectinload(User.posts)",
+  "explain": "selectinload issues one extra query for all related rows. joinedload uses a JOIN instead; lazy loading would fire one query per user."
+ },
+ "fa-test.1": {
+  "answer": 3,
+  "explain": "TestClient (built on httpx) calls the ASGI app in-process."
+ },
+ "fa-test.2": {
+  "answer": 1,
+  "explain": "For heavy or retryable work, use a real queue like Celery."
+ },
+ "fa-test.3": {
+  "answer": 3,
+  "explain": "Keep the API process for serving requests."
+ },
+ "fa-test.4": {
+  "answer": 2,
+  "explain": "A common FastAPI pattern."
+ },
+ "fa-test.5": {
+  "answer": 0,
+  "explain": "In-process caches aren't shared between workers."
+ },
+ "fa-test.6": {
+  "answer": 1,
+  "explain": "TestClient is fine for most tests; use AsyncClient when you need an event loop."
+ },
+ "fa-test.7": {
+  "answer": 1,
+  "explain": "Code before yield runs at startup, code after it at shutdown."
+ },
+ "fa-test.8": {
+  "answer": 2,
+  "explain": "Both matter. Integration tests catch wiring bugs."
+ },
+ "fa-test.w1": {
+  "accept": [
+   "r = client.get(\"/health\")"
+  ],
+  "solution": "r = client.get(\"/health\")",
+  "explain": "TestClient wraps your app in an HTTPX client: no server needed. Then assert r.status_code == 200."
+ },
+ "fa-ops.1": {
+  "answer": 0,
+  "explain": "Header-based versioning works too, but URL prefixes are the most visible."
+ },
+ "fa-ops.2": {
+  "answer": 3,
+  "explain": "In production a CDN or nginx often serves static assets."
+ },
+ "fa-ops.3": {
+  "answer": 1,
+  "explain": "Most FastAPI apps are pure JSON APIs behind an SPA (like your Angular apps)."
+ },
+ "fa-ops.4": {
+  "answer": 3,
+  "explain": "Format dates and numbers per locale too."
+ },
+ "fa-ops.5": {
+  "answer": 0,
+  "explain": "Scale with multiple workers or containers."
+ },
+ "fa-ops.6": {
+  "answer": 1,
+  "explain": "Set title, version and tags for nicer docs where they stay enabled."
+ },
+ "fa-ops.7": {
+  "answer": 1,
+  "explain": "Mitigate with SameSite cookies and CSRF tokens."
+ },
+ "fa-ops.8": {
+  "answer": 0,
+  "explain": "Correlate logs across services with a request id from middleware."
+ },
+ "fa-ops.w1": {
+  "accept": [
+   "app.mount(\"/static\", StaticFiles(directory=\"static\"), name=\"static\")",
+   "app.mount(\"/static\", StaticFiles(directory=\"static\"))"
+  ],
+  "solution": "app.mount(\"/static\", StaticFiles(directory=\"static\"), name=\"static\")",
+  "explain": "mount attaches a whole ASGI sub-application; name=\"static\" lets templates build URLs with url_for."
+ },
+ "fa-boss.1": {
+  "answer": 1,
+  "explain": "Path params are validated against their type hints."
+ },
+ "fa-boss.2": {
+  "answer": 1,
+  "explain": "Routes are matched in declaration order."
+ },
+ "fa-boss.3": {
+  "answer": 2,
+  "explain": "response_model filters the output."
+ },
+ "fa-boss.4": {
+  "answer": 2,
+  "explain": "Code after yield is cleanup."
+ },
+ "fa-boss.5": {
+  "answer": 1,
+  "explain": "Use httpx.AsyncClient, or declare the endpoint with plain def."
+ },
+ "fa-boss.6": {
+  "answer": 3,
+  "explain": "The N+1 problem. selectinload or joinedload fixes it."
+ },
+ "fa-boss.7": {
+  "answer": 2,
+  "explain": "Pydantic validates before your code runs."
+ },
+ "fa-boss.8": {
+  "answer": 0,
+  "explain": "Overrides are the idiomatic FastAPI testing tool."
+ },
+ "brutal.fa-boss.1": {
+  "answer": 0,
+  "explain": "Routes match in declaration order. The path matches /users/{user_id} first and validation fails. Declare fixed paths first."
+ },
+ "brutal.fa-boss.2": {
+  "answer": 0,
+  "explain": "Depends(use_cache=True) is the default; pass use_cache=False to call it every time."
+ },
+ "brutal.fa-boss.3": {
+  "answer": 1,
+  "explain": "FastAPI (Starlette/AnyIO) runs sync endpoints in a worker thread pool."
+ },
+ "brutal.fa-boss.4": {
+  "answer": 2,
+  "explain": "Defaults that weren't set explicitly are left out. Use exclude_none for None values."
+ },
+ "brutal.fa-boss.5": {
+  "answer": 3,
+  "explain": "Repeat the parameter. A comma-separated string would arrive as one item."
+ },
+ "brutal.fa-boss.6": {
+  "answer": 0,
+  "explain": "extra=\"forbid\" makes unknown fields a validation error; the default (\"ignore\") drops them."
+ },
+ "brutal.fa-boss.7": {
+  "answer": 0,
+  "explain": "Background tasks run after the response, in-process; heavy or must-not-lose work needs a real queue."
+ },
+ "db-model.1": {
+  "answer": 0,
+  "explain": "Composite primary keys combine several columns."
+ },
+ "db-model.2": {
+  "answer": 3,
+  "explain": "orders.user_id → users.id stops orphaned orders."
+ },
+ "db-model.3": {
+  "answer": 3,
+  "explain": "The junction table can carry extra data, like an enrollment date."
+ },
+ "db-model.4": {
+  "answer": 1,
+  "explain": "Example: users and user_profiles."
+ },
+ "db-model.5": {
+  "answer": 0,
+  "explain": "Floats introduce rounding errors (0.1 + 0.2)."
+ },
+ "db-model.6": {
+  "answer": 3,
+  "explain": "In Postgres, TEXT and VARCHAR perform the same."
+ },
+ "db-model.7": {
+  "answer": 2,
+  "explain": "Store UTC and convert at the edges."
+ },
+ "db-model.8": {
+  "answer": 3,
+  "explain": "A relation is a table, an attribute is a column."
+ },
+ "db-model.w1": {
+  "probe": "SELECT name || ':' || upper(type) || ':' || \"notnull\" || ':' || pk FROM pragma_table_info('posts') UNION ALL SELECT \"table\" || '.' || \"to\" || '<-' || \"from\" FROM pragma_foreign_key_list('posts')",
+  "solution": "CREATE TABLE posts (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), title TEXT NOT NULL);",
+  "explain": "A foreign key ties posts.user_id to users.id; NOT NULL makes the relationship mandatory (every post has an author)."
+ },
+ "db-select.1": {
+  "answer": 0,
+  "explain": "Use IS NULL / IS NOT NULL to test for missing values."
+ },
+ "db-select.2": {
+  "answer": 0,
+  "explain": "A classic bug. Use NOT EXISTS, or filter the NULLs out of the subquery."
+ },
+ "db-select.3": {
+  "answer": 1,
+  "explain": "% matches any sequence of characters, _ matches exactly one."
+ },
+ "db-select.4": {
+  "answer": 1,
+  "explain": "Careful with timestamps: < next_day is often safer than BETWEEN."
+ },
+ "db-select.5": {
+  "answer": 2,
+  "explain": "DISTINCT applies to the whole selected row."
+ },
+ "db-select.6": {
+  "answer": 3,
+  "explain": "+ works in SQL Server. CONCAT() exists in most databases."
+ },
+ "db-select.7": {
+  "answer": 3,
+  "explain": "That's why you can't use a SELECT alias in WHERE."
+ },
+ "db-select.8": {
+  "answer": 0,
+  "explain": "Postgres also has ILIKE."
+ },
+ "db-select.w1": {
+  "solution": "SELECT name FROM users WHERE city IN ('Warsaw', 'Krakow') ORDER BY name;",
+  "explain": "IN is shorthand for several ORs; ORDER BY name sorts ascending by default. Barbara (city NULL) never matches.",
+  "alts": [
+   {
+    "label": "OR instead of IN",
+    "code": "SELECT name FROM users WHERE city = 'Warsaw' OR city = 'Krakow' ORDER BY name;"
+   }
+  ]
+ },
+ "db-join.1": {
+  "answer": 0,
+  "explain": "It's the default JOIN."
+ },
+ "db-join.2": {
+  "answer": 3,
+  "explain": "LEFT JOIN keeps every user; the unmatched ones have NULLs on the orders side."
+ },
+ "db-join.3": {
+  "answer": 3,
+  "explain": "Useful for reconciling two data sources."
+ },
+ "db-join.4": {
+  "answer": 1,
+  "explain": "Every combination (the Cartesian product)."
+ },
+ "db-join.5": {
+  "answer": 1,
+  "explain": "The column count and types must match."
+ },
+ "db-join.6": {
+  "answer": 2,
+  "explain": "INTERSECT gives rows present in both."
+ },
+ "db-join.7": {
+  "answer": 2,
+  "explain": "Aliases make self joins readable."
+ },
+ "db-join.8": {
+  "answer": 2,
+  "explain": "Filter the right table in ON to keep all left rows."
+ },
+ "db-join.w1": {
+  "solution": "SELECT u.name, COUNT(o.id) FROM users u LEFT JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.name ORDER BY u.name;",
+  "explain": "LEFT JOIN keeps users with no orders; COUNT(o.id) counts only non-NULL ids, so they get 0. COUNT(*) would give them 1.",
+  "alts": [
+   {
+    "label": "a correlated subquery",
+    "code": "SELECT u.name, (SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id) FROM users u ORDER BY u.name;"
+   }
+  ]
+ },
+ "db-dml.1": {
+  "answer": 0,
+  "explain": "Run it inside a transaction first, or check the WHERE with a SELECT."
+ },
+ "db-dml.2": {
+  "answer": 2,
+  "explain": "TRUNCATE usually can't take a WHERE clause."
+ },
+ "db-dml.3": {
+  "answer": 0,
+  "explain": "Adding a NOT NULL column to existing rows needs a DEFAULT."
+ },
+ "db-dml.4": {
+  "answer": 1,
+  "explain": "Behaviour differs between databases (SQL Server allows one NULL)."
+ },
+ "db-dml.5": {
+  "answer": 3,
+  "explain": "SET NULL and RESTRICT are the other options."
+ },
+ "db-dml.6": {
+  "answer": 1,
+  "explain": "Constraints protect data even from buggy apps."
+ },
+ "db-dml.7": {
+  "answer": 3,
+  "explain": "MAX(id) is unsafe under concurrency."
+ },
+ "db-dml.8": {
+  "answer": 1,
+  "explain": "Defaults apply when the column is omitted."
+ },
+ "db-dml.w1": {
+  "probe": "SELECT id, round(total, 2) FROM orders ORDER BY id",
+  "solution": "UPDATE orders SET total = total * 1.1 WHERE user_id = 2;",
+  "explain": "Without the WHERE clause every order would change. Run the same WHERE as a SELECT first if unsure."
+ },
+ "db-tx.1": {
+  "answer": 1,
+  "explain": "Transferring money: debit and credit must both happen, or neither."
+ },
+ "db-tx.2": {
+  "answer": 0,
+  "explain": "C is consistency (constraints hold), I is isolation, D is durability (committed data survives crashes)."
+ },
+ "db-tx.3": {
+  "answer": 0,
+  "explain": "Only READ UNCOMMITTED allows it (Postgres treats it as READ COMMITTED)."
+ },
+ "db-tx.4": {
+  "answer": 1,
+  "explain": "REPEATABLE READ prevents the first. SERIALIZABLE prevents both."
+ },
+ "db-tx.5": {
+  "answer": 1,
+  "explain": "MySQL InnoDB defaults to REPEATABLE READ."
+ },
+ "db-tx.6": {
+  "answer": 1,
+  "explain": "Strong isolation trades throughput for correctness; retries are expected."
+ },
+ "db-tx.7": {
+  "answer": 3,
+  "explain": "ORMs use savepoints for nested transactions."
+ },
+ "db-tx.8": {
+  "answer": 0,
+  "explain": "Old row versions are cleaned up by VACUUM."
+ },
+ "db-tx.w1": {
+  "probe": "SELECT id, balance FROM accounts ORDER BY id",
+  "solution": "BEGIN;\nUPDATE accounts SET balance = balance - 50 WHERE id = 1;\nUPDATE accounts SET balance = balance + 50 WHERE id = 2;\nCOMMIT;",
+  "explain": "BEGIN ... COMMIT makes the two updates atomic: a crash in between rolls both back (the A in ACID)."
+ },
+ "db-agg.1": {
+  "answer": 2,
+  "explain": "Use COUNT(DISTINCT col) for unique values."
+ },
+ "db-agg.2": {
+  "answer": 1,
+  "explain": "WHERE filters rows before grouping. HAVING filters groups after it."
+ },
+ "db-agg.3": {
+  "answer": 1,
+  "explain": "Every selected column must be grouped or aggregated."
+ },
+ "db-agg.4": {
+  "answer": 1,
+  "explain": "Use COALESCE(score, 0) if missing values should count as 0."
+ },
+ "db-agg.5": {
+  "answer": 1,
+  "explain": "Example: products priced above their category's average."
+ },
+ "db-agg.6": {
+  "answer": 3,
+  "explain": "EXISTS stops at the first match."
+ },
+ "db-agg.7": {
+  "answer": 0,
+  "explain": "Interval arithmetic is built in."
+ },
+ "db-agg.8": {
+  "answer": 1,
+  "explain": "EXTRACT(YEAR FROM ...) pulls out a single part of a date."
+ },
+ "db-agg.w1": {
+  "solution": "SELECT city, COUNT(*) FROM users GROUP BY city HAVING COUNT(*) > 1 ORDER BY COUNT(*) DESC;",
+  "explain": "WHERE filters rows before grouping; HAVING filters the groups after aggregation."
+ },
+ "db-index.1": {
+  "answer": 2,
+  "explain": "Index columns used in WHERE, JOIN and ORDER BY."
+ },
+ "db-index.2": {
+  "answer": 0,
+  "explain": "Postgres also has GIN (arrays, JSON, full text), GiST and BRIN."
+ },
+ "db-index.3": {
+  "answer": 2,
+  "explain": "Composite indexes follow the leftmost-prefix rule."
+ },
+ "db-index.4": {
+  "answer": 1,
+  "explain": "Functions applied to the column hide it from a plain index."
+ },
+ "db-index.5": {
+  "answer": 2,
+  "explain": "Materialized views are for expensive reports."
+ },
+ "db-index.6": {
+  "answer": 2,
+  "explain": "2NF: no partial dependency on a composite key. 3NF: no transitive dependencies."
+ },
+ "db-index.7": {
+  "answer": 3,
+  "explain": "Typical in reporting tables and caches."
+ },
+ "db-index.8": {
+  "answer": 2,
+  "explain": "Partial indexes (WHERE is_active) can help skewed data."
+ },
+ "db-index.w1": {
+  "probe": "SELECT m.name, i.name FROM sqlite_master m, pragma_index_info(m.name) i WHERE m.type = 'index' ORDER BY 1, 2",
+  "solution": "CREATE INDEX idx_orders_user ON orders(user_id);",
+  "explain": "An index on a foreign key speeds up joins and lookups by user; it costs extra work on every write."
+ },
+ "db-perf.1": {
+  "answer": 1,
+  "explain": "Careful: EXPLAIN ANALYZE on an UPDATE really updates."
+ },
+ "db-perf.2": {
+  "answer": 3,
+  "explain": "Then check that the plan switches to an Index Scan."
+ },
+ "db-perf.3": {
+  "answer": 2,
+  "explain": "Nested loop shines when the outer side is small and the inner side is indexed."
+ },
+ "db-perf.4": {
+  "answer": 1,
+  "explain": "The database detects it and aborts one transaction."
+ },
+ "db-perf.5": {
+  "answer": 0,
+  "explain": "Retry transactions that were aborted."
+ },
+ "db-perf.6": {
+  "answer": 0,
+  "explain": "Used for audit logs and derived columns; overuse hides logic."
+ },
+ "db-perf.7": {
+  "answer": 0,
+  "explain": "CREATE TEMP TABLE makes one that disappears at the end of the session."
+ },
+ "db-perf.8": {
+  "answer": 1,
+  "explain": "pg_dump makes logical backups; physical backups plus WAL allow PITR."
+ },
+ "db-perf.w1": {
+  "solution": "SELECT name FROM users WHERE id IN (SELECT user_id FROM orders WHERE total > (SELECT AVG(total) FROM orders)) ORDER BY name;",
+  "explain": "The inner subquery runs once (it is not correlated). IN also removes duplicates when a user has several big orders.",
+  "alts": [
+   {
+    "label": "EXISTS instead of IN",
+    "code": "SELECT name FROM users u WHERE EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id AND o.total > (SELECT AVG(total) FROM orders)) ORDER BY name;"
+   },
+   {
+    "label": "a join with DISTINCT",
+    "code": "SELECT DISTINCT u.name FROM users u JOIN orders o ON o.user_id = u.id WHERE o.total > (SELECT AVG(total) FROM orders) ORDER BY u.name;"
+   }
+  ]
+ },
+ "db-boss.1": {
+  "answer": 3,
+  "explain": "COUNT(*) counts rows, COUNT(x) skips NULL, AVG ignores NULL: (1+2)/2."
+ },
+ "db-boss.2": {
+  "answer": 2,
+  "explain": "User 1 appears twice, users 2 and 3 once each (user 2 with NULLs)."
+ },
+ "db-boss.3": {
+  "answer": 1,
+  "explain": "NULL = NULL is UNKNOWN, so WHERE filters the row out."
+ },
+ "db-boss.4": {
+  "answer": 1,
+  "explain": "UNION removes the duplicate 2. UNION ALL keeps all four."
+ },
+ "db-boss.5": {
+  "answer": 3,
+  "explain": "Lock ordering is the classic deadlock prevention."
+ },
+ "db-boss.6": {
+  "answer": 3,
+  "explain": "Equality columns first, then the range or sort column."
+ },
+ "db-boss.7": {
+  "answer": 3,
+  "explain": "Aggregates can't appear directly in WHERE."
+ },
+ "db-boss.8": {
+  "answer": 2,
+  "explain": "Use NOT EXISTS instead."
+ },
+ "brutal.db-boss.1": {
+  "answer": 3,
+  "explain": "x NOT IN (..., NULL) is never TRUE (it is FALSE or UNKNOWN). Use NOT EXISTS."
+ },
+ "brutal.db-boss.2": {
+  "answer": 0,
+  "explain": "Comparisons with NULL are unknown; IS NULL is the only test that answers TRUE."
+ },
+ "brutal.db-boss.3": {
+  "answer": 2,
+  "explain": "The standard only rules phantoms out at SERIALIZABLE (some engines, like PostgreSQL, prevent them anyway)."
+ },
+ "brutal.db-boss.4": {
+  "answer": 3,
+  "explain": "An index is ordered by its leftmost column first; filtering only on b can't use that order (without a skip scan)."
+ },
+ "brutal.db-boss.5": {
+  "answer": 2,
+  "explain": "RANK leaves gaps after ties; DENSE_RANK gives 1, 1, 2; ROW_NUMBER gives 1, 2, 3."
+ },
+ "brutal.db-boss.6": {
+  "answer": 0,
+  "explain": "Integer division truncates; one numeric operand makes the result numeric."
+ },
+ "brutal.db-boss.7": {
+  "answer": 2,
+  "explain": "Most operators return NULL when an operand is NULL. concat() and concat_ws() skip NULLs instead."
+ },
+ "ns-basics.1": {
+  "answer": 1,
+  "explain": "Redis is key-value, MongoDB document, Cassandra wide-column, Neo4j graph."
+ },
+ "ns-basics.2": {
+  "answer": 0,
+  "explain": "P (partition tolerance) isn't optional for distributed systems, so the real choice is C or A."
+ },
+ "ns-basics.3": {
+  "answer": 3,
+  "explain": "BASE is the trade-off many distributed NoSQL stores make instead of strict ACID."
+ },
+ "ns-basics.4": {
+  "answer": 1,
+  "explain": "Read-your-own-writes and similar guarantees can be layered on top."
+ },
+ "ns-basics.5": {
+  "answer": 2,
+  "explain": "Use relational databases for strong consistency and complex relationships."
+ },
+ "ns-basics.6": {
+  "answer": 1,
+  "explain": "MongoDB supports optional JSON Schema validation."
+ },
+ "ns-basics.7": {
+  "answer": 1,
+  "explain": "Reference instead when the data is large, shared, or grows without bound."
+ },
+ "ns-basics.8": {
+  "answer": 1,
+  "explain": "Many systems use both (polyglot persistence)."
+ },
+ "ns-basics.w1": {
+  "accept": [
+   "Availability and Partition tolerance",
+   "Partition tolerance and Availability",
+   "AP"
+  ],
+  "solution": "Availability and Partition tolerance",
+  "explain": "Partitions will happen, so the real choice is C or A during one. An AP system (Cassandra, DynamoDB by default) stays available and converges later."
+ },
+ "ns-mongo.1": {
+  "answer": 0,
+  "explain": "Documents are BSON (binary JSON) objects."
+ },
+ "ns-mongo.2": {
+  "answer": 1,
+  "explain": "An ObjectId embeds a creation timestamp."
+ },
+ "ns-mongo.3": {
+  "answer": 0,
+  "explain": "Update operators run atomically on the server."
+ },
+ "ns-mongo.4": {
+  "answer": 0,
+  "explain": "replaceOne swaps the entire document except _id."
+ },
+ "ns-mongo.5": {
+  "answer": 1,
+  "explain": "A common pattern for idempotent writes."
+ },
+ "ns-mongo.6": {
+  "answer": 1,
+  "explain": "Embedding related data lets you lean on that guarantee."
+ },
+ "ns-mongo.7": {
+  "answer": 0,
+  "explain": "Transactions exist, but well-modeled documents rarely need them."
+ },
+ "ns-mongo.8": {
+  "answer": 3,
+  "explain": "drop() removes the whole collection."
+ },
+ "ns-mongo.w1": {
+  "accept": [
+   "users.insert_one({\"name\": \"Ada\"})"
+  ],
+  "solution": "users.insert_one({\"name\": \"Ada\"})",
+  "explain": "insert_one returns an InsertOneResult with the generated _id; insert_many takes a list."
+ },
+ "ns-query.1": {
+  "answer": 1,
+  "explain": "$gte means greater than or equal."
+ },
+ "ns-query.2": {
+  "answer": 1,
+  "explain": "Listing several fields in one object means AND."
+ },
+ "ns-query.3": {
+  "answer": 1,
+  "explain": "Matching a whole subdocument requires an exact match, including field order."
+ },
+ "ns-query.4": {
+  "answer": 3,
+  "explain": "Use {phone: {$exists: false}} for missing only."
+ },
+ "ns-query.5": {
+  "answer": 3,
+  "explain": "_id is included unless you exclude it."
+ },
+ "ns-query.6": {
+  "answer": 1,
+  "explain": "Pipeline stages run in order: $match early to reduce work."
+ },
+ "ns-query.7": {
+  "answer": 3,
+  "explain": "Compound and multikey (array) indexes exist too."
+ },
+ "ns-query.8": {
+  "answer": 0,
+  "explain": "Use it sparingly; frequent lookups suggest embedding instead."
+ },
+ "ns-query.w1": {
+  "accept": [
+   "{\"age\": {\"$gte\": 18}, \"address.city\": \"Oslo\"}",
+   "{\"address.city\": \"Oslo\", \"age\": {\"$gte\": 18}}"
+  ],
+  "solution": "{\"age\": {\"$gte\": 18}, \"address.city\": \"Oslo\"}",
+  "explain": "Several conditions in one filter are combined with AND; dot notation reaches into nested documents (quote the key)."
+ },
+ "ns-kv.1": {
+  "answer": 0,
+  "explain": "That simplicity is why they're fast and easy to scale."
+ },
+ "ns-kv.2": {
+  "answer": 0,
+  "explain": "Design your keys around your access patterns."
+ },
+ "ns-kv.3": {
+  "answer": 3,
+  "explain": "Predictable keys let you build keys from what you know."
+ },
+ "ns-kv.4": {
+  "answer": 1,
+  "explain": "Last-write-wins is simpler but can lose data."
+ },
+ "ns-kv.5": {
+  "answer": 3,
+  "explain": "If the cache disappears, the app should still work (just slower)."
+ },
+ "ns-kv.6": {
+  "answer": 0,
+  "explain": "Clustering columns sort rows within a partition."
+ },
+ "ns-kv.7": {
+  "answer": 3,
+  "explain": "CQL has no JOINs, and queries should filter by partition key."
+ },
+ "ns-kv.8": {
+  "answer": 1,
+  "explain": "It's the same idea as embedding in document databases."
+ },
+ "ns-kv.w1": {
+  "check": "assert user_key(\"acme\", 42) == \"tenant:acme:user:42\"\nassert user_key(\"x\", \"7\") == \"tenant:x:user:7\"",
+  "solution": "def user_key(tenant, user_id):\n    return f\"tenant:{tenant}:user:{user_id}\"",
+  "explain": "Key design is the schema of a key-value store: prefixes group related keys and make them easy to scan or expire."
+ },
+ "ns-redis.1": {
+  "answer": 3,
+  "explain": "TTL key shows the seconds remaining."
+ },
+ "ns-redis.2": {
+  "answer": 1,
+  "explain": "Single commands in Redis are atomic."
+ },
+ "ns-redis.3": {
+  "answer": 1,
+  "explain": "O(log n) inserts, fast range queries."
+ },
+ "ns-redis.4": {
+  "answer": 3,
+  "explain": "Streams add consumer groups and acknowledgements."
+ },
+ "ns-redis.5": {
+  "answer": 0,
+  "explain": "HGET or HINCRBY touch single fields."
+ },
+ "ns-redis.6": {
+  "answer": 1,
+  "explain": "About 0.81% standard error, using a fixed ~12 KB."
+ },
+ "ns-redis.7": {
+  "answer": 0,
+  "explain": "Use Streams when you need durability."
+ },
+ "ns-redis.8": {
+  "answer": 3,
+  "explain": "WATCH gives optimistic locking. Lua scripts (EVAL) also run atomically."
+ },
+ "ns-redis.w1": {
+  "accept": [
+   "SET session:1 abc EX 60",
+   "SETEX session:1 60 abc",
+   "SET session:1 \"abc\" EX 60",
+   "SETEX session:1 60 \"abc\""
+  ],
+  "solution": "SET session:1 abc EX 60",
+  "explain": "SET with EX is atomic; a SET followed by a separate EXPIRE could leave a key without expiry if the client dies in between."
+ },
+ "ns-scale.1": {
+  "answer": 2,
+  "explain": "A secondary can take over if the primary fails."
+ },
+ "ns-scale.2": {
+  "answer": 2,
+  "explain": "It scales writes and storage horizontally."
+ },
+ "ns-scale.3": {
+  "answer": 3,
+  "explain": "Pick the shard key based on your query patterns."
+ },
+ "ns-scale.4": {
+  "answer": 1,
+  "explain": "Hashed or compound shard keys spread the load."
+ },
+ "ns-scale.5": {
+  "answer": 3,
+  "explain": "It inspired Hadoop. Modern MongoDB prefers the aggregation pipeline."
+ },
+ "ns-scale.6": {
+  "answer": 3,
+  "explain": "Neo4j uses Cypher: MATCH (a)-[:FOLLOWS]->(b)."
+ },
+ "ns-scale.7": {
+  "answer": 3,
+  "explain": "Usually you sync data into it from a primary database."
+ },
+ "ns-scale.8": {
+  "answer": 2,
+  "explain": "Read from the primary, or use read-your-writes guarantees."
+ },
+ "ns-scale.w1": {
+  "check": "assert shard_for(\"abc\", 4) == 294 % 4\nassert all(0 <= shard_for(k, 3) < 3 for k in [\"a\", \"bb\", \"ccc\"])\nassert shard_for(\"é\", 5) == (0xC3 + 0xA9) % 5",
+  "solution": "def shard_for(key, n):\n    return sum(key.encode(\"utf-8\")) % n",
+  "explain": "Python's hash() for strings changes between runs (hash randomization), so it cannot route data. Real systems use stable hashes, often with consistent hashing.",
+  "alts": [
+   {
+    "label": "spelled out",
+    "code": "def shard_for(key, n):\n    total = 0\n    for b in key.encode(\"utf-8\"):\n        total += b\n    return total % n"
+   }
+  ]
+ },
+ "ns-boss.1": {
+  "answer": 0,
+  "explain": "A classic Redis use case."
+ },
+ "ns-boss.2": {
+  "answer": 2,
+  "explain": "Equality on an array field matches any element."
+ },
+ "ns-boss.3": {
+  "answer": 1,
+  "explain": "An AP system stays available and reconciles later."
+ },
+ "ns-boss.4": {
+  "answer": 1,
+  "explain": "Embed bounded, read-together data."
+ },
+ "ns-boss.5": {
+  "answer": 2,
+  "explain": "HyperLogLog trades a tiny error for tiny memory."
+ },
+ "ns-boss.6": {
+  "answer": 1,
+  "explain": "Query-first modeling."
+ },
+ "ns-boss.7": {
+  "answer": 1,
+  "explain": "Make the condition and the change one atomic operation."
+ },
+ "ns-boss.8": {
+  "answer": 2,
+  "explain": "Keep the source of truth elsewhere and index into ES."
+ },
+ "brutal.ns-boss.1": {
+  "answer": 0,
+  "explain": "NX only sets when the key does not exist; otherwise it returns nil."
+ },
+ "brutal.ns-boss.2": {
+  "answer": 0,
+  "explain": "$ne (and $nin) also match documents where the field is missing."
+ },
+ "brutal.ns-boss.3": {
+  "answer": 2,
+  "explain": "Overlapping quorums mean at least one replica in any read saw the latest acknowledged write."
+ },
+ "brutal.ns-boss.4": {
+  "answer": 0,
+  "explain": "RENAME carries the remaining time to live over to the new name."
+ },
+ "brutal.ns-boss.5": {
+  "answer": 3,
+  "explain": "Use SCAN, which iterates incrementally with a cursor."
+ },
+ "brutal.ns-boss.6": {
+  "answer": 0,
+  "explain": "Since 5.0 the implicit default is majority, unless arbiters make a majority impossible."
+ },
+ "brutal.ns-boss.7": {
+  "answer": 3,
+  "explain": "CAP: under partition you choose consistency (and lose availability) or the reverse."
+ },
+ "tl-env.1": {
+  "answer": 1,
+  "explain": "Activate with source .venv/bin/activate (or .venv\\Scripts\\activate on Windows)."
+ },
+ "tl-env.2": {
+  "answer": 2,
+  "explain": "It's the same idea as node_modules per project."
+ },
+ "tl-env.3": {
+  "answer": 3,
+  "explain": "pip freeze > requirements.txt captures the exact installed versions."
+ },
+ "tl-env.4": {
+  "answer": 0,
+  "explain": "A .python-version file pins the version per project."
+ },
+ "tl-env.5": {
+  "answer": 0,
+  "explain": "Avoids \"installed but can't import\" surprises."
+ },
+ "tl-env.6": {
+  "answer": 2,
+  "explain": "== pins exactly. ~= allows compatible updates."
+ },
+ "tl-env.7": {
+  "answer": 3,
+  "explain": "pipx gives each tool its own venv."
+ },
+ "tl-env.8": {
+  "answer": 2,
+  "explain": "uv venv, uv pip install, or uv init / uv add."
+ },
+ "tl-env.w1": {
+  "accept": [
+   "python -m venv .venv",
+   "python3 -m venv .venv"
+  ],
+  "solution": "python -m venv .venv",
+  "explain": "venv ships with Python. Activate it with source .venv/bin/activate (or .venv\\Scripts\\activate on Windows)."
+ },
+ "tl-pkg.1": {
+  "answer": 2,
+  "explain": "It holds metadata, dependencies and tool configs (ruff, pytest, black...)."
+ },
+ "tl-pkg.2": {
+  "answer": 1,
+  "explain": "Like package-lock.json in npm."
+ },
+ "tl-pkg.3": {
+  "answer": 1,
+  "explain": "Beware of dependency confusion attacks; prefer a single proxied index."
+ },
+ "tl-pkg.4": {
+  "answer": 0,
+  "explain": "twine upload dist/* publishes them to PyPI."
+ },
+ "tl-pkg.5": {
+  "answer": 2,
+  "explain": "ruff does both, very fast."
+ },
+ "tl-pkg.6": {
+  "answer": 1,
+  "explain": "Coming from TypeScript, camelCase is the habit to drop."
+ },
+ "tl-pkg.7": {
+  "answer": 1,
+  "explain": "pre-commit is the Python equivalent of Husky + lint-staged."
+ },
+ "tl-pkg.8": {
+  "answer": 3,
+  "explain": "poetry install installs from the lock file."
+ },
+ "tl-pkg.w1": {
+  "accept": [
+   "[project]"
+  ],
+  "solution": "[project]",
+  "explain": "[project] is the tool-independent metadata table; [build-system] says which backend builds the package."
+ },
+ "tl-unit.1": {
+  "answer": 3,
+  "explain": "Integration tests check that pieces work together. Acceptance tests check user-facing behaviour."
+ },
+ "tl-unit.2": {
+  "answer": 2,
+  "explain": "The test runner discovers and calls them."
+ },
+ "tl-unit.3": {
+  "answer": 3,
+  "explain": "setUpClass runs once per class. tearDown runs after each test."
+ },
+ "tl-unit.4": {
+  "answer": 3,
+  "explain": "assertRaisesRegex also checks the message."
+ },
+ "tl-unit.5": {
+  "answer": 0,
+  "explain": "By default it finds test*.py files."
+ },
+ "tl-unit.6": {
+  "answer": 2,
+  "explain": "pytest's parametrize is the more popular equivalent."
+ },
+ "tl-unit.7": {
+  "answer": 0,
+  "explain": "E2E tests are slow and flaky; unit tests are cheap."
+ },
+ "tl-unit.8": {
+  "answer": 2,
+  "explain": "pytest made fixtures a first-class feature."
+ },
+ "tl-unit.w1": {
+  "check": "import unittest, io\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(TestAdd)\nassert suite.countTestCases() == 1\nres = unittest.TextTestRunner(stream=io.StringIO()).run(suite)\nassert res.wasSuccessful()\nadd = lambda a, b: a - b\nres = unittest.TextTestRunner(stream=io.StringIO()).run(unittest.defaultTestLoader.loadTestsFromTestCase(TestAdd))\nassert not res.wasSuccessful(), \"your test must fail when add is broken\"",
+  "solution": "import unittest\n\ndef add(a, b):\n    return a + b\n\nclass TestAdd(unittest.TestCase):\n    def test_add(self):\n        self.assertEqual(add(2, 3), 5)",
+  "explain": "Test methods must start with test_. assertEqual gives a better failure message than a bare assert."
+ },
+ "tl-pytest.1": {
+  "answer": 2,
+  "explain": "Very readable compared to unittest's assert methods."
+ },
+ "tl-pytest.2": {
+  "answer": 2,
+  "explain": "Fixtures in conftest.py are available to every test in that folder."
+ },
+ "tl-pytest.3": {
+  "answer": 1,
+  "explain": "Scopes: function (default), class, module, package, session."
+ },
+ "tl-pytest.4": {
+  "answer": 3,
+  "explain": "Each case is reported as its own test."
+ },
+ "tl-pytest.5": {
+  "answer": 0,
+  "explain": "match takes a regex."
+ },
+ "tl-pytest.6": {
+  "answer": 2,
+  "explain": "monkeypatch sets env vars and attributes; capsys captures output."
+ },
+ "tl-pytest.7": {
+  "answer": 2,
+  "explain": "--lf reruns only last time's failures."
+ },
+ "tl-pytest.8": {
+  "answer": 3,
+  "explain": "@pytest.mark.skip(reason=...) skips a test."
+ },
+ "tl-pytest.w1": {
+  "accept": [
+   "@pytest.mark.parametrize(\"n, expected\", [(2, 4), (3, 9)])",
+   "@pytest.mark.parametrize(\"n,expected\", [(2, 4), (3, 9)])",
+   "@pytest.mark.parametrize((\"n\", \"expected\"), [(2, 4), (3, 9)])"
+  ],
+  "solution": "@pytest.mark.parametrize(\"n, expected\", [(2, 4), (3, 9)])",
+  "explain": "Each tuple becomes its own test case, reported separately when it fails."
+ },
+ "tl-mock.1": {
+  "answer": 3,
+  "explain": "Patch the name in the module under test."
+ },
+ "tl-mock.2": {
+  "answer": 1,
+  "explain": "side_effect can also be a function."
+ },
+ "tl-mock.3": {
+  "answer": 3,
+  "explain": "MagicMock also supports dunder methods like __len__ and __enter__."
+ },
+ "tl-mock.4": {
+  "answer": 1,
+  "explain": "testcontainers can start a real Postgres in Docker for tests."
+ },
+ "tl-mock.5": {
+  "answer": 3,
+  "explain": "Plugins provide the event loop for you."
+ },
+ "tl-mock.6": {
+  "answer": 0,
+  "explain": "BDD phrases tests as Given / When / Then scenarios (behave, pytest-bdd)."
+ },
+ "tl-mock.7": {
+  "answer": 0,
+  "explain": "pytest --cov=app --cov-report=term-missing shows uncovered lines."
+ },
+ "tl-mock.8": {
+  "answer": 2,
+  "explain": "In production, APM tools (New Relic, Scout, X-Ray) trace slow requests and errors."
+ },
+ "tl-mock.w1": {
+  "check": "assert r == 42\nm.get.assert_called_once_with(\"x\")",
+  "solution": "from unittest.mock import Mock\n\nm = Mock()\nm.get.return_value = 42\nr = m.get(\"x\")",
+  "explain": "Attributes of a Mock are Mocks too; return_value sets what a call returns, and assert_called_once_with checks how it was called.",
+  "alts": [
+   {
+    "label": "configure it in the constructor",
+    "code": "from unittest.mock import Mock\n\nm = Mock(**{\"get.return_value\": 42})\nr = m.get(\"x\")"
+   }
+  ]
+ },
+ "tl-boss.1": {
+  "answer": 0,
+  "explain": "One test per parameter set."
+ },
+ "tl-boss.2": {
+  "answer": 1,
+  "explain": "Code before yield is setup, after it is teardown."
+ },
+ "tl-boss.3": {
+  "answer": 0,
+  "explain": "from-imports copy the name into billing's namespace."
+ },
+ "tl-boss.4": {
+  "answer": 1,
+  "explain": "An iterable side_effect returns its items one by one, and raises the exceptions in it."
+ },
+ "tl-boss.5": {
+  "answer": 2,
+  "explain": "Install the package in editable mode (pip install -e .) or configure pythonpath."
+ },
+ "tl-boss.6": {
+  "answer": 1,
+  "explain": "Isolate state, freeze time, and mock the network."
+ },
+ "tl-boss.7": {
+  "answer": 2,
+  "explain": "Lock files give reproducible environments."
+ },
+ "tl-boss.8": {
+  "answer": 3,
+  "explain": "It's a guardrail. Still review what is actually tested."
+ },
+ "brutal.tl-boss.1": {
+  "answer": 1,
+  "explain": "from-import copies the reference into module_b; patching module_a doesn't change that name."
+ },
+ "brutal.tl-boss.2": {
+  "answer": 0,
+  "explain": "MagicMock configures magic methods with defaults: __len__ returns 0."
+ },
+ "brutal.tl-boss.3": {
+  "answer": 2,
+  "explain": "Attribute access and calls on a Mock create and return new Mocks automatically."
+ },
+ "brutal.tl-boss.4": {
+  "answer": 3,
+  "explain": "A broader-scoped fixture can't depend on a narrower one."
+ },
+ "brutal.tl-boss.5": {
+  "answer": 3,
+  "explain": "The compatible-release operator fixes all but the last given component: ~=1.4.2 means >=1.4.2, ==1.4.*."
+ },
+ "brutal.tl-boss.6": {
+  "answer": 3,
+  "explain": "Fixtures are lazy unless autouse=True."
+ },
+ "brutal.tl-boss.7": {
+  "answer": 0,
+  "explain": "assert_called_once_with checks the count AND the arguments."
+ },
+ "ds-oop.1": {
+  "answer": 0,
+  "explain": "Python uses conventions (_private) and properties rather than strict access modifiers."
+ },
+ "ds-oop.2": {
+  "answer": 0,
+  "explain": "Aim for high cohesion and low coupling."
+ },
+ "ds-oop.3": {
+  "answer": 1,
+  "explain": "Low coupling makes change and testing easier."
+ },
+ "ds-oop.4": {
+  "answer": 2,
+  "explain": "A Car has an Engine; it isn't one."
+ },
+ "ds-oop.5": {
+  "answer": 2,
+  "explain": "typing.Protocol lets type checkers verify duck typing."
+ },
+ "ds-oop.6": {
+  "answer": 1,
+  "explain": "Each layer depends only on the layer below."
+ },
+ "ds-oop.7": {
+  "answer": 2,
+  "explain": "Dependency injection is what FastAPI's Depends gives you."
+ },
+ "ds-oop.8": {
+  "answer": 1,
+  "explain": "ABCs raise an error if a subclass misses a method."
+ },
+ "ds-oop.w1": {
+  "check": "class FakeEngine:\n    def start(self):\n        return \"vroom\"\nassert Car(FakeEngine()).start() == \"vroom\"",
+  "solution": "class Car:\n    def __init__(self, engine):\n        self.engine = engine\n    def start(self):\n        return self.engine.start()",
+  "explain": "Car HAS an engine instead of BEING one, so engines can be swapped (or faked in tests) without changing Car."
+ },
+ "ds-solid.1": {
+  "answer": 3,
+  "explain": "Example: don't mix report formatting with database access."
+ },
+ "ds-solid.2": {
+  "answer": 3,
+  "explain": "Strategies, plugins and polymorphism enable it."
+ },
+ "ds-solid.3": {
+  "answer": 3,
+  "explain": "The classic violation: Square inheriting from Rectangle with independent setters."
+ },
+ "ds-solid.4": {
+  "answer": 0,
+  "explain": "Split a fat Printer-Scanner-Fax interface into separate ones."
+ },
+ "ds-solid.5": {
+  "answer": 3,
+  "explain": "Your service depends on a UserRepository protocol, not on Postgres directly."
+ },
+ "ds-solid.6": {
+  "answer": 0,
+  "explain": "Order.total() belongs on Order, which has the order lines."
+ },
+ "ds-solid.7": {
+  "answer": 3,
+  "explain": "Keep controllers thin."
+ },
+ "ds-solid.8": {
+  "answer": 2,
+  "explain": "Not everything must model the real world."
+ },
+ "ds-solid.w1": {
+  "check": "assert total_area([Square(2), Square(3)]) == 13\nassert abs(total_area([Circle(1)]) - math.pi) < 1e-9\nassert total_area([]) == 0",
+  "solution": "import math\n\nclass Square:\n    def __init__(self, side):\n        self.side = side\n    def area(self):\n        return self.side ** 2\n\nclass Circle:\n    def __init__(self, r):\n        self.r = r\n    def area(self):\n        return math.pi * self.r ** 2\n\ndef total_area(shapes):\n    return sum(s.area() for s in shapes)",
+  "explain": "New shapes only add a class; total_area stays closed for modification. An if/elif on types would have to change each time.",
+  "alts": [
+   {
+    "label": "a Protocol documents the shape without inheritance",
+    "code": "import math\nfrom typing import Protocol\n\nclass Shape(Protocol):\n    def area(self) -> float: ...\n\nclass Square:\n    def __init__(self, side):\n        self.side = side\n    def area(self):\n        return self.side ** 2\n\nclass Circle:\n    def __init__(self, r):\n        self.r = r\n    def area(self):\n        return math.pi * self.r ** 2\n\ndef total_area(shapes: list[Shape]) -> float:\n    return sum(s.area() for s in shapes)"
+   }
+  ]
+ },
+ "ds-gof.1": {
+  "answer": 3,
+  "explain": "Python modules are natural singletons."
+ },
+ "ds-gof.2": {
+  "answer": 0,
+  "explain": "sorted(key=...) is the Strategy pattern."
+ },
+ "ds-gof.3": {
+  "answer": 3,
+  "explain": "You know it from Angular: subscribe()."
+ },
+ "ds-gof.4": {
+  "answer": 0,
+  "explain": "Wrapping a legacy SOAP client behind a clean Python interface."
+ },
+ "ds-gof.5": {
+  "answer": 2,
+  "explain": "Example: get_storage(settings) returns S3Storage or LocalStorage."
+ },
+ "ds-gof.6": {
+  "answer": 1,
+  "explain": "The same idea at different levels."
+ },
+ "ds-gof.7": {
+  "answer": 1,
+  "explain": "Split it by responsibility."
+ },
+ "ds-gof.8": {
+  "answer": 2,
+  "explain": "Filled diamond: composition. Hollow diamond: aggregation."
+ },
+ "ds-gof.w1": {
+  "check": "seen = []\ns = Subject()\ns.subscribe(lambda v: seen.append((\"a\", v)))\ns.subscribe(lambda v: seen.append((\"b\", v)))\ns.notify(1)\nassert seen == [(\"a\", 1), (\"b\", 1)]\nassert Subject() is not None",
+  "solution": "class Subject:\n    def __init__(self):\n        self._subs = []\n    def subscribe(self, fn):\n        self._subs.append(fn)\n    def notify(self, value):\n        for fn in self._subs:\n            fn(value)",
+  "explain": "The subject knows nothing about its observers except that they are callable: loose coupling."
+ },
+ "ds-algo.1": {
+  "answer": 2,
+  "explain": "Hash tables give constant time on average."
+ },
+ "ds-algo.2": {
+  "answer": 0,
+  "explain": "It halves the search space each step (the bisect module)."
+ },
+ "ds-algo.3": {
+  "answer": 3,
+  "explain": "It's O(n) on already-sorted data."
+ },
+ "ds-algo.4": {
+  "answer": 3,
+  "explain": "Often fixable with a set or dict: O(n)."
+ },
+ "ds-algo.5": {
+  "answer": 0,
+  "explain": "Convert to a set when you test membership repeatedly."
+ },
+ "ds-algo.6": {
+  "answer": 0,
+  "explain": "Use collections.deque for fast operations at both ends."
+ },
+ "ds-algo.7": {
+  "answer": 2,
+  "explain": "O(n² + n) becomes O(n²)."
+ },
+ "ds-algo.8": {
+  "answer": 0,
+  "explain": "Generators can keep memory at O(1) for streaming."
+ },
+ "ds-algo.w1": {
+  "check": "assert has_duplicates([1, 2, 1]) is True\nassert has_duplicates([1, 2, 3]) is False\nassert has_duplicates([]) is False",
+  "solution": "def has_duplicates(xs):\n    seen = set()\n    for x in xs:\n        if x in seen:\n            return True\n        seen.add(x)\n    return False",
+  "explain": "Set membership is O(1) on average, so one pass is O(n). Comparing every pair is O(n²). len(set(xs)) != len(xs) also works.",
+  "alts": [
+   {
+    "label": "compare sizes (only for hashable items)",
+    "code": "def has_duplicates(xs):\n    return len(set(xs)) != len(xs)"
+   }
+  ]
+ },
+ "ds-arch.1": {
+  "answer": 3,
+  "explain": "In MVC terms, Django views are controllers and templates are views."
+ },
+ "ds-arch.2": {
+  "answer": 0,
+  "explain": "Kafka, RabbitMQ, SQS/SNS are common brokers."
+ },
+ "ds-arch.3": {
+  "answer": 1,
+  "explain": "Synchronous call chains spread failures and add latency."
+ },
+ "ds-arch.4": {
+  "answer": 3,
+  "explain": "\"Customer\" can mean different things in billing and in support."
+ },
+ "ds-arch.5": {
+  "answer": 3,
+  "explain": "Each service owns its own data."
+ },
+ "ds-arch.6": {
+  "answer": 0,
+  "explain": "Often paired with event sourcing (storing events as the source of truth)."
+ },
+ "ds-arch.7": {
+  "answer": 2,
+  "explain": "Your Angular app + FastAPI + Postgres is classic three-tier."
+ },
+ "ds-arch.8": {
+  "answer": 3,
+  "explain": "Class diagrams show structure; deployment diagrams show nodes."
+ },
+ "ds-arch.w1": {
+  "check": "got = []\nb = Bus()\nb.on(\"paid\", lambda p: got.append(p))\nb.on(\"shipped\", lambda p: got.append(\"no\"))\nb.emit(\"paid\", 42)\nb.emit(\"unknown\", 0)\nassert got == [42]",
+  "solution": "class Bus:\n    def __init__(self):\n        self._handlers = {}\n    def on(self, event, handler):\n        self._handlers.setdefault(event, []).append(handler)\n    def emit(self, event, payload):\n        for h in self._handlers.get(event, []):\n            h(payload)",
+  "explain": "Producers emit events without knowing who listens; that is the core idea of event-driven architecture.",
+  "alts": [
+   {
+    "label": "defaultdict",
+    "code": "from collections import defaultdict\n\nclass Bus:\n    def __init__(self):\n        self._handlers = defaultdict(list)\n    def on(self, event, handler):\n        self._handlers[event].append(handler)\n    def emit(self, event, payload):\n        for h in self._handlers.get(event, ()):\n            h(payload)"
+   }
+  ]
+ },
+ "ds-boss.1": {
+  "answer": 1,
+  "explain": "Calculating, persisting and emailing are three reasons to change."
+ },
+ "ds-boss.2": {
+  "answer": 0,
+  "explain": "Code expecting a File can't safely use the subclass."
+ },
+ "ds-boss.3": {
+  "answer": 3,
+  "explain": "Interchangeable algorithms selected at runtime."
+ },
+ "ds-boss.4": {
+  "answer": 0,
+  "explain": "Each `in seen` on a list is O(n), inside an O(n) loop. A set makes it O(n)."
+ },
+ "ds-boss.5": {
+  "answer": 0,
+  "explain": "Async events decouple non-critical work."
+ },
+ "ds-boss.6": {
+  "answer": 2,
+  "explain": "Depend on an abstraction and inject the implementation."
+ },
+ "ds-boss.7": {
+  "answer": 1,
+  "explain": "An adapter translates one interface into another."
+ },
+ "ds-boss.8": {
+  "answer": 3,
+  "explain": "log₂(1,000,000) ≈ 20."
+ },
+ "brutal.ds-boss.1": {
+  "answer": 1,
+  "explain": "Bottom-up heapify does most of its work on small subtrees; the sum is linear."
+ },
+ "brutal.ds-boss.2": {
+  "answer": 1,
+  "explain": "Every partition is maximally unbalanced: one side empty, the other n-1."
+ },
+ "brutal.ds-boss.3": {
+  "answer": 1,
+  "explain": "It finalizes a node once popped; a later negative edge could have made it cheaper. Use Bellman-Ford."
+ },
+ "brutal.ds-boss.4": {
+  "answer": 2,
+  "explain": "A subtype must honor the base type's expectations; Square changes the meaning of set_width."
+ },
+ "brutal.ds-boss.5": {
+  "answer": 2,
+  "explain": "Each step commits locally; on failure, compensations undo the earlier steps."
+ },
+ "brutal.ds-boss.6": {
+  "answer": 3,
+  "explain": "heapify turns the list into a min-heap in place; popping n times yields sorted order."
+ },
+ "brutal.ds-boss.7": {
+  "answer": 1,
+  "explain": "Growth is geometric, so the occasional copy is spread across many appends."
+ },
+ "nw-ip.1": {
+  "answer": 3,
+  "explain": "Each octet is 0–255."
+ },
+ "nw-ip.2": {
+  "answer": 2,
+  "explain": "/24 = mask 255.255.255.0; the network and broadcast addresses are reserved."
+ },
+ "nw-ip.3": {
+  "answer": 0,
+  "explain": "Private addresses aren't routed on the public internet."
+ },
+ "nw-ip.4": {
+  "answer": 2,
+  "explain": "route -n or ip route shows it."
+ },
+ "nw-ip.5": {
+  "answer": 0,
+  "explain": "localhost resolves to it."
+ },
+ "nw-ip.6": {
+  "answer": 1,
+  "explain": "ping tests reachability using ICMP."
+ },
+ "nw-ip.7": {
+  "answer": 3,
+  "explain": "Linux: ip addr (or the older ifconfig)."
+ },
+ "nw-ip.8": {
+  "answer": 0,
+  "explain": "IPsec, WireGuard and OpenVPN are common VPN technologies."
+ },
+ "nw-ip.w1": {
+  "check": "assert same_subnet(\"192.168.1.10\", \"192.168.1.200\", 24)\nassert not same_subnet(\"192.168.1.10\", \"192.168.2.10\", 24)\nassert same_subnet(\"10.0.0.1\", \"10.0.255.1\", 16)",
+  "solution": "import ipaddress\n\ndef same_subnet(a, b, prefix):\n    net = ipaddress.ip_network(f\"{a}/{prefix}\", strict=False)\n    return ipaddress.ip_address(b) in net",
+  "explain": "strict=False lets you build the network from a host address; the mask zeroes the host bits.",
+  "alts": [
+   {
+    "label": "compare the two networks",
+    "code": "import ipaddress\n\ndef same_subnet(a, b, prefix):\n    net = lambda ip: ipaddress.ip_network(f\"{ip}/{prefix}\", strict=False)\n    return net(a) == net(b)"
+   }
+  ]
+ },
+ "nw-tcp.1": {
+  "answer": 2,
+  "explain": "TCP guarantees ordered, reliable delivery with retransmissions."
+ },
+ "nw-tcp.2": {
+  "answer": 0,
+  "explain": "QUIC (HTTP/3) builds reliability on top of UDP."
+ },
+ "nw-tcp.3": {
+  "answer": 0,
+  "explain": "80 is HTTP, 22 is SSH, 5432 is Postgres, 6379 is Redis."
+ },
+ "nw-tcp.4": {
+  "answer": 0,
+  "explain": "dig or nslookup query DNS."
+ },
+ "nw-tcp.5": {
+  "answer": 0,
+  "explain": "The two sides then agree on symmetric session keys."
+ },
+ "nw-tcp.6": {
+  "answer": 3,
+  "explain": "Disable TLS 1.0/1.1 as well."
+ },
+ "nw-tcp.7": {
+  "answer": 1,
+  "explain": "IPv6 was designed to solve IPv4 address exhaustion."
+ },
+ "nw-tcp.8": {
+  "answer": 2,
+  "explain": "NAT complicates inbound connections (port forwarding)."
+ },
+ "nw-tcp.w1": {
+  "accept": [
+   "SYN, SYN-ACK, ACK",
+   "SYN, SYN/ACK, ACK",
+   "SYN, SYNACK, ACK"
+  ],
+  "solution": "SYN, SYN-ACK, ACK",
+  "explain": "SYN proposes a sequence number, SYN-ACK acknowledges it and proposes the server's, ACK confirms. UDP has no handshake."
+ },
+ "cl-docker.1": {
+  "answer": 1,
+  "explain": "Like a class and its instances."
+ },
+ "cl-docker.2": {
+  "answer": 3,
+  "explain": "Containers start in milliseconds to seconds."
+ },
+ "cl-docker.3": {
+  "answer": 3,
+  "explain": "The format is -p HOST:CONTAINER."
+ },
+ "cl-docker.4": {
+  "answer": 3,
+  "explain": "docker images lists local images."
+ },
+ "cl-docker.5": {
+  "answer": 1,
+  "explain": "run creates a new container; exec enters an existing one."
+ },
+ "cl-docker.6": {
+  "answer": 3,
+  "explain": "docker compose down stops and removes them."
+ },
+ "cl-docker.7": {
+  "answer": 1,
+  "explain": "Named volumes outlive containers."
+ },
+ "cl-docker.8": {
+  "answer": 1,
+  "explain": "The . is the build context."
+ },
+ "cl-docker.w1": {
+  "accept": [
+   "docker run -d --name web -p 8080:80 nginx",
+   "docker run -d -p 8080:80 --name web nginx",
+   "docker run --name web -d -p 8080:80 nginx",
+   "docker run --name web -p 8080:80 -d nginx",
+   "docker run -p 8080:80 -d --name web nginx",
+   "docker run -p 8080:80 --name web -d nginx"
+  ],
+  "solution": "docker run -d --name web -p 8080:80 nginx",
+  "explain": "-p is host:container. Options go before the image name; anything after it is passed to the container's command."
+ },
+ "cl-dockerfile.1": {
+  "answer": 1,
+  "explain": "Code changes then don't invalidate the pip install layer."
+ },
+ "cl-dockerfile.2": {
+  "answer": 1,
+  "explain": "Both exist in exec form: [\"uvicorn\", \"app:app\"]."
+ },
+ "cl-dockerfile.3": {
+  "answer": 3,
+  "explain": "RUN pip install ... creates a layer. CMD runs when the container starts."
+ },
+ "cl-dockerfile.4": {
+  "answer": 3,
+  "explain": "Smaller images build faster and have a smaller attack surface."
+ },
+ "cl-dockerfile.5": {
+  "answer": 2,
+  "explain": "Plain depends_on only waits for the container to start."
+ },
+ "cl-dockerfile.6": {
+  "answer": 0,
+  "explain": "Both persist beyond the container."
+ },
+ "cl-dockerfile.7": {
+  "answer": 0,
+  "explain": "Log in first with docker login."
+ },
+ "cl-dockerfile.8": {
+  "answer": 3,
+  "explain": "Pin base image versions."
+ },
+ "cl-dockerfile.w1": {
+  "accept": [
+   "CMD [\"uvicorn\", \"main:app\", \"--host\", \"0.0.0.0\", \"--port\", \"80\"]",
+   "CMD [\"uvicorn\", \"main:app\", \"--port\", \"80\", \"--host\", \"0.0.0.0\"]"
+  ],
+  "solution": "CMD [\"uvicorn\", \"main:app\", \"--host\", \"0.0.0.0\", \"--port\", \"80\"]",
+  "explain": "Exec form (a JSON array) runs uvicorn as PID 1 so it receives signals; 0.0.0.0 is needed for traffic from outside the container."
+ },
+ "cl-aws.1": {
+  "answer": 0,
+  "explain": "Spread across AZs for high availability."
+ },
+ "cl-aws.2": {
+  "answer": 0,
+  "explain": "Avoid long-lived keys; prefer roles and SSO."
+ },
+ "cl-aws.3": {
+  "answer": 1,
+  "explain": "Great for uploads, backups and static sites."
+ },
+ "cl-aws.4": {
+  "answer": 2,
+  "explain": "Visibility timeouts and dead-letter queues handle failures."
+ },
+ "cl-aws.5": {
+  "answer": 3,
+  "explain": "EC2 means managing VMs yourself."
+ },
+ "cl-aws.6": {
+  "answer": 3,
+  "explain": "DynamoDB is AWS's managed NoSQL key-value/document database."
+ },
+ "cl-aws.7": {
+  "answer": 3,
+  "explain": "Triggered by HTTP (API Gateway), S3 events, SQS and more."
+ },
+ "cl-aws.8": {
+  "answer": 1,
+  "explain": "Secrets Manager stores credentials and rotates them."
+ },
+ "cl-aws.w1": {
+  "accept": [
+   "aws s3 cp report.pdf s3://my-bucket/",
+   "aws s3 cp report.pdf s3://my-bucket",
+   "aws s3 cp report.pdf s3://my-bucket/report.pdf"
+  ],
+  "solution": "aws s3 cp report.pdf s3://my-bucket/",
+  "explain": "aws s3 cp works like cp with s3:// URLs; aws s3 sync copies whole folders."
+ },
+ "cl-azure.1": {
+  "answer": 1,
+  "explain": "az account set chooses the subscription."
+ },
+ "cl-azure.2": {
+  "answer": 3,
+  "explain": "Containers hold blobs (Azure's word for objects)."
+ },
+ "cl-azure.3": {
+  "answer": 3,
+  "explain": "It roughly maps to AWS SQS plus SNS."
+ },
+ "cl-azure.4": {
+  "answer": 1,
+  "explain": "ACR is the container registry."
+ },
+ "cl-azure.5": {
+  "answer": 0,
+  "explain": "Use managed identities so apps don't need stored credentials."
+ },
+ "cl-azure.6": {
+  "answer": 2,
+  "explain": "It offers several APIs (NoSQL, MongoDB, Cassandra, Gremlin…)."
+ },
+ "cl-azure.7": {
+  "answer": 2,
+  "explain": "Event-driven, serverless functions."
+ },
+ "cl-azure.8": {
+  "answer": 0,
+  "explain": "Azure CDN / Front Door cache content at the edge."
+ },
+ "cl-azure.w1": {
+  "accept": [
+   "az group create --name rg-demo --location westeurope",
+   "az group create --location westeurope --name rg-demo",
+   "az group create -n rg-demo -l westeurope",
+   "az group create -l westeurope -n rg-demo"
+  ],
+  "solution": "az group create --name rg-demo --location westeurope",
+  "explain": "Every Azure resource lives in a resource group, which also has a location for its metadata."
+ },
+ "sc-basics.1": {
+  "answer": 2,
+  "explain": "A data leak breaks confidentiality, tampering breaks integrity, DDoS breaks availability."
+ },
+ "sc-basics.2": {
+  "answer": 0,
+  "explain": "Your API's DB user shouldn't be able to DROP tables."
+ },
+ "sc-basics.3": {
+  "answer": 2,
+  "explain": "Reduce it: close ports, remove unused endpoints, disable debug tools."
+ },
+ "sc-basics.4": {
+  "answer": 2,
+  "explain": "Security training and MFA reduce the risk."
+ },
+ "sc-basics.5": {
+  "answer": 3,
+  "explain": "Who are you, what may you do, what did you do (logs)."
+ },
+ "sc-basics.6": {
+  "answer": 1,
+  "explain": "For example: WAF + auth + input validation + least-privilege DB user + encryption."
+ },
+ "sc-basics.7": {
+  "answer": 1,
+  "explain": "Mitigated with CDNs, rate limiting and autoscaling."
+ },
+ "sc-basics.8": {
+  "answer": 1,
+  "explain": "Protect logs from tampering, and keep secrets out of them."
+ },
+ "sc-basics.w1": {
+  "check": "assert can([\"viewer\"], \"read\")\nassert not can([\"viewer\"], \"write\")\nassert can([\"viewer\", \"editor\"], \"write\")\nassert not can([], \"read\")\nassert not can([\"ghost\"], \"read\")",
+  "solution": "PERMS = {\"viewer\": {\"read\"}, \"editor\": {\"read\", \"write\"}, \"admin\": {\"read\", \"write\", \"delete\"}}\n\ndef can(roles, action):\n    return any(action in PERMS.get(r, set()) for r in roles)",
+  "explain": "Deny by default: unknown roles and empty role lists grant nothing.",
+  "alts": [
+   {
+    "label": "set union, then a membership test",
+    "code": "PERMS = {\"viewer\": {\"read\"}, \"editor\": {\"read\", \"write\"}, \"admin\": {\"read\", \"write\", \"delete\"}}\n\ndef can(roles, action):\n    allowed = set().union(*(PERMS.get(r, set()) for r in roles))\n    return action in allowed"
+   }
+  ]
+ },
+ "sc-owasp.1": {
+  "answer": 0,
+  "explain": "That's PKI: a chain of signatures."
+ },
+ "sc-owasp.2": {
+  "answer": 0,
+  "explain": "It proves integrity and origin."
+ },
+ "sc-owasp.3": {
+  "answer": 2,
+  "explain": "For example, changing /orders/41 to /orders/42 shows someone else's order (IDOR)."
+ },
+ "sc-owasp.4": {
+  "answer": 2,
+  "explain": "Injection in general covers SQL, OS commands and LDAP."
+ },
+ "sc-owasp.5": {
+  "answer": 1,
+  "explain": "Angular escapes bindings by default. Avoid bypassSecurityTrustHtml."
+ },
+ "sc-owasp.6": {
+  "answer": 0,
+  "explain": "Defend with SameSite cookies, CSRF tokens and checking Origin."
+ },
+ "sc-owasp.7": {
+  "answer": 3,
+  "explain": "Never disable certificate verification (verify=False)."
+ },
+ "sc-owasp.8": {
+  "answer": 2,
+  "explain": "Fast hashes (MD5, SHA-256) are cheap to brute-force."
+ },
+ "sc-owasp.w1": {
+  "check": "assert greet(\"Ada\") == \"<p>Hello, Ada</p>\"\nassert greet(\"<script>x</script>\") == \"<p>Hello, &lt;script&gt;x&lt;/script&gt;</p>\"",
+  "solution": "import html\n\ndef greet(name):\n    return f\"<p>Hello, {html.escape(name)}</p>\"",
+  "explain": "Escape output for the context it lands in. Template engines like Jinja2 auto-escape for you."
+ },
+ "sk-boss.1": {
+  "answer": 1,
+  "explain": "HOST:CONTAINER."
+ },
+ "sk-boss.2": {
+  "answer": 0,
+  "explain": "A classic container networking gotcha."
+ },
+ "sk-boss.3": {
+  "answer": 3,
+  "explain": "Order layers from least to most frequently changing."
+ },
+ "sk-boss.4": {
+  "answer": 1,
+  "explain": "Always check ownership on the server."
+ },
+ "sk-boss.5": {
+  "answer": 2,
+  "explain": "Never render untrusted HTML unescaped."
+ },
+ "sk-boss.6": {
+  "answer": 1,
+  "explain": "Use signed URLs for private files."
+ },
+ "sk-boss.7": {
+  "answer": 1,
+  "explain": "/16 compares the first two octets: 10.0 = 10.0."
+ },
+ "sk-boss.8": {
+  "answer": 1,
+  "explain": "Scope both the actions and the resources."
+ },
+ "brutal.sk-boss.1": {
+  "answer": 0,
+  "explain": "4 addresses minus network and broadcast. (A /31 is the special point-to-point case with 2 and no broadcast.)"
+ },
+ "brutal.sk-boss.2": {
+  "answer": 3,
+  "explain": "The active closer waits 2×MSL so stray segments can't corrupt a new connection on the same ports."
+ },
+ "brutal.sk-boss.3": {
+  "answer": 0,
+  "explain": "Arguments to docker run replace CMD, and CMD supplies the arguments to ENTRYPOINT."
+ },
+ "brutal.sk-boss.4": {
+  "answer": 1,
+  "explain": "The metadata endpoint can hand out credentials; IMDSv2 requires a session token to blunt this."
+ },
+ "brutal.sk-boss.5": {
+  "answer": 0,
+  "explain": "Since December 2020 S3 is strongly consistent for PUTs and DELETEs."
+ },
+ "brutal.sk-boss.6": {
+  "answer": 2,
+  "explain": "A changed layer invalidates all layers built on top of it: copy rarely-changing files first."
+ },
+ "brutal.sk-boss.7": {
+  "answer": 2,
+  "explain": "The whole 127/8 block refers to the local host, not just 127.0.0.1."
+ },
+ "lg.q1": {
+  "answer": 3,
+  "explain": "print became a function in Python 3, so it needs parentheses (and gained sep=, end= and file=)."
+ },
+ "lg.q2": {
+  "answer": 3,
+  "explain": "Python 3's / is true division and always returns a float. In Python 2, 7 / 2 was 3."
+ },
+ "lg.q3": {
+  "answer": 3,
+  "explain": "// has always been floor division; use it when porting code that relied on Python 2's integer /."
+ },
+ "lg.q4": {
+  "answer": 2,
+  "explain": "Python 3's range is lazy like xrange was; Python 2's range built a whole list."
+ },
+ "lg.q5": {
+  "answer": 3,
+  "explain": "Python 2's input() evaluated what you typed (dangerous!). Python 3 renamed raw_input to input."
+ },
+ "lg.q6": {
+  "answer": 0,
+  "explain": "Views follow later changes to the dict. Wrap in list() if you need a snapshot."
+ },
+ "lg.q7": {
+  "answer": 3,
+  "explain": "map, filter and zip became lazy iterators; they can only be consumed once."
+ },
+ "lg.q8": {
+  "answer": 0,
+  "explain": "The comma form was Python 2 only, and it was ambiguous with catching a tuple of exceptions."
+ },
+ "lg.q9": {
+  "answer": 2,
+  "explain": "Python 3 separates text (str) from binary data (bytes). Python 2's str was bytes."
+ },
+ "lg.q10": {
+  "answer": 3,
+  "explain": "Text and bytes never mix implicitly in Python 3: decode or encode first."
+ },
+ "lg.q11": {
+  "answer": 2,
+  "explain": "Python 2 ordered unrelated types arbitrarily; Python 3 refuses."
+ },
+ "lg.q12": {
+  "answer": 0,
+  "explain": "__future__ imports switch on newer behaviour early, which made gradual migration possible."
+ },
+ "lg.q13": {
+  "answer": 2,
+  "explain": "Python 3 merged them: ints grow as big as memory allows."
+ },
+ "lg.q14": {
+  "answer": 3,
+  "explain": "Python 2 read 010 as octal; Python 3 makes that a SyntaxError and requires 0o."
+ },
+ "lg.q15": {
+  "answer": 3,
+  "explain": "has_key was removed; the in operator works in both versions."
+ },
+ "lg.q16": {
+  "answer": 2,
+  "explain": "2to3 rewrote the mechanical parts (print, except, dict methods). Behaviour changes still needed a human."
+ },
+ "lg.q17": {
+  "answer": 0,
+  "explain": "Python 3.0 shipped in 2008; Python 2.7 got its last release in 2020 after a long transition."
+ },
+ "lg.q18": {
+  "answer": 0,
+  "explain": "Like map and filter, zip is lazy in Python 3; list() it to see everything."
+ },
+ "lg.h1": {
+  "answer": 0,
+  "explain": "True division always gives a float, even for exact results like 4 / 2 == 2.0."
+ },
+ "lg.h2": {
+  "answer": 3,
+  "explain": "keys() returns a live view, so it sees the key added afterwards."
+ },
+ "lg.h3": {
+  "answer": 0,
+  "explain": "map returns an iterator; the first list() consumed it, so the second gets nothing."
+ },
+ "lg.h4": {
+  "answer": 0,
+  "explain": "Python 3 rounds halves to the nearest even number (banker's rounding). Python 2 printed 3.0 4.0."
+ },
+ "lg.h5": {
+  "answer": 1,
+  "explain": "é is one character but two bytes in UTF-8. len() of str counts characters, len() of bytes counts bytes."
+ },
+ "lg.h6": {
+  "answer": 3,
+  "explain": "Indexing bytes gives an int in Python 3 (it gave a 1-char str in Python 2). Slice with [0:1] to get b\"a\"."
+ },
+ "lg.h7": {
+  "answer": 3,
+  "explain": "Python 3 cannot order None against ints. Python 2 put None first."
+ },
+ "lg.h8": {
+  "answer": 0,
+  "explain": "zip stops at the shortest input. itertools.zip_longest pads instead."
+ },
+ "lg.w1": {
+  "check": "assert average([1, 2]) == 1.5\nassert average([4]) == 4.0\nassert average([]) == 0.0",
+  "solution": "def average(xs):\n    return sum(xs) / len(xs) if xs else 0.0",
+  "explain": "Python 3's / already gives a float; guard the empty list to avoid ZeroDivisionError."
+ },
+ "lg.w2": {
+  "check": "assert to_text(b\"caf\\xc3\\xa9\") == \"café\"\nassert to_text(\"hi\") == \"hi\"",
+  "solution": "def to_text(data):\n    if isinstance(data, bytes):\n        return data.decode(\"utf-8\")\n    return data",
+  "explain": "Decode at the boundary, work with str inside: the \"Unicode sandwich\"."
+ },
+ "lg.w3": {
+  "accept": [
+   "print(\"oops\", file=sys.stderr)"
+  ],
+  "solution": "print(\"oops\", file=sys.stderr)",
+  "explain": "The print function takes a file= argument instead of the >> chevron syntax."
+ },
+ "sx-oracle.q1": {
+  "answer": 0,
+  "explain": "Models do what the prompt makes clear. Context plus a precise description of the output beats any magic phrase."
+ },
+ "sx-oracle.q2": {
+  "answer": 3,
+  "explain": "Examples show the pattern you want far more reliably than describing it."
+ },
+ "sx-oracle.q3": {
+  "answer": 3,
+  "explain": "It frames every turn: who the model is, what it may and may not do, and how to answer."
+ },
+ "sx-oracle.q4": {
+  "answer": 0,
+  "explain": "Spell out the format, then validate in code and retry on failure. Never trust unvalidated output."
+ },
+ "sx-oracle.q5": {
+  "answer": 3,
+  "explain": "Models generate plausible text; without grounding, plausible can be false."
+ },
+ "sx-oracle.q6": {
+  "answer": 3,
+  "explain": "Grounding in supplied sources (and allowing \"I don't know\") cuts hallucination far more than pleading."
+ },
+ "sx-oracle.q7": {
+  "answer": 2,
+  "explain": "Low temperature for classification and extraction, higher for brainstorming."
+ },
+ "sx-oracle.q8": {
+  "answer": 3,
+  "explain": "Writing out intermediate steps gives the model room to work. It costs more tokens, not fewer."
+ },
+ "sx-oracle.q9": {
+  "answer": 1,
+  "explain": "Select what matters (retrieval) or compress it (summaries); the model cannot read what does not fit."
+ },
+ "sx-oracle.q10": {
+  "answer": 3,
+  "explain": "Clear boundaries make it obvious which words are yours and which are the material to work on."
+ },
+ "sx-oracle.q11": {
+  "answer": 2,
+  "explain": "One good answer proves nothing. A small eval set turns prompt tweaking into engineering."
+ },
+ "sx-oracle.q12": {
+  "answer": 3,
+  "explain": "A role is cheap context. It does not unlock anything; it steers."
+ },
+ "sx-oracle.h1": {
+  "answer": 3,
+  "explain": "Positive instructions with an example work better than prohibitions, which still put the idea in front of the model."
+ },
+ "sx-oracle.h2": {
+  "answer": 3,
+  "explain": "Text that arrives as material can carry instructions. Treat it as data and limit what it can trigger."
+ },
+ "sx-oracle.h3": {
+  "answer": 3,
+  "explain": "Constrain the space, define it, show it, and keep the output minimal."
+ },
+ "sx-oracle.h4": {
+  "answer": 0,
+  "explain": "Max tokens truncates; it does not make the model concise. Describe and demonstrate the length you want."
+ },
+ "sx-oracle.h5": {
+  "answer": 0,
+  "explain": "Long material first and the question last tends to give better answers on long contexts."
+ },
+ "sx-oracle.h6": {
+  "answer": 2,
+  "explain": "Model graders are useful but must be calibrated against humans before you trust them."
+ },
+ "sx-covenant.q1": {
+  "answer": 0,
+  "explain": "The client sends a unique key per operation; the server returns the first result for repeats."
+ },
+ "sx-covenant.q2": {
+  "answer": 1,
+  "explain": "Offsets skip or repeat items as rows are inserted, and get slow deep in. A cursor remembers where you were."
+ },
+ "sx-covenant.q3": {
+  "answer": 2,
+  "explain": "Clients upgrade on their schedule, not yours."
+ },
+ "sx-covenant.q4": {
+  "answer": 1,
+  "explain": "Clients ask for exactly the fields they need in one round trip. It is schema-first, not schema-free."
+ },
+ "sx-covenant.q5": {
+  "answer": 1,
+  "explain": "Binary Protobuf over HTTP/2 is fast and typed, but browsers need a proxy and payloads are not human-readable."
+ },
+ "sx-covenant.q6": {
+  "answer": 0,
+  "explain": "The status code should tell clients what happened without parsing prose."
+ },
+ "sx-covenant.q7": {
+  "answer": 3,
+  "explain": "Push instead of pull: fewer wasted calls, faster reaction. You must verify and deduplicate them."
+ },
+ "sx-covenant.q8": {
+  "answer": 0,
+  "explain": "429 plus Retry-After tells a well-behaved client exactly when to come back."
+ },
+ "sx-covenant.q9": {
+  "answer": 3,
+  "explain": "Accept the work, hand back a handle, report progress separately."
+ },
+ "sx-covenant.q10": {
+  "answer": 0,
+  "explain": "URLs end up in logs, browser history and referrers."
+ },
+ "sx-covenant.q11": {
+  "answer": 0,
+  "explain": "Clients branch on codes, humans read messages, nobody should see your stack trace."
+ },
+ "sx-covenant.q12": {
+  "answer": 3,
+  "explain": "/invoices/1042 invites someone to try /invoices/1041. Authorise every access, and consider opaque IDs."
+ },
+ "sx-covenant.h1": {
+  "answer": 1,
+  "explain": "Shipped clients are frozen in time. Removals wait for usage data, not for your roadmap."
+ },
+ "sx-covenant.h2": {
+  "answer": 2,
+  "explain": "Partial success is still success; make it explicit and retryable."
+ },
+ "sx-covenant.h3": {
+  "answer": 3,
+  "explain": "Version the resource; a write based on an old version is refused, not merged blindly."
+ },
+ "sx-covenant.h4": {
+  "answer": 0,
+  "explain": "Latency adds up per round trip. Shape an endpoint around the screen that needs it."
+ },
+ "sx-covenant.h5": {
+  "answer": 1,
+  "explain": "A PUT missing a field means \"set it empty\"; a PATCH missing a field means \"leave it alone\"."
+ },
+ "sx-covenant.h6": {
+  "answer": 2,
+  "explain": "Ambiguity here turns into data loss the first time someone PATCHes."
+ },
+ "sx-throttle.q1": {
+  "answer": 1,
+  "explain": "async only helps while waiting on I/O. CPU work stalls every other request on that loop."
+ },
+ "sx-throttle.q2": {
+  "answer": 1,
+  "explain": "Respond first; do slow side effects afterwards, retryably."
+ },
+ "sx-throttle.q3": {
+  "answer": 0,
+  "explain": "A starting app is alive but not ready; tying liveness to the DB can cause restart loops."
+ },
+ "sx-throttle.q4": {
+  "answer": 2,
+  "explain": "If any instance can serve any request, you just add instances."
+ },
+ "sx-throttle.q5": {
+  "answer": 3,
+  "explain": "Fair limits protect everyone else."
+ },
+ "sx-throttle.q6": {
+  "answer": 2,
+  "explain": "Metrics tell you something is wrong, traces show where, logs say why."
+ },
+ "sx-throttle.q7": {
+  "answer": 0,
+  "explain": "Find what holds connections: long transactions, slow queries, or code that never releases them."
+ },
+ "sx-throttle.q8": {
+  "answer": 1,
+  "explain": "Anything committed is shared with everyone who ever clones the repo."
+ },
+ "sx-throttle.q9": {
+  "answer": 1,
+  "explain": "Fail fast and stop calling a dependency that is clearly down."
+ },
+ "sx-throttle.q10": {
+  "answer": 2,
+  "explain": "Deploys should not cut users off mid-request."
+ },
+ "sx-throttle.q11": {
+  "answer": 0,
+  "explain": "A TTL bounds staleness; invalidation keeps it fresh after updates."
+ },
+ "sx-throttle.q12": {
+  "answer": 3,
+  "explain": "user_id=42 status=500 can be filtered and counted; \"oops it broke\" cannot."
+ },
+ "sx-throttle.h1": {
+  "answer": 1,
+  "explain": "Synchronised retries become a thundering herd; jitter spreads them out."
+ },
+ "sx-throttle.h2": {
+  "answer": 0,
+  "explain": "At scale 1% of requests is many users. Tails have specific causes; find them."
+ },
+ "sx-throttle.h3": {
+  "answer": 2,
+  "explain": "Redelivery is guaranteed to happen eventually; make doing a job twice harmless."
+ },
+ "sx-throttle.h4": {
+  "answer": 0,
+  "explain": "Bring new instances up, shift traffic when ready, keep the old ones until it works."
+ },
+ "sx-throttle.h5": {
+  "answer": 2,
+  "explain": "Expand, migrate, contract: never lock a hot table for minutes."
+ },
+ "sx-throttle.h6": {
+  "answer": 2,
+  "explain": "A flag turns a risky release into a dial you can turn back down."
+ },
+ "sx-normalis.q1": {
+  "answer": 3,
+  "explain": "One fact, one place: change it once and it is changed everywhere."
+ },
+ "sx-normalis.q2": {
+  "answer": 0,
+  "explain": "It is a deliberate trade: faster reads, more complex writes."
+ },
+ "sx-normalis.q3": {
+  "answer": 0,
+  "explain": "Every write must update every index. Index what you query."
+ },
+ "sx-normalis.q4": {
+  "answer": 1,
+  "explain": "Writes still go to the primary; replicas may trail behind it slightly."
+ },
+ "sx-normalis.q5": {
+  "answer": 0,
+  "explain": "Comma lists cannot be indexed, constrained or joined properly."
+ },
+ "sx-normalis.q6": {
+  "answer": 3,
+  "explain": "Either both balances change or neither does."
+ },
+ "sx-normalis.q7": {
+  "answer": 1,
+  "explain": "Forget the filter once and deleted rows reappear."
+ },
+ "sx-normalis.q8": {
+  "answer": 1,
+  "explain": "0.1 + 0.2 != 0.3 in floating point, and money cannot tolerate that."
+ },
+ "sx-normalis.q9": {
+  "answer": 1,
+  "explain": "Time-ordered UUIDs (like v7) reduce the index cost."
+ },
+ "sx-normalis.q10": {
+  "answer": 2,
+  "explain": "1 query for 100 posts, then 100 queries for their authors: use a join or batch load."
+ },
+ "sx-normalis.q11": {
+  "answer": 3,
+  "explain": "Each shard holds part of the rows; the key decides which one."
+ },
+ "sx-normalis.q12": {
+  "answer": 1,
+  "explain": "The database itself refuses orphans."
+ },
+ "sx-normalis.h1": {
+  "answer": 2,
+  "explain": "Shard by what your queries filter on. created_at puts all new writes on one hot shard."
+ },
+ "sx-normalis.h2": {
+  "answer": 1,
+  "explain": "Replicas lag; route a user's own reads to the primary right after they write."
+ },
+ "sx-normalis.h3": {
+  "answer": 0,
+  "explain": "Composite indexes work left to right; city alone cannot use it efficiently."
+ },
+ "sx-normalis.h4": {
+  "answer": 0,
+  "explain": "History you overwrite is history you lost."
+ },
+ "sx-normalis.h5": {
+  "answer": 1,
+  "explain": "A small index over just the rows you query is fast and cheap to maintain."
+ },
+ "sx-normalis.h6": {
+  "answer": 2,
+  "explain": "Consistent lock ordering prevents most deadlocks; retries handle the rest."
+ },
+ "sx-quorra.q1": {
+  "answer": 3,
+  "explain": "When nodes cannot talk, either refuse some requests or risk serving stale data."
+ },
+ "sx-quorra.q2": {
+  "answer": 1,
+  "explain": "Fine for likes and feeds, risky for bank balances."
+ },
+ "sx-quorra.q3": {
+  "answer": 1,
+  "explain": "The most common caching pattern: the application owns the logic."
+ },
+ "sx-quorra.q4": {
+  "answer": 1,
+  "explain": "There are two hard things in computer science…"
+ },
+ "sx-quorra.q5": {
+  "answer": 2,
+  "explain": "Spikes queue up instead of knocking the consumer over."
+ },
+ "sx-quorra.q6": {
+  "answer": 3,
+  "explain": "Store the aggregate you read; joins are where relational databases shine."
+ },
+ "sx-quorra.q7": {
+  "answer": 2,
+  "explain": "In-memory data structures with optional persistence."
+ },
+ "sx-quorra.q8": {
+  "answer": 1,
+  "explain": "With plain modulo hashing, changing the node count reshuffles almost everything."
+ },
+ "sx-quorra.q9": {
+  "answer": 2,
+  "explain": "At least one node you read from has seen the latest write."
+ },
+ "sx-quorra.q10": {
+  "answer": 0,
+  "explain": "Networks can only promise at-least-once; idempotency makes duplicates harmless."
+ },
+ "sx-quorra.q11": {
+  "answer": 2,
+  "explain": "Partitioning only spreads load if the keys spread it."
+ },
+ "sx-quorra.q12": {
+  "answer": 3,
+  "explain": "Even if invalidation misses something, the TTL cleans it up."
+ },
+ "sx-quorra.h1": {
+  "answer": 3,
+  "explain": "This is a cache stampede: make sure only one request rebuilds the value."
+ },
+ "sx-quorra.h2": {
+  "answer": 2,
+  "explain": "Amazon's Dynamo did this: better a resurrected sock than a lost sale."
+ },
+ "sx-quorra.h3": {
+  "answer": 0,
+  "explain": "Ordering is only guaranteed per partition; design for the rest."
+ },
+ "sx-quorra.h4": {
+  "answer": 2,
+  "explain": "The outbox makes \"saved\" and \"will be published\" one atomic fact."
+ },
+ "sx-quorra.h5": {
+  "answer": 3,
+  "explain": "Sorted sets keep rank order on every update: O(log n) writes, instant top-N."
+ },
+ "sx-quorra.h6": {
+  "answer": 1,
+  "explain": "Wall clocks drift; causality needs logical ordering."
+ },
+ "sx-pager.q1": {
+  "answer": 1,
+  "explain": "Fast tests at the base give quick feedback; slow e2e tests guard the critical paths."
+ },
+ "sx-pager.q2": {
+  "answer": 3,
+  "explain": "Once people learn red sometimes means nothing, real failures slip through."
+ },
+ "sx-pager.q3": {
+  "answer": 2,
+  "explain": "Let formatters argue about style; humans should look at what can break."
+ },
+ "sx-pager.q4": {
+  "answer": 0,
+  "explain": "Problems found minutes after writing them are cheap to fix."
+ },
+ "sx-pager.q5": {
+  "answer": 0,
+  "explain": "Mitigate first, understand second."
+ },
+ "sx-pager.q6": {
+  "answer": 2,
+  "explain": "People hide mistakes they are punished for; systems improve when they are shared."
+ },
+ "sx-pager.q7": {
+  "answer": 2,
+  "explain": "Debt is a tool when chosen deliberately and repaid."
+ },
+ "sx-pager.q8": {
+  "answer": 0,
+  "explain": "Reviewers skim 2,000-line diffs; they read 100-line ones."
+ },
+ "sx-pager.q9": {
+  "answer": 2,
+  "explain": "MINOR adds compatible features, PATCH fixes bugs."
+ },
+ "sx-pager.q10": {
+  "answer": 3,
+  "explain": "Short-lived branches avoid painful merges."
+ },
+ "sx-pager.q11": {
+  "answer": 1,
+  "explain": "If nobody needs to act, it is a dashboard, not a page."
+ },
+ "sx-pager.q12": {
+  "answer": 3,
+  "explain": "Red, then green: now the bug has a guard."
+ },
+ "sx-pager.h1": {
+  "answer": 3,
+  "explain": "A known-good version beats a guess under pressure."
+ },
+ "sx-pager.h2": {
+  "answer": 3,
+  "explain": "A test that runs code without checking results covers it and protects nothing."
+ },
+ "sx-pager.h3": {
+  "answer": 0,
+  "explain": "Reduce uncertainty first, and communicate the uncertainty that remains."
+ },
+ "sx-pager.h4": {
+  "answer": 3,
+  "explain": "Mocks encode your assumptions about other systems; keep some tests that check them for real."
+ },
+ "sx-pager.h5": {
+  "answer": 1,
+  "explain": "Alert fatigue is a reliability problem, not a discipline problem."
+ },
+ "sx-pager.h6": {
+  "answer": 0,
+  "explain": "30 days × 24 h × 60 min × 0.001 ≈ 43 minutes of error budget."
+ },
+ "sx-sphinx.q1": {
+  "answer": 3,
+  "explain": "Designing before you know the constraints means designing the wrong system."
+ },
+ "sx-sphinx.q2": {
+  "answer": 3,
+  "explain": "Seven base62 characters already give 3.5 trillion codes."
+ },
+ "sx-sphinx.q3": {
+  "answer": 0,
+  "explain": "With 301 the browser skips you next time: faster, but invisible to your analytics."
+ },
+ "sx-sphinx.q4": {
+  "answer": 3,
+  "explain": "Reads become cheap lookups; writes cost one insert per follower."
+ },
+ "sx-sphinx.q5": {
+  "answer": 3,
+  "explain": "Pushing one post into 50 million feeds is the case fan-out on write cannot handle."
+ },
+ "sx-sphinx.q6": {
+  "answer": 0,
+  "explain": "Persistent connections push messages; pub/sub reaches users connected to other servers."
+ },
+ "sx-sphinx.q7": {
+  "answer": 2,
+  "explain": "It is also where TLS often terminates and health checks live."
+ },
+ "sx-sphinx.q8": {
+  "answer": 1,
+  "explain": "Physics: shorter distance, lower latency."
+ },
+ "sx-sphinx.q9": {
+  "answer": 2,
+  "explain": "10,000,000 ÷ 86,400 s ≈ 115/s. Then plan for peaks several times higher."
+ },
+ "sx-sphinx.q10": {
+  "answer": 1,
+  "explain": "Databases are expensive places to keep large binary files."
+ },
+ "sx-sphinx.q11": {
+  "answer": 2,
+  "explain": "Tokens refill at a fixed rate; each request spends one. Bursts are allowed up to the bucket size."
+ },
+ "sx-sphinx.q12": {
+  "answer": 3,
+  "explain": "Prefix lookups must answer in milliseconds, many times per second per user."
+ },
+ "sx-sphinx.h1": {
+  "answer": 3,
+  "explain": "Roughly sortable, unique, and generated locally."
+ },
+ "sx-sphinx.h2": {
+  "answer": 2,
+  "explain": "Failures are routine; the queue holds work until it can succeed."
+ },
+ "sx-sphinx.h3": {
+  "answer": 3,
+  "explain": "Optimise for the read path; updates are rare enough to pay for invalidation."
+ },
+ "sx-sphinx.h4": {
+  "answer": 1,
+  "explain": "One hot row taking millions of updates is a bottleneck; batch them."
+ },
+ "sx-sphinx.h5": {
+  "answer": 0,
+  "explain": "Microservices solve organisational scaling problems a team of three does not have yet."
+ },
+ "sx-sphinx.h6": {
+  "answer": 2,
+  "explain": "Resume after failures and keep big bytes off your app servers."
+ },
+ "sx-synthex.q1": {
+  "answer": 0,
+  "explain": "The model answers from fresh, specific material instead of only its training memory."
+ },
+ "sx-synthex.q2": {
+  "answer": 1,
+  "explain": "Semantic search compares vectors, not keywords."
+ },
+ "sx-synthex.q3": {
+  "answer": 3,
+  "explain": "The model proposes the call; your code decides whether and how to run it."
+ },
+ "sx-synthex.q4": {
+  "answer": 0,
+  "explain": "Plan, act, observe, repeat, until done or out of budget."
+ },
+ "sx-synthex.q5": {
+  "answer": 1,
+  "explain": "Limit what it can do, approve what is irreversible, record what it did."
+ },
+ "sx-synthex.q6": {
+  "answer": 2,
+  "explain": "Too big and the match is vague; too small and it loses meaning."
+ },
+ "sx-synthex.q7": {
+  "answer": 3,
+  "explain": "Your eval set is the spec of what \"working\" means for your feature."
+ },
+ "sx-synthex.q8": {
+  "answer": 2,
+  "explain": "Measure first; then pick the cheapest setup that still passes."
+ },
+ "sx-synthex.q9": {
+  "answer": 2,
+  "explain": "Total time stays similar, but the first words appear almost instantly."
+ },
+ "sx-synthex.q10": {
+  "answer": 2,
+  "explain": "The shared prefix is processed once and reused."
+ },
+ "sx-synthex.q11": {
+  "answer": 0,
+  "explain": "Anything outside the window simply does not exist for that call."
+ },
+ "sx-synthex.q12": {
+  "answer": 3,
+  "explain": "Good error messages are part of good tool design; agents can recover from them."
+ },
+ "sx-synthex.h1": {
+  "answer": 1,
+  "explain": "If the right context never arrives, no prompt can fix the answer."
+ },
+ "sx-synthex.h2": {
+  "answer": 3,
+  "explain": "Loops often mean the tool result did not tell the model what it needed."
+ },
+ "sx-synthex.h3": {
+  "answer": 3,
+  "explain": "A page can contain instructions. Anything that can send or delete needs a human or strict limits."
+ },
+ "sx-synthex.h4": {
+  "answer": 1,
+  "explain": "Constrain generation, then still validate: belt and braces."
+ },
+ "sx-synthex.h5": {
+  "answer": 2,
+  "explain": "Fine-tuning teaches behaviour; retrieval supplies facts that change."
+ },
+ "sx-synthex.h6": {
+  "answer": 3,
+  "explain": "Same discipline as any dependency upgrade: measure, compare, canary."
+ }
+}

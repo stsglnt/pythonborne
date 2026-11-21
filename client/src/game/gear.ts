@@ -3,6 +3,7 @@
 // small effect tied to what you learned.
 
 import type { SaveState } from './state';
+import { unlock } from './rules';
 import { strip, type Palette } from '../art/pixel';
 
 export type Unlock = { quest: string } | { boss: string } | { region: string };
@@ -63,9 +64,7 @@ export function checkGear(s: SaveState): GearDef[] {
     else if ('quest' in g.unlock) ok = !!s.quests[g.unlock.quest]?.cleared;
     else if ('boss' in g.unlock) ok = !!s.bosses[g.unlock.boss]?.defeated;
     if (!ok) continue;
-    s.gear[g.id] = true;
-    if (g.id === 'satchel') s.maxFlasks++;
-    if (g.id === 'pack-mule') s.maxFlasks += 2;
+    unlock(s, { kind: 'gear', id: g.id, source: 'boss' });
     if (g.unlock !== 'start') earned.push(g);
   }
   return earned;

@@ -1,4 +1,5 @@
 import type { Forge, ForgeChallenge } from '../content/types';
+import { game } from '../game/service';
 import { type SaveState, saveState } from '../game/state';
 import { layer, closeLayer, esc, richText, highlight, toast } from './overlay';
 
@@ -145,7 +146,7 @@ export function openForge(forge: Forge, s: SaveState): Promise<void> {
       hintBtn.disabled = s.items.scroll <= 0;
       hintBtn.onclick = () => {
         if (s.items.scroll <= 0) return;
-        s.items.scroll--; hintBtn.disabled = true; hintBtn.textContent = 'Hint revealed';
+        void game.useItem(s, 'scroll'); hintBtn.disabled = true; hintBtn.textContent = 'Hint revealed';
         extra.insertAdjacentHTML('beforeend', `<div class="explain"><b class="gold">Hint:</b> ${richText(c.hint)}</div>`);
         saveState(s);
       };
@@ -167,7 +168,7 @@ export function openForge(forge: Forge, s: SaveState): Promise<void> {
           if (r.status === 'pass') {
             out.innerHTML = `<span class="ok">All tests passed.</span>${esc(printed)}`;
             if (!s.forges[c.id]) {
-              s.forges[c.id] = true; s.weapon++; s.embers += 150;
+              void game.claim(s, { reason: 'forge-cleared', ref: c.id });
               saveState(s, true);
               toast(`Weapon tempered: ${weaponName(s.weapon)}  ·  +150 embers`, 4000);
             }

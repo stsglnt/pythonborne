@@ -8,7 +8,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "check": "tsx scripts/check-content.ts"
+    "check": "tsx scripts/check-content.ts",
+    "export": "tsx scripts/export-content.ts",
+    "test": "vitest run"
   },
   "keywords": [],
   "author": "",
@@ -20,7 +22,8 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
-    "vite-plugin-singlefile": "^2.3.4"
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.1"
   },
   "type": "module"
 }

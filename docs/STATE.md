@@ -1,0 +1,52 @@
+# Who owns which state
+
+Every field of `SaveState` (`client/src/game/state.ts`) is either **server-owned** or **client-owned**.
+
+- **Server-owned:** progress and the economy. Once the backend is live, only the server may change these fields, and the client gets their values back from the API.
+  - Today every write to them goes through `game` (`client/src/game/service.ts`), which runs the rules in `client/src/game/rules.ts`.
+  - Never change one of these fields directly in a scene or UI file. Add a rule instead.
+- **Client-owned:** presentation, comfort and local exploration. The browser keeps these; they may be synced for convenience, but nothing is trusted from them.
+
+| Field | Owner | Changed by |
+|---|---|---|
+| `level`, `vigor`, `strength` | server | `levelUp` |
+| `embers` | server | `claim`, `answer`, `die`, `recoverDrop`, `levelUp` |
+| `weapon` | server | `claim('forge-cleared')` |
+| `hp` | server (between fights) | `rest`, `die`, `levelUp`, `drinkFlask`; during a fight the battle screen changes it locally (see note 1) |
+| `flasks`, `maxFlasks` | server | `rest`, `die`, `drinkFlask`, `claim('boss-defeated' / 'ember-tended' / 'legacy-boss')`, `unlock` (satchel, pack mule) |
+| `items` (50/50, ward, scroll) | server | `claim`, `useItem` |
+| `skip` (Skip Flasks I–III) | server | `claim`, `useSkip`, `rest` (compass) |
+| `quests` (cleared, best, attempts) | server | `claim('camp-cleared')`; `best`/`attempts` are still written by World (note 2) |
+| `bosses` (defeated, attempts, at) | server | `claim('boss-defeated' / 'legacy-boss' / 'secret-boss')`; `attempts` still written by World (note 2) |
+| `forges` | server | `claim('forge-cleared')` |
+| `drop` (lost embers) | server | `die`, `recoverDrop` |
+| `stats` (answered, correct, deaths) | server | `answer`, `die` |
+| `chests` | server | `claim('chest' / 'mimic')` |
+| `npcs` | server | `claim('npc-loot')`; met/done still written by World (note 2) |
+| `charms`, `amulets`, `gear` | server | `unlock` |
+| `minis` (shrine medals) | server | best/medal written by World after `claim('shrine-medals')` (note 2) |
+| `duels` | server | `claim('duel-won')`; losses still written by World (note 2) |
+| `secrets`, `legacy`, `finale`, `towerDrops`, `arena` | server | `claim`; `towerDrops`/`arena`/`finale` still written by World (note 2) |
+| `ember` (daily omen) | server | `tendEmber` in state.ts (note 2) |
+| `slotPicks` | server | `pickSlot` in state.ts (note 2) |
+| `leaderboard` (opt-in, handle) | server | Settings; moves to the `players` table in phase 2 |
+| `startedAt` | server | set once when the save starts |
+| `phantoms` (questions you got wrong, to review) | server | battle / phantoms.ts (note 2) |
+| `wornCharms`, `wornAmulets`, `charm`, `amulet` | client choice, server-validated | the server must check that worn items are owned and fit the slots |
+| `pos`, `region`, `visited` | client | movement; the server only checks that `region` is unlocked |
+| `broken`, `cutBushes` | client | breaking tiles and cutting bushes (what drops from them is a `claim`) |
+| `maps`, `seenSteles` | client | map fog |
+| `tome` | client | collected tips |
+| `look`, `hiddenGear` | client | cosmetics (the server checks unlocks) |
+| `seenIntro`, `updatedAt`, `version` | client | bookkeeping |
+
+## Notes
+
+1. **Fights.** HP during a fight, damage and enemy HP live in the battle screen. In phase 3 the server deals out the questions, checks each answer and decides the fight's outcome, so a client can't simply report "I won".
+2. **Still written outside `game`.** These fields are bookkeeping around rewards. Each one becomes a server endpoint in phase 3. Moving them into `rules.ts` is the first step of that phase.
+
+## Things that only work inside claude.ai (replaced in phase 2)
+
+- **Cloud save** (`state.ts`, `claude.use('db')`) becomes `GET` and `PUT /me/save` on the API.
+- **Leaderboard** (`leaderboard.ts`) becomes `GET /leaderboard` and `PUT /me/leaderboard`.
+- **Owner check** for observer mode and the one-shot button (`main.ts`, `claude.use('user').isOwner()`) becomes an `is_admin` flag on the player row, set for your Google account.

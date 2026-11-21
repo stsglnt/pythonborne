@@ -1,4 +1,5 @@
 import { regions, regionById } from '../content';
+import { game } from '../game/service';
 import { MINIGAMES, MEDALS, MEDAL_COLORS } from '../minigames';
 import { NPCS } from '../content/npcs';
 import { type SaveState, maxHp, levelCost, mastery, saveState, exportSave, importSave, freshState, PHANTOM_DAYS, emberNow, EMBER_MAX } from '../game/state';
@@ -95,9 +96,7 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
         <div class="row"><button class="btn back"><span class="kbd">Esc</span>Back</button></div>`;
       body.querySelectorAll<HTMLButtonElement>('[data-stat]').forEach(b => b.onclick = () => {
         if (s.embers < cost) return;
-        s.embers -= cost; s.level++;
-        if (b.dataset.stat === 'vigor') s.vigor++; else s.strength++;
-        s.hp = maxHp(s);
+        void game.levelUp(s, b.dataset.stat === 'vigor' ? 'vigor' : 'strength');
         saveState(s, true);
         toast(`Level ${s.level}`);
         level();

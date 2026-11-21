@@ -1,4 +1,5 @@
 import { type Question, type McqQuestion, type OrderQuestion, type WriteQuestion, LEVEL_RANK } from '../content/types';
+import { game } from '../game/service';
 import { grade } from './grader';
 import { type SaveState, maxHp, recordWrong, phantomCorrect, wears, hasAmulet, wornAmulets } from '../game/state';
 import { amuletMods } from '../content/amulets';
@@ -212,27 +213,27 @@ export function runBattle(o: BattleOpts): Promise<BattleResult> {
 
     function useItem(act: string) {
       if (act === 'flask' && s.flasks > 0 && s.hp < max && am.flasks) {
-        s.flasks--; s.hp = Math.min(max, s.hp + Math.round(max * (wears(s, 'flask') ? 0.6 : 0.4)));
+        void game.drinkFlask(s, wears(s, 'flask') ? 0.6 : 0.4);
         arena.heal();
       } else if (act === 'fifty' && s.items.fifty > 0 && current?.type === 'mcq' && !answered && removed.size === 0) {
-        s.items.fifty--;
+        void game.useItem(s, 'fifty');
         const q = current;
         const wrong = shuffle(optOrder.filter(i => i !== q.answer)).slice(0, 2);
         wrong.forEach(i => removed.add(i));
         renderQuestion(false);
       } else if (act === 'ward' && s.items.ward > 0 && !ward) {
-        s.items.ward--; ward = true; toast('A ward shimmers around you.'); arena.heal();
+        void game.useItem(s, 'ward'); ward = true; toast('A ward shimmers around you.'); arena.heal();
       } else if (act === 'scroll' && s.items.scroll > 0 && current?.type === 'order' && !answered) {
         const next = picked.length;
         if (picked.every((v, i) => v === i) && next < current.lines.length) {
-          s.items.scroll--;
+          void game.useItem(s, 'scroll');
           picked.push(next); linePool = linePool.filter(i => i !== next);
           renderQuestion(false);
         } else toast('The scroll only works when your placed lines are all correct.');
       } else if (act === 'skip' && !answered && current) {
         const l = skipLevel();
         if (!l) return;
-        s.skip[l]--; skipsUsed++;
+        void game.useSkip(s, l); skipsUsed++;
         skipQuestion();
         return;
       } else if ((act === 'heavy' || act === 'guard') && wager && !answered) {
@@ -414,19 +415,19 @@ export function runBattle(o: BattleOpts): Promise<BattleResult> {
     }
 
     function resolveAnswer(ok: boolean, explain: string, extra = '') {
-      answered = true; total++; s.stats.answered++;
+      answered = true; total++;
       const q = current!;
       let line = '';
       let tookHit = 0;
       if (ok) {
-        correct++; streak++; s.stats.correct++;
+        correct++; streak++;
         let mul = dealMul(q);
         let crit = false;
         if (!o.hearts && streak >= critAt) { mul *= 1.5; crit = true; }
         const dmg = deal(o.dmgPerCorrect, mul);
         enemy -= dmg;
         const gain = Math.round((o.embersPerCorrect + (o.hearts && streak >= 3 ? 5 : 0)) * emberBonus);
-        earned += gain; s.embers += gain;
+        earned += gain; void game.answer(s, { questionId: q.id, correct: true, embers: gain });
         if (o.kind === 'phantom') phantomCorrect(s, q.id);
         if (wears(s, 'coal')) s.hp = Math.min(max, s.hp + 4);
         let note = '';
@@ -436,6 +437,7 @@ export function runBattle(o: BattleOpts): Promise<BattleResult> {
         arena.attack(o.hearts ? null : dmg, crit);
         line = `<span class="verdict-ok">${crit ? 'Critical hit!' : 'Hit!'}</span> ${o.hearts ? (dmg > 1 ? `−${dmg} ♥` : '') : `−${dmg}`} <span class="gold">+${gain} embers</span>${note}`;
       } else {
+        void game.answer(s, { questionId: q.id, correct: false, embers: 0 });
         const heavyMiss = wager && stance === 'heavy';
         const mul = takeMul();
         streak = 0;
@@ -532,7 +534,7 @@ export function runBattle(o: BattleOpts): Promise<BattleResult> {
       if (!r || r.done) return;
       r.done = true;
       const ok = n >= 0 && r.order[n] === r.q.answer;
-      s.stats.answered++;
+      void game.answer(s, { questionId: r.q.id, correct: ok, embers: 0 });
       qbox.querySelectorAll<HTMLButtonElement>('[data-dodge]').forEach(b => {
         const oi = r.order[+b.dataset.dodge!];
         if (oi === r.q.answer) b.classList.add('correct'); else if (+b.dataset.dodge! === n) b.classList.add('wrong');
@@ -540,7 +542,6 @@ export function runBattle(o: BattleOpts): Promise<BattleResult> {
       });
       let line: string;
       if (ok) {
-        s.stats.correct++;
         const dmg = deal(o.dmgPerCorrect, 0.5 * am.deal);
         enemy -= dmg;
         arena.block();

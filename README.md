@@ -2,13 +2,28 @@
 
 A souls-like, top-down pixel RPG for learning Python. Walk the map, fight enemy camps (quizzes), temper your weapon at the Forge (real Python, run in the browser), and take on bosses that are open from the start, but brutal if you skip the camps.
 
+## Repository layout
+
+| Folder | What it is |
+|---|---|
+| `client/` | The game: Vite, Phaser and TypeScript. The content authoring source is `client/src/content/`. |
+| `content/public/` | Questions as JSON, without answers. Generated with `npm run export`. |
+| `content/private/` | Answers, solutions and hidden tests. Only the server reads these. |
+| `server/` | The FastAPI backend (phase 2). |
+| `docs/` | `STATE.md` (who owns which state) and `API.md` (the contract between client and server). |
+
+All game rules that change progress or the economy go through `game` (`client/src/game/service.ts`), which runs `client/src/game/rules.ts`. Scenes and UI never change embers, items or progress directly.
+
 ## Run it
 
 ```bash
+cd client
 npm install
 npm run dev        # http://localhost:5173
-npm run build      # dist/index.html — one self-contained file
+npm run build      # dist/index.html, one self-contained file
 npm run check      # validate content (needs python3)
+npm run test       # rule tests (vitest)
+npm run export     # regenerate ../content/public and ../content/private
 npm run typecheck
 ```
 
