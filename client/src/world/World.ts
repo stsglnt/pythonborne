@@ -1368,7 +1368,7 @@ export class World extends Phaser.Scene {
     document.getElementById('zoomctl')?.remove();
     const z = document.createElement('div');
     z.id = 'zoomctl';
-    z.innerHTML = `<button class="btn" data-z="in" title="Zoom in (+ or mouse wheel)">+</button><button class="btn" data-z="out" title="Zoom out (-)">−</button><button class="btn" data-z="map" title="Whole map (M)">Map</button><button class="btn ${this.labelsOn ? '' : 'off'}" data-z="labels" title="Show or hide monster names on the map (L)">Labels</button><button class="btn col-quick" data-z="coliseum" title="The Coliseum: duels and the leaderboard (P)">⚔ Coliseum</button>`;
+    z.innerHTML = `<button class="btn coop-quick" data-z="coop" title="Co-op: go online, plant your flame, raise your mirror"></button><button class="btn" data-z="menu" title="Menu (Esc)">☰ Menu</button><button class="btn" data-z="in" title="Zoom in (+ or mouse wheel)">+</button><button class="btn" data-z="out" title="Zoom out (-)">−</button><button class="btn" data-z="map" title="Whole map (M)">Map</button><button class="btn ${this.labelsOn ? '' : 'off'}" data-z="labels" title="Show or hide monster names on the map (L)">Labels</button><button class="btn col-quick" data-z="coliseum" title="The Coliseum: duels and the leaderboard (P)">⚔ Coliseum</button>`;
     document.body.appendChild(z);
     z.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => {
       if (isOpen()) return;
@@ -1376,6 +1376,8 @@ export class World extends Phaser.Scene {
       else if (b.dataset.z === 'out') this.setZoom(this.zoomLevel / 1.25);
       else if (b.dataset.z === 'labels') this.toggleLabels();
       else if (b.dataset.z === 'coliseum') this.coliseum();
+      else if (b.dataset.z === 'menu') this.openMenu();
+      else if (b.dataset.z === 'coop') this.guard(() => this.coopLayer.menu());
       else this.toggleMap();
     });
   }
@@ -1663,7 +1665,7 @@ export class World extends Phaser.Scene {
     // on phones the prompt itself is a button
     this.promptEl.addEventListener('pointerdown', e => { if (!isTouch) return; e.preventDefault(); this.pressed.add(this.flying ? 'f' : 'e'); });
     const h = document.createElement('div'); h.id = 'help';
-    h.innerHTML = `<span class="keys">WASD: move · Space: sword · E: interact · C: character${this.s.gear['steed'] ? ' · H: ride' : ''}${this.s.gear['dragon'] ? ' · F: fly' : ''} · M / wheel: map · L: labels · P: coliseum · Esc: help<br></span><span style="color:#e8c170">${esc(this.region.name)}</span>`;
+    h.innerHTML = `<span class="keys">WASD: move · Space: sword · E: interact · C: character${this.s.gear['steed'] ? ' · H: ride' : ''}${this.s.gear['dragon'] ? ' · F: fly' : ''} · M / wheel: map · L: labels · P: coliseum · Esc: menu<br></span><span style="color:#e8c170">${esc(this.region.name)}</span>`;
     document.body.appendChild(h);
     this.updateHud();
   }
@@ -1696,7 +1698,7 @@ export class World extends Phaser.Scene {
       return;
     }
     const hit = (key: string) => { const h = this.pressed.has(key); this.pressed.delete(key); return h; };
-    if (hit('escape')) { this.openHelp(); return; }
+    if (hit('escape')) { this.openMenu(); return; }
     if (hit('c') && !this.observer) { this.openCharacterScreen(); return; }
     if (hit('h') && !this.observer && !this.flying) this.toggleRide();
     if (hit('f') && !this.observer) this.toggleFly();
@@ -1804,7 +1806,7 @@ export class World extends Phaser.Scene {
         <div class="subtitle">Your rank: Frontend Wanderer</div>
         <p style="line-height:1.6">Beyond the trees, creatures guard fragments of Python: lists, scopes, dunders, tracebacks. Each camp you clear earns you backend gear; every great enemy you fell raises your rank. In the north, behind a wall of fog, <b class="gold">Ouroboros, the Endless Loop</b> waits.</p>
         <p style="line-height:1.6">Nothing stops you from walking straight to it. Few survive that walk unprepared.</p>
-        <p class="meta">${isTouch ? 'Drag on the left half to move · ⚔ sword · E interact · ☰ help.' : 'WASD / arrows to move · E to interact · Esc for help.'} The sign by the fire explains everything.</p>`,
+        <p class="meta">${isTouch ? 'Drag on the left half to move · ⚔ sword · E interact · ☰ help.' : 'WASD / arrows to move · E to interact · Esc for the menu.'} The sign by the fire explains everything.</p>`,
         [{ label: 'Rise', value: 'go', primary: true, key: 'Enter' }]);
       this.s.seenIntro = true;
       saveState(this.s);
@@ -1824,17 +1826,36 @@ export class World extends Phaser.Scene {
       this.s.cutBushes = [];
       saveState(this.s, true);
       this.updateHud();
-      await openCampfire(this.s, this.cloud, ns => {
+      const a = await openCampfire(this.s, this.cloud, ns => {
         Object.assign(this.s, ns);
         saveState(this.s, true);
-      }, () => openCharacter(this.s, () => this.canvases['hero'], () => this.updateLook())).then(a => {
-        if (a === 'omen') { window.setTimeout(() => this.omenFight(), 60); return; }
-        if (a === 'coop') { window.setTimeout(() => this.guard(() => this.coopLayer.menu()), 60); return; }
-        if (a === 'reset' || a === 'import') this.scene.restart({ region: this.s.region ?? 'python-core', spawn: 'camp' });
-        else if (typeof a === 'string' && a.startsWith('travel:')) this.travel(a.slice(7), 'camp');
-      });
+      }, () => openCharacter(this.s, () => this.canvases['hero'], () => this.updateLook()));
+      this.menuAction(a);
       this.spawnPhantoms();
     });
+  }
+
+  /** the game menu (Esc / ☰ Menu): everything that doesn't need a campfire */
+  openMenu() {
+    if (this.ghost) { this.guard(() => this.coopLayer.menu()); return; }
+    this.guard(async () => {
+      const a = await openCampfire(this.s, this.cloud, ns => {
+        Object.assign(this.s, ns);
+        saveState(this.s, true);
+      }, () => openCharacter(this.s, () => this.canvases['hero'], () => this.updateLook()), 'menu', this.coopLayer.line());
+      this.menuAction(a);
+    });
+  }
+
+  menuAction(a: string) {
+    const later = (fn: () => void) => window.setTimeout(fn, 60);
+    if (a === 'omen') later(() => this.omenFight());
+    else if (a === 'coop') later(() => this.guard(() => this.coopLayer.menu()));
+    else if (a === 'menu') later(() => this.openMenu());
+    else if (a === 'map') later(() => this.toggleMap());
+    else if (a === 'coliseum') later(() => this.coliseum());
+    else if (a === 'reset' || a === 'import') this.scene.restart({ region: this.s.region ?? 'python-core', spawn: 'camp' });
+    else if (a.startsWith('travel:')) this.travel(a.slice(7), 'camp');
   }
 
   forge(f: Forge) {

@@ -53,7 +53,9 @@ The server only tracks summonable players while a flame is planted, and only lis
 - **Q3:** to plant a flame in an area you must have reached it in your own world (its boss doesn't have to be beaten).
 
 ### 3.0.2 Choices made while building v1
-- Invite links and the online list are replaced by the two items: summoning only happens through flames at a campfire.
+- Invite links are replaced by the two items. The online list exists: players switch themselves Online (off by default, remembered in the browser) and see everyone else who is online, with their land and status. "Call here" brings an online player into your world if they carry the Pyre and have reached your land; they get the same 30 s accept card.
+- Q2 relaxed (Nov 2026): the Pyre and the Mirror are used from the Co-op panel anywhere in a land, not only at the campfire. The flame and the mirror stand on the ground where you used them, and flames gather around your mirror. A summoned or called phantom arrives next to the host, not at the entrance. Summoning still can't happen during a fight.
+- Menus: Esc / ☰ Menu opens the game menu anywhere (character, co-op, map, gear path, matrix progress, tome, journal, coliseum, leaderboard, save code, help, start over). The campfire keeps only what needs a fire: resting, the daily ember, level up, fast travel and the Phantom Bell.
 - Every quiz fight in the land is shared. Only the daily Omen (a personal ritual) and the Proving Tower (a personal record) stay solo. Trials and the Eternal City's platforms are played by the host; the phantom sees "your host is busy" and is pulled into every fight inside them.
 - Split information is generic: one player sees the question (and code), the other the options. Shadow questions are entry-level questions from the same fight or land.
 - Code quests are graded by the host's game (it runs the code in the browser), so the server trusts the host's result there. Only the host's world is affected.

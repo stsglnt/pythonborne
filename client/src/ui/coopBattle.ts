@@ -117,15 +117,16 @@ export function runCoopBattle(o: CoopBattleOpts, enc?: Msg): Promise<CoopBattleR
     function renderFreeText() {
       if (!el) return;
       const box = $('.freetext');
-      if (!coop.chatOn) box.innerHTML = `<div class="meta muted" style="margin-top:4px">Free text is off${coop.chatMine ? ` (waiting for ${esc(peerName)} to allow it)` : ''}. ${coop.chatMine ? '' : '<button class="btn tiny allowChat">Allow free text</button>'}</div>`;
-      else box.innerHTML = `<form class="row chatform" style="margin-top:6px;gap:6px"><input class="chatin" maxlength="300" placeholder="Say something (Enter)" style="flex:1;min-width:0;background:#0f0d14;border:1px solid var(--line);color:#f0e6d0;padding:4px 8px;font:13px Inter,system-ui,sans-serif"></form>`;
-      box.querySelector<HTMLButtonElement>('.allowChat')?.addEventListener('click', () => coop.setChat(true));
-      const form = box.querySelector<HTMLFormElement>('.chatform');
-      if (form) {
-        const input = form.querySelector('input') as HTMLInputElement;
-        input.addEventListener('keydown', e => e.stopPropagation());
-        form.onsubmit = e => { e.preventDefault(); const t = input.value.trim(); if (t) coop.send({ t: 'chat', text: t }); input.value = ''; };
+      if (!coop.chatMine) {
+        box.innerHTML = `<div class="meta" style="margin-top:6px">${coop.chatPeer ? `${peer} wants to type freely. ` : 'Free text is off. '}<button class="btn tiny allowChat">Allow free text</button></div>`;
+        box.querySelector<HTMLButtonElement>('.allowChat')?.addEventListener('click', () => coop.setChat(true));
+        return;
       }
+      box.innerHTML = `<form class="row chatform" style="margin-top:6px;gap:6px"><input class="chatin" maxlength="300" ${coop.chatOn ? 'placeholder="Type to your partner, Enter to send"' : `disabled placeholder="Waiting for ${esc(peerName)} to allow free text"`} style="flex:1;min-width:0;background:#0f0d14;border:1px solid var(--line);color:#f0e6d0;padding:4px 8px;font:13px Inter,system-ui,sans-serif"></form>`;
+      const form = box.querySelector('form') as HTMLFormElement;
+      const input = form.querySelector('input') as HTMLInputElement;
+      input.addEventListener('keydown', e => e.stopPropagation());
+      form.onsubmit = e => { e.preventDefault(); const t = input.value.trim(); if (t) coop.send({ t: 'chat', text: t }); input.value = ''; };
     }
 
     function renderChat() {

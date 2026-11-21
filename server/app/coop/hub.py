@@ -60,6 +60,18 @@ class Flame:
 
 
 @dataclass
+class Presence:
+    """A player who switched themselves Online: listed for everyone else who is online."""
+    pid: str
+    handle: str
+    level: int
+    look: dict
+    area: str
+    max_hp: int
+    pyre: bool  # owns the Pyre of __init__, so they can be called into someone's world
+
+
+@dataclass
 class Pending:
     host: str
     target: str
@@ -67,6 +79,7 @@ class Pending:
     world: dict
     host_profile: dict
     timer: asyncio.Task | None = None
+    via: str = "flame"  # flame: summoned through a planted flame; call: called from the online list
 
 
 @dataclass
@@ -174,6 +187,7 @@ class Hub:
         self.mirrors: dict[str, str] = {}  # player -> area
         self.pending: dict[str, Pending] = {}  # target -> pending summon
         self.sessions: dict[str, Session] = {}  # player -> session
+        self.online: dict[str, Presence] = {}
         self.chat_on: dict[str, bool] = {}  # free text with strangers: off unless the player turns it on
         self.last_chat: dict[str, float] = {}
 
@@ -200,6 +214,7 @@ class Hub:
         if not c or c.ws is not ws:
             return  # an older socket of a player who reconnected
         del self.conns[pid]
+        self.online.pop(pid, None)
         await self.extinguish(pid)
         self.mirrors.pop(pid, None)
         await self.cancel_pending(pid)
@@ -214,6 +229,73 @@ class Hub:
                     await self.end(s, "disconnected")
 
             s.gone[pid] = asyncio.create_task(give_up())
+        await self.push_online()
+
+    # ---------- online / offline ----------
+    def status_of(self, pid: str) -> dict:
+        if pid in self.sessions:
+            return {"status": "session"}
+        if pid in self.pending or any(p.host == pid for p in self.pending.values()):
+            return {"status": "summoning"}
+        for area, fl in self.flames.items():
+            if pid in fl:
+                return {"status": "flame", "flame": area}
+        if pid in self.mirrors:
+            return {"status": "mirror"}
+        return {"status": "idle"}
+
+    def online_list(self, viewer: str) -> list[dict]:
+        return [{"id": p.pid, "handle": p.handle, "level": p.level, "look": p.look, "area": p.area, "pyre": p.pyre, **self.status_of(p.pid)}
+                for p in self.online.values() if p.pid != viewer]
+
+    async def push_online(self) -> None:
+        for pid in list(self.online):
+            c = self.conns.get(pid)
+            if c:
+                await c.send({"t": "online", "list": self.online_list(pid), "me": self.status_of(pid)})
+
+    async def presence(self, pid: str, msg: dict) -> None:
+        if not msg.get("on"):
+            if self.online.pop(pid, None):
+                await self.conns[pid].send({"t": "online", "list": [], "off": True})
+                await self.push_online()
+            return
+        def num(k: str, d: int) -> int:
+            try:
+                return int(msg.get(k) or d)
+            except (TypeError, ValueError):
+                return d
+        self.online[pid] = Presence(pid, clean_handle(msg.get("handle")), num("level", 1), dict(msg.get("look") or {}),
+                                    str(msg.get("area", "python-core"))[:40], max(10, min(2000, num("max_hp", 100))), bool(msg.get("pyre")))
+        await self.push_online()
+
+    async def call(self, host: str, msg: dict) -> None:
+        """Call an online player straight into your world (they need the Pyre and to have reached your land)."""
+        target = str(msg.get("target", ""))
+        me, them = self.online.get(host), self.online.get(target)
+        if not me:
+            return await self.err(host, "offline", "Go online first.")
+        if host in self.sessions or host in self.pending or any(p.host == host for p in self.pending.values()):
+            return await self.err(host, "busy", "You are already summoning someone.")
+        if not them or target not in self.conns or target in self.sessions or target in self.pending:
+            return await self.conns[host].send({"t": "summon_fail", "target": target, "reason": "gone"})
+        if not them.pyre:
+            return await self.conns[host].send({"t": "summon_fail", "target": target, "reason": "no_pyre"})
+        if not await self.store.reached(target, me.area):
+            return await self.conns[host].send({"t": "summon_fail", "target": target, "reason": "unreached"})
+        profile = {"handle": me.handle, "look": me.look, "level": me.level}
+        p = Pending(host, target, me.area, dict(msg.get("world") or {}), profile, via="call")
+        self.pending[target] = p
+        await self.conns[target].send({"t": "summon_req", "from": host, "area": me.area, **profile, "seconds": C.SUMMON_TIMEOUT, "via": "call"})
+        await self.push_online()
+
+        async def timeout():
+            await asyncio.sleep(C.SUMMON_TIMEOUT)
+            if self.pending.get(target) is p:
+                p.timer = None
+                await self.cancel_pending(target, reason="timeout")
+
+        p.timer = asyncio.create_task(timeout())
 
     # ---------- flames and mirrors ----------
     def flame_list(self, area: str, viewer: str) -> list[dict]:
@@ -237,6 +319,7 @@ class Hub:
                                                       int(msg.get("level") or 1), max(10, min(2000, int(msg.get("max_hp") or 100))))
         await self.conns[pid].send({"t": "planted", "area": area})
         await self.push_flames(area)
+        await self.push_online()
 
     async def extinguish(self, pid: str, push: bool = True) -> None:
         for area, fl in self.flames.items():
@@ -245,6 +328,7 @@ class Hub:
                     await self.conns[pid].send({"t": "extinguished", "area": area})
                 if push:
                     await self.push_flames(area)
+                    await self.push_online()
                 return
 
     async def mirror(self, pid: str, msg: dict) -> None:
@@ -253,6 +337,7 @@ class Hub:
         area = str(msg.get("area", ""))
         self.mirrors[pid] = area
         await self.conns[pid].send({"t": "flames", "area": area, "list": self.flame_list(area, pid)})
+        await self.push_online()
 
     # ---------- summoning ----------
     async def summon(self, host: str, msg: dict) -> None:
@@ -290,6 +375,7 @@ class Hub:
             if p.target in self.conns and pid == p.host:
                 await self.conns[p.target].send({"t": "summon_cancel", "from": p.host})
             await self.push_flames(p.area)
+            await self.push_online()
 
     async def reply(self, target: str, msg: dict) -> None:
         p = self.pending.get(target)
@@ -301,6 +387,9 @@ class Hub:
         if p.timer:
             p.timer.cancel()
         flame = self.flames.get(p.area, {}).get(target)
+        if p.via == "call" and target in self.online:
+            pr = self.online[target]
+            flame = Flame(target, p.area, pr.handle, pr.look, pr.level, pr.max_hp)
         if not flame or p.host not in self.conns or target not in self.conns or p.host in self.sessions:
             if p.host in self.conns:
                 await self.conns[p.host].send({"t": "summon_fail", "target": target, "reason": "gone"})
@@ -316,12 +405,14 @@ class Hub:
         for pid in (p.host, target):
             self.conns[pid].session = s
             await self.conns[pid].send(self.session_msg(s, s.role_of(pid)))
+        await self.push_online()
 
     def session_msg(self, s: Session, role: str | None) -> dict:
         peer = s.phantom_profile if role == HOST else {"id": s.host, **s.host_profile}
         return {"t": "session", "id": s.id, "role": role, "area": s.area, "peer": peer, "world": s.world,
                 "phantom_hp": s.phantom_hp, "phantom_max": s.phantom_max, "embers": s.embers, "charges": s.charges,
-                "encounter": bool(s.encounter), "chat": self.chat_allowed(s), "chat_me": self.chat_on.get(s.host if role == HOST else s.phantom, False)}
+                "encounter": bool(s.encounter), "chat": self.chat_allowed(s), "chat_me": self.chat_on.get(s.host if role == HOST else s.phantom, False),
+                "chat_peer": self.chat_on.get(s.phantom if role == HOST else s.host, False)}
 
     def chat_allowed(self, s: Session) -> bool:
         return self.chat_on.get(s.host, False) and self.chat_on.get(s.phantom, False)
@@ -346,6 +437,7 @@ class Hub:
         await s.send_all({"t": "ended", "reason": reason, "embers": s.embers, "summary": s.summary()})
         self.detach(s.host, s)
         self.detach(s.phantom, s)
+        await self.push_online()
 
     async def in_session(self, pid: str, msg: dict) -> None:
         s = self.sessions.get(pid)
@@ -480,6 +572,11 @@ class Hub:
             await self.mirror(pid, msg)
         elif t == "unmirror":
             self.mirrors.pop(pid, None)
+            await self.push_online()
+        elif t == "presence":
+            await self.presence(pid, msg)
+        elif t == "call":
+            await self.call(pid, msg)
         elif t == "summon":
             await self.summon(pid, msg)
         elif t == "summon_cancel":

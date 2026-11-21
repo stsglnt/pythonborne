@@ -50,8 +50,10 @@ The `ctx` fields of a `Claim` (`first`, `coins`, `slain`, `level`, `runs`, `from
 Design: `docs/coop-spec.md`. Code: `server/app/coop/` (hub, Lock-in engine, balance values in `config.py`),
 `server/app/routers/coop.py`, `client/src/coop/` and `client/src/ui/coopBattle.ts`.
 
-What is built: the Pyre of `__init__` / Mirror of the REPL at each land's campfire (this replaces the spec's
-invite links and online list), summoning, the phantom walking in the host's world (positions at 10 Hz, soft tether),
+What is built: an Online/Offline switch with a live list of who is online (where they are, what they are doing) and
+"Call here" to bring one of them into your world; the Pyre of `__init__` / Mirror of the REPL, used from the Co-op panel
+anywhere in a land (the flame and the mirror stand on the ground where you used them; flames gather around your mirror);
+summoning, the phantom walking in the host's world (positions at 10 Hz, soft tether),
 every quiz fight of the land shared (camps, bosses, map guardians, review phantoms, mimics, hidden spirits,
 wardens; only the daily Omen and the Proving Tower stay solo), all five mechanics (Lock-in & debate, split
 information, elimination charges, code quests with a live read-only editor, host revive), phantom death, phantom
@@ -73,7 +75,9 @@ Client → server
 
 | t | fields | |
 |---|---|---|
-| `plant` | `area, handle, look, level, max_hp` | plant your flame at that land's campfire (you must have reached the land) |
+| `presence` | `on, handle, level, look, area, max_hp, pyre` | go online (sent again when you change land) or offline (`on: false`) |
+| `call` | `target, world` | call an online player straight into your world (they need the Pyre and to have reached your land) |
+| `plant` | `area, handle, look, level, max_hp` | plant your flame in that land (you must have reached it) |
 | `extinguish` | | put it out (the game does this on any solo fight or when you leave the land) |
 | `mirror` / `unmirror` | `area` | raise/lower the mirror; while raised you get `flames` updates |
 | `summon` | `target, handle, look, level, world` | summon a flame's owner; `world` is the host's map state the phantom needs |
@@ -93,7 +97,7 @@ Client → server
 | `flee` | `n` | host only: retreat (bosses: counts as death) |
 | `leave` | | dismiss the phantom / go home |
 
-Server → client: `hello{presets}`, `planted`, `extinguished`, `flames{area,list}`, `summon_req`, `summon_fail{reason}`,
+Server → client: `hello{presets}`, `online{list,me}` (only while you are online; each entry: `id, handle, level, area, pyre, status, flame?`), `planted`, `extinguished`, `flames{area,list}`, `summon_req`, `summon_fail{reason}`,
 `summon_cancel`, `session{id,role,area,peer,world,phantom_hp,phantom_max}`, `peer_pos`, `quick{role,preset}`,
 `host_busy`, `peer_lost{seconds}`, `peer_back`, `peer_gone`, `enc{enemy_hp,enemy_max,hp,...}`,
 `phase{n,mech,q|write,view?,answerer,seconds,phase2,revive?,charges}` (no answer in `q`; split sends each player only

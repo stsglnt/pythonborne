@@ -377,3 +377,42 @@ async def test_free_text_needs_both_and_is_filtered(fast):
     assert len(p.of("chat")) == 1
     await hub.handle("ph", {"t": "report", "reason": "rude"})
     assert p.last("reported") and store.reports[0][:3] == ("ph", "host", "rude") and store.reports[0][3][0]["text"].startswith("what")
+
+
+async def test_online_list_and_call(fast):
+    store = FakeStore()
+    hub = Hub(store)
+    a, b, c = FakeWs(), FakeWs(), FakeWs()
+    for pid, ws in (("a", a), ("b", b), ("c", c)):
+        await hub.connect(pid, ws)
+    await hub.handle("a", {"t": "presence", "on": True, "handle": "Ay", "level": 4, "area": "python-core", "max_hp": 200, "pyre": True})
+    await hub.handle("b", {"t": "presence", "on": True, "handle": "Bee", "level": 2, "area": "python-core", "max_hp": 100, "pyre": True})
+    # c stays offline: it neither sees the list nor appears in it
+    assert [p["handle"] for p in a.last("online")["list"]] == ["Bee"] and not c.of("online")
+    await hub.handle("b", {"t": "plant", "area": "python-core", "handle": "Bee", "max_hp": 100})
+    assert a.last("online")["list"][0]["status"] == "flame"
+    # calling an offline player fails; calling an online one asks them
+    await hub.handle("a", {"t": "call", "target": "c"})
+    assert a.last("summon_fail")["reason"] == "gone"
+    store.unreached.add("python-core")
+    await hub.handle("a", {"t": "call", "target": "b"})
+    assert a.last("summon_fail")["reason"] == "unreached"
+    store.unreached.clear()
+    await hub.handle("a", {"t": "call", "target": "b", "world": {"at": {"x": 5, "y": 6}}})
+    assert b.last("summon_req")["via"] == "call" and a.last("online")["me"]["status"] == "summoning"
+    await hub.handle("b", {"t": "summon_reply", "from": "a", "accept": True})
+    assert a.last("session")["peer"]["handle"] == "Bee" and b.last("session")["world"]["at"] == {"x": 5, "y": 6}
+    assert b.last("session")["phantom_max"] == 70
+    assert a.last("online")["me"]["status"] == "session"
+    await hub.handle("b", {"t": "presence", "on": False})
+    assert b.last("online").get("off") and a.last("online")["list"] == []
+
+
+async def test_call_needs_the_pyre(fast):
+    hub = Hub(FakeStore())
+    a, b = FakeWs(), FakeWs()
+    await hub.connect("a", a); await hub.connect("b", b)
+    await hub.handle("a", {"t": "presence", "on": True, "area": "python-core"})
+    await hub.handle("b", {"t": "presence", "on": True, "area": "python-core", "pyre": False})
+    await hub.handle("a", {"t": "call", "target": "b"})
+    assert a.last("summon_fail")["reason"] == "no_pyre"

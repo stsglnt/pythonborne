@@ -9,6 +9,8 @@ export interface CoopSession {
   id: string; role: 'host' | 'phantom'; area: string; peer: Peer; world: Record<string, unknown>;
   phantom_hp: number; phantom_max: number; embers: number;
 }
+export interface OnlinePlayer { id: string; handle: string; level: number; look: Record<string, unknown>; area: string; pyre: boolean; status: 'idle' | 'flame' | 'mirror' | 'summoning' | 'session'; flame?: string }
+export interface PresenceInfo { handle: string; level: number; look: unknown; area: string; max_hp: number; pyre: boolean }
 export type Msg = { t: string; [k: string]: any };
 type Fn = (m: Msg) => void;
 
@@ -27,6 +29,12 @@ class CoopClient {
   presets: string[] = [];
   /** free text in this session: both players have allowed it */
   chatOn = false;
+  /** your partner in this session allows free text */
+  chatPeer = false;
+  /** Online: you appear in other online players' list and see theirs (remembered in this browser) */
+  online = (() => { try { return localStorage.getItem('pb-coop-online') === '1'; } catch { return false; } })();
+  onlineList: OnlinePlayer[] = [];
+  private presenceInfo: PresenceInfo | null = null;
   /** I allow free text with strangers (off by default; remembered in this browser) */
   chatMine = (() => { try { return localStorage.getItem('pb-coop-chat') === '1'; } catch { return false; } })();
   private handlers = new Map<string, Set<Fn>>();
@@ -42,7 +50,7 @@ class CoopClient {
     this.handlers.get(t)!.add(fn);
     return () => this.handlers.get(t)?.delete(fn);
   }
-  private emit(m: Msg) {
+  emit(m: Msg) {
     this.handlers.get(m.t)?.forEach(f => { try { f(m); } catch (e) { console.error(e); } });
     this.handlers.get('*')?.forEach(f => { try { f(m); } catch (e) { console.error(e); } });
   }
@@ -69,7 +77,7 @@ class CoopClient {
       this.ws = null; this.status = 'off';
       this.emit({ t: 'socket', on: false });
       // keep trying while something depends on the connection
-      if (this.wanted && (this.planted || this.mirror || this.session)) {
+      if (this.wanted && (this.planted || this.mirror || this.session || this.online)) {
         const wait = Math.min(15000, 1000 * 2 ** this.retry++);
         window.setTimeout(() => { void this.connect().then(ok => { if (ok) this.resume(); }); }, wait);
       }
@@ -83,8 +91,32 @@ class CoopClient {
     this.send({ t: 'chat_pref', on });
   }
 
+  /** go online or offline */
+  async setOnline(on: boolean, info?: PresenceInfo): Promise<boolean> {
+    this.online = on;
+    try { localStorage.setItem('pb-coop-online', on ? '1' : '0'); } catch { /* storage off */ }
+    if (info) this.presenceInfo = info;
+    if (on) {
+      if (!(await this.connect())) { this.online = false; return false; }
+      this.send({ t: 'presence', on: true, ...this.presenceInfo });
+    } else {
+      this.onlineList = [];
+      if (this.ws) this.send({ t: 'presence', on: false });
+      this.idle();
+    }
+    this.emit({ t: 'online_changed' });
+    return true;
+  }
+  /** where you are and how you look, sent again when it changes (travel, level up) */
+  updatePresence(info: PresenceInfo) {
+    this.presenceInfo = info;
+    if (this.online && this.status === 'on') this.send({ t: 'presence', on: true, ...info });
+  }
+  call(target: string, profile: Record<string, unknown>) { this.send({ t: 'call', target, ...profile }); }
+
   private resume() {
-    if (this.planted && this.lastPlant) this.send(this.lastPlant);
+    if (this.online && this.presenceInfo) this.send({ t: 'presence', on: true, ...this.presenceInfo });
+    if (this.lastPlant) this.send(this.lastPlant);
     if (this.mirror) this.send({ t: 'mirror', area: this.mirror });
   }
   private lastPlant: Msg | null = null;
@@ -102,10 +134,11 @@ class CoopClient {
       case 'flames': if (m.area === this.mirror) this.flames = m.list ?? []; break;
       case 'session':
         this.session = m as unknown as CoopSession; this.planted = null; this.lastPlant = null; this.mirror = null; this.flames = [];
-        this.chatOn = !!m.chat;
+        this.chatOn = !!m.chat; this.chatPeer = !!m.chat_peer;
         break;
       case 'ended': this.session = null; this.chatOn = false; break;
-      case 'chat_state': this.chatOn = !!m.on; break;
+      case 'chat_state': this.chatOn = !!m.on; this.chatPeer = !!(this.session?.role === 'host' ? m.phantom : m.host); break;
+      case 'online': this.onlineList = m.list ?? []; break;
       case 'reward': if (this.session) this.session.embers = m.total; break;
       case 'replaced': this.wanted = false; break;
     }
@@ -138,9 +171,9 @@ class CoopClient {
 
   /** close the socket when nothing needs it any more */
   private idle() {
-    if (!this.planted && !this.lastPlant && !this.mirror && !this.session) {
+    if (!this.planted && !this.lastPlant && !this.mirror && !this.session && !this.online) {
       this.wanted = false;
-      window.setTimeout(() => { if (!this.wanted && this.ws && !this.planted && !this.mirror && !this.session) { const w = this.ws; this.ws = null; this.status = 'off'; w.close(); } }, 2000);
+      window.setTimeout(() => { if (!this.wanted && this.ws && !this.planted && !this.mirror && !this.session && !this.online) { const w = this.ws; this.ws = null; this.status = 'off'; w.close(); } }, 2000);
     }
   }
   /** a solo fight puts your flame out: you are not idle any more */

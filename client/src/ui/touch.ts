@@ -30,7 +30,7 @@ export function mountTouch(opts: { onPinch: (factor: number) => void }) {
       <button class="tb sm" data-k="h" data-gear="steed" aria-label="Ride">🐎</button>
       <button class="tb sm" data-k="f" data-gear="dragon" aria-label="Fly">🐉</button>
       <button class="tb sm" data-k="c" aria-label="Character">👤</button>
-      <button class="tb sm" data-k="Escape" aria-label="Help">☰</button>
+      <button class="tb sm" data-k="Escape" aria-label="Menu">☰</button>
     </div>`;
   document.body.appendChild(root);
 

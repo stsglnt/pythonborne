@@ -12,9 +12,13 @@ import { AMULETS } from '../content/amulets';
 import { publishEntry } from '../game/leaderboard';
 import { renderBoard } from './coliseum';
 import { accessoryImg } from '../art/accessories';
-export type CampfireAction = 'leave' | 'reset' | 'import' | 'omen' | 'coop' | `travel:${string}`;
+export type CampfireAction = 'leave' | 'reset' | 'import' | 'omen' | 'coop' | 'menu' | 'map' | 'coliseum' | `travel:${string}`;
 
-export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveState) => void, openChar?: () => Promise<void>): Promise<CampfireAction> {
+/**
+ * mode 'campfire': what only a fire can do (rest, the daily ember, level up, fast travel, the Phantom Bell).
+ * mode 'menu': everything else, open anywhere (Esc / ☰ Menu).
+ */
+export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveState) => void, openChar?: () => Promise<void>, mode: 'campfire' | 'menu' = 'campfire', coopLine = ''): Promise<CampfireAction> {
   return new Promise(resolve => {
     const el = layer(`<div class="panel" style="width:min(820px,94vw)"><div class="cf"></div></div>`);
     const body = el.querySelector('.cf') as HTMLElement;
@@ -31,9 +35,10 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
       const r = regionById(s.region ?? 'python-core') ?? regions[0];
       const visited = regions.filter(x => s.visited?.[x.id] && x.id !== r.id).length;
       const pending = Object.keys(s.phantoms).length;
+      const fire = mode === 'campfire';
       body.innerHTML = `
-        <div class="title">Campfire</div>
-        <div class="subtitle">You rest. HP and flasks are restored. Progress saved${cloud ? ' to your account' : ' in this browser'}.</div>
+        <div class="title">${fire ? 'Campfire' : 'Menu'}</div>
+        <div class="subtitle">${fire ? `You rest. HP and flasks are restored. Progress saved${cloud ? ' to your account' : ' in this browser'}.` : `${esc(r.name)} · progress is saved${cloud ? ' to your account' : ' in this browser'} as you play.`}</div>
         <div class="grid2">
           <div class="list">
             <div class="item"><span>Level</span><b>${s.level}</b></div>
@@ -47,27 +52,36 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
             <div class="item"><span>Skip Flasks <small>(I entry · II specialist · III expert)</small></span><span>I ×${s.skip[1]} · II ×${s.skip[2]} · III ×${s.skip[3]}</span></div>
           </div>
           <div class="list">
+            ${fire ? `
             ${(() => { const e = emberNow(s); return `<button class="btn ${e.doneToday ? '' : 'primary'}" data-go="ember">${e.doneToday ? 'Ember tended today ✓' : 'Tend the ember <small>(daily omen · 3 questions)</small>'} <small>· ember ${e.level}/${EMBER_MAX}${e.dimmed ? ` · dimmed by ${e.dimmed} while you were away` : ''}</small></button>`; })()}
             <button class="btn" data-go="level">Level up <small>(${levelCost(s.level)} embers)</small></button>
-            <button class="btn" data-go="char">Character <small>(stats & appearance)</small></button>
-            <button class="btn" data-go="path">Path of the Full-Stack <small>(${GEAR.filter(g => s.gear?.[g.id]).length}/${GEAR.length} gear)</small></button>
             <button class="btn" data-go="travel" ${visited ? '' : 'disabled'}>Fast travel <small>(${visited ? `${visited} other campfire${visited > 1 ? 's' : ''}` : 'no other campfires yet'})</small></button>
-            <button class="btn" data-go="progress">Matrix progress</button>
-            <button class="btn" data-go="board">Leaderboard <small>(${s.leaderboard?.on ? 'you are on it' : 'optional'})</small></button>
-            ${s.keyItems?.pyre || s.keyItems?.mirror ? '<button class="btn" data-go="coop">Pyre &amp; Mirror <small>(co-op: be summoned, or summon help)</small></button>' : ''}
-            <button class="btn" data-go="journal">Shrines, wanderers &amp; amulets</button>
-            <button class="btn" data-go="tome">Tome <small>(${s.tome.length} pages found)</small></button>
             <button class="btn" data-go="bell">Ring the Phantom Bell <small>(${pending} restless)</small></button>
+            <button class="btn" data-go="menu">Menu <small>(character, co-op, tome, progress, save… also Esc anywhere)</small></button>
+            ` : `
+            <button class="btn" data-go="char">Character <small>(stats, appearance, charms · C)</small></button>
+            <button class="btn" data-go="coop">Co-op <small>(${esc(coopLine)})</small></button>
+            <button class="btn" data-go="map">Map <small>(M)</small></button>
+            <button class="btn" data-go="path">Path of the Full-Stack <small>(${GEAR.filter(g => s.gear?.[g.id]).length}/${GEAR.length} gear)</small></button>
+            <button class="btn" data-go="progress">Matrix progress</button>
+            <button class="btn" data-go="tome">Tome <small>(${s.tome.length} pages found)</small></button>
+            <button class="btn" data-go="journal">Shrines, wanderers &amp; amulets</button>
+            <button class="btn" data-go="coliseum">Coliseum <small>(duels, Proving Grounds · P)</small></button>
+            <button class="btn" data-go="board">Leaderboard <small>(${s.leaderboard?.on ? 'you are on it' : 'optional'})</small></button>
             <button class="btn" data-go="save">Save code (export / import)</button>
             <button class="btn" data-go="help">How to play</button>
             <button class="btn" data-go="reset">Start over…</button>
-            <button class="btn primary" data-go="leave"><span class="kbd">Esc</span>Leave the fire</button>
+            `}
+            <button class="btn primary" data-go="leave"><span class="kbd">Esc</span>${fire ? 'Leave the fire' : 'Close'}</button>
           </div>
         </div>`;
       body.querySelectorAll<HTMLButtonElement>('[data-go]').forEach(b => b.onclick = () => {
         const g = b.dataset.go!;
         if (g === 'leave') close('leave');
         else if (g === 'coop') close('coop');
+        else if (g === 'menu') close('menu');
+        else if (g === 'map') close('map');
+        else if (g === 'coliseum') close('coliseum');
         else if (g === 'level') level();
         else if (g === 'progress') progress();
         else if (g === 'travel') travel();
@@ -288,10 +302,10 @@ export function help(body: HTMLElement, back: () => void) {
   body.innerHTML = `<div class="title">How to play</div>
     <div style="line-height:1.6">
       <p class="meta">The ready-made heroes in the character screen come from the free Ninja Adventure asset pack by Pixel-boy (CC0).</p>
-      <p class="touch-only"><b>On a phone:</b> drag anywhere on the left half of the screen to move. ⚔ swings the sword, <b>E</b> (or tapping the prompt) interacts, 👤 opens your character, ☰ this help. 🐎 and 🐉 appear once you earn them. Pinch or use + / − to zoom. Answers in battle are just tapped.</p>
+      <p class="touch-only"><b>On a phone:</b> drag anywhere on the left half of the screen to move. ⚔ swings the sword, <b>E</b> (or tapping the prompt) interacts, 👤 opens your character, ☰ the menu. 🐎 and 🐉 appear once you earn them. Pinch or use + / − to zoom. Answers in battle are just tapped.</p>
       <p><b>Move</b> with WASD or the arrow keys. <b>Interact</b> with E or Enter when a prompt appears. <b>Space</b> swings your sword. <b>C</b> opens your character: stats, appearance, charms and amulets.</p>
       <p><b>Breaking things:</b> bushes always break (they grow back when you rest). Withered trees and cracked rocks always break and may hide loot. A few ordinary-looking trees are hollow too…</p>
-      <p><b>Chests</b> hold Python tips (from <i>Python Tricks</i>), backend lore, curious facts, or a reminder to take a break. Some aren't chests at all. Everything you read goes into your <b>Tome</b> at the campfire.</p>
+      <p><b>Chests</b> hold Python tips (from <i>Python Tricks</i>), backend lore, curious facts, or a reminder to take a break. Some aren't chests at all. Everything you read goes into your <b>Tome</b> (in the menu, Esc).</p>
       <p><b>Skip Flasks</b> (I / II / III) skip a question in battle: entry / up to specialist / any level. A skipped question counts as a hit but earns no embers. At most 2 skips per fight.</p>
       <p><b>Enemy camps</b> are quests: 8 questions on one cluster of topics. Land 6 hits to clear it. Clearing a camp raises your mastery for the region, which makes its bosses weaker against you. Camps can be replayed for practice.</p>
       <p><b>Bosses</b> are open from the start. Go in early and you'll need to be near-flawless. Clear the camps first and you can afford mistakes. Phase II switches to harder questions: predict the output, spot the bug, order the lines. Three correct answers in a row land a critical hit.</p>
