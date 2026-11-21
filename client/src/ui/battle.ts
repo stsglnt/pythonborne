@@ -56,7 +56,10 @@ const words = (t: string) => new Set(t.toLowerCase().replace(/[^a-z0-9_]+/g, ' '
 export function whyDecoys(q: Question, explain: string, pool: string[]): string[] {
   const qtext = q.q + ' ' + (q.type === 'mcq' ? q.options.join(' ') + ' ' + (q.code ?? '') : q.type === 'order' ? q.lines.join(' ') : '');
   const qw = words(qtext + ' ' + explain);
-  const scored = pool.filter(e => e !== explain).map(e => {
+  const rw = words(explain);
+  // a near-copy of the right explanation (some questions have near-duplicates) would be just as right: skip it
+  const tooClose = (e: string) => { const ew = words(e); let both = 0; for (const w of ew) if (rw.has(w)) both++; return both / Math.max(1, Math.min(ew.size, rw.size)) > 0.6; };
+  const scored = pool.filter(e => e !== explain && !tooClose(e)).map(e => {
     const ew = words(e);
     let n = 0; for (const w of ew) if (qw.has(w)) n++;
     return { e, n: n / Math.sqrt(ew.size + 1) + Math.random() * 0.15 };
