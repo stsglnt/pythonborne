@@ -221,9 +221,9 @@ export function useSkip(s: SaveState, tier: SkipTier): boolean {
 }
 
 /** Charms, amulets and gear: owned once, never lost. `source` says where it came from (checked on the server later). */
-export type Unlock = { kind: 'charm' | 'amulet' | 'gear'; id: string; source: string };
+export type Unlock = { kind: 'charm' | 'amulet' | 'gear' | 'key'; id: string; source: string };
 export function unlock(s: SaveState, u: Unlock): boolean {
-  const bag = u.kind === 'charm' ? s.charms : u.kind === 'amulet' ? s.amulets : s.gear;
+  const bag = u.kind === 'charm' ? s.charms : u.kind === 'amulet' ? s.amulets : u.kind === 'key' ? (s.keyItems = s.keyItems ?? {}) : s.gear;
   if (bag[u.id]) return false;
   bag[u.id] = true;
   if (u.kind === 'gear' && u.id === 'satchel') s.maxFlasks++;

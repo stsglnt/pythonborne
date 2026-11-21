@@ -48,6 +48,8 @@ export interface SaveState {
   hiddenGear?: Record<string, boolean>;
   /** hidden places beyond the Cradle: trial crossed (per land) */
   secrets?: Record<string, { trial?: boolean }>;
+  /** key items (co-op: pyre, mirror) */
+  keyItems?: Record<string, boolean>;
   /** mini-game bests and medals (0-3) */
   minis: Record<string, { best: number; medal: number }>;
   /** wanderers: met, done (rewarded) or dead */
@@ -242,6 +244,7 @@ function migrate(s: any): SaveState {
   m.maps = { ...(s?.maps ?? {}) };
   m.towerDrops = { ...(s?.towerDrops ?? {}) };
   m.secrets = { ...(s?.secrets ?? {}) };
+  m.keyItems = { ...(s?.keyItems ?? {}) };
   m.seenSteles = { ...(s?.seenSteles ?? {}) };
   m.duels = { wins: 0, losses: 0, beaten: {}, ...(s?.duels ?? {}) };
   m.startedAt = typeof s?.startedAt === 'number' ? s.startedAt : Date.now();

@@ -6,6 +6,8 @@ import { AMULETS } from '../content/amulets';
 import { accessoryImg } from '../art/accessories';
 import { GEAR } from '../game/gear';
 import { SLOTS, PRESETS, currentLook, isUnlocked, previewItem, type Slot } from '../game/look';
+import { KEY_ITEMS } from '../content/keyitems';
+import { keyItemImg } from '../art/accessories';
 import { type SaveState, maxHp, mastery, bossDamage, levelCost, saveState, wears, charmSlots, toggleCharm, rankTitle, landsCleared, amuletSlots, wornCharms, wornAmulets, hasAmulet, toggleAmulet, pendingSlots, pickSlot } from '../game/state';
 import { layer, closeLayer, esc } from './overlay';
 import { weaponName } from './forge';
@@ -149,6 +151,9 @@ export function openCharacter(s: SaveState, heroCanvas: () => HTMLCanvasElement,
           <div class="meta" style="line-height:1.5">You start with 1 charm and 1 amulet. Each great enemy you fell grants one more slot of either kind. When every slot is full, putting a new one on takes off the oldest.</div>
           ${pendingSlots(s).length ? `<div class="row" style="margin-top:6px"><span class="gold">${pendingSlots(s).length} slot${pendingSlots(s).length > 1 ? 's' : ''} to choose:</span><button class="btn" data-slot="charm">+1 charm</button><button class="btn" data-slot="amulet">+1 amulet</button></div>` : ''}
         </div>
+        ${KEY_ITEMS.some(k => s.keyItems?.[k.id]) ? `<div class="sect"><h4>Key items</h4>
+          ${KEY_ITEMS.filter(k => s.keyItems?.[k.id]).map(k => `<div class="item acc-row" title="${esc(k.lore)}">${keyItemImg(k.id, 32)}<span><b class="gold">${esc(k.name)}</b><br><small>${esc(k.use)}</small></span></div>`).join('')}
+          <div class="meta" style="margin-top:4px">Summoning wakes when the co-op update reaches the server.</div></div>` : ''}
         <div class="sect"><h4>Charms <small class="muted">· wearing ${wornCharms(s).length} of ${charmSlots(s)} · ${CHARMS.filter(c => s.charms?.[c.id]).length} found</small></h4>
           ${CHARMS.filter(c => s.charms?.[c.id]).map(c => `<button class="btn charm acc-row ${wears(s, c.id) ? 'primary' : ''}" data-charm="${c.id}" title="${esc(c.lore)}">${accessoryImg(c.id, 32)}<span><b>${esc(c.name)}</b>${wears(s, c.id) ? ' · worn' : ''}<br><small>${esc(c.effect)}</small></span></button>`).join('') || '<div class="meta">None yet. Wanderers in every land may give you one, if you help them in time.</div>'}
         </div>`;

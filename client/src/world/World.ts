@@ -4,6 +4,11 @@ import type { Quest, Boss, Forge, Question, Region } from '../content/types';
 import * as A from '../art/sprites';
 import { toDataUrl } from '../art/pixel';
 import { game, describeReward, type Reward } from '../game/service';
+import { KEY_ITEMS } from '../content/keyitems';
+import { keyItemImg } from '../art/accessories';
+
+/** the Cradle's first camp: Iterath, who gives the co-op items */
+const WIZARD_CAMP = 'pc-zen';
 import { territories, territoryAt } from './map';
 import { buildMap, MAP_W, MAP_H, GATE, GATES, PROVING, isBlocked, key, biomeOf, BIOME_INFO, type WorldMap, type ChestDef } from './map';
 import { pythonTips, techTips, funFacts, breaks, type Tip } from '../content/tips';
@@ -329,7 +334,7 @@ export class World extends Phaser.Scene {
     const p = (key: string, w: number, scale: number) => toDataUrl(this.canvases[key], 0, 0, w, w, scale);
     this.portraits = {
       hero: p('hero', 16, 4),
-      snake: p('enemy-snake', 16, 6), imp: p('enemy-imp', 16, 6), golem: p('enemy-golem', 16, 6), slime: p('enemy-slime', 16, 6),
+      snake: p('enemy-snake', 16, 6), imp: p('enemy-imp', 16, 6), golem: p('enemy-golem', 16, 6), slime: p('enemy-slime', 16, 6), wizard: p('enemy-wizard', 16, 6),
       phantom: p('phantom', 16, 6), serpent: p('boss-serpent', 48, 3), hoarder: p('boss-hoarder', 48, 3),
       mimic: toDataUrl(this.canvases['chest'], 32, 0, 16, 16, 6),
     };
@@ -457,6 +462,9 @@ export class World extends Phaser.Scene {
 
     this.placeExtras();
     this.placeLift();
+    // saves that beat the first camp before Iterath carried gifts get them now
+    if (region.id === 'python-core' && !this.observer && this.s.quests[WIZARD_CAMP]?.cleared && !(this.s.keyItems?.pyre && this.s.keyItems?.mirror))
+      this.time.delayedCall(1800, () => this.guard(() => this.wizardGifts(true)));
     this.placeSteles();
     this.buildMapFog();
 
@@ -1111,6 +1119,26 @@ export class World extends Phaser.Scene {
       return 'win';
     }
     return res.outcome === 'lose' ? 'lose' : 'fled';
+  }
+
+  // ---------- Iterath's gifts: the two co-op items ----------
+  async wizardGifts(late: boolean) {
+    const s = this.s;
+    if (s.keyItems?.pyre && s.keyItems?.mirror) return;
+    await game.unlock(s, { kind: 'key', id: 'pyre', source: 'camp:' + WIZARD_CAMP });
+    await game.unlock(s, { kind: 'key', id: 'mirror', source: 'camp:' + WIZARD_CAMP });
+    saveState(s, true);
+    const face = this.portraits.wizard;
+    const items = KEY_ITEMS.map(k => `<div class="item acc-row" style="margin-top:8px">${keyItemImg(k.id, 40)}<span><b class="gold">${esc(k.name)}</b><br><small>${esc(k.use)}</small></span></div>`).join('');
+    await dialog(`<div style="display:flex;gap:12px;align-items:center;margin-bottom:6px"><img src="${face}" width="72" height="72" style="image-rendering:pixelated" alt=""><div>
+        <div class="title" style="margin:0">Iterath, the Wandering Interpreter</div>
+        <div class="subtitle" style="margin:0">${late ? 'left something by the campfire for you' : 'lowers the serpent staff'}</div></div></div>
+      <p style="line-height:1.6;font-style:italic">${late
+        ? '"You answered me well, long ago. I forgot to give you these. No one should walk these lands alone if they do not wish to."'
+        : '"Good. You read before you speak. Most do not. Take these. One lets another wanderer find you; the other lets you find them. Two minds debugging one problem see further than one."'}</p>
+      ${items}
+      <p class="meta">Both are key items: see them on the Character screen (C). Summoning wakes up with the co-op update.</p>`,
+      [{ label: 'Take them', value: 'ok', primary: true, key: 'Enter' }]);
   }
 
   // ---------- the hidden places beyond the Cradle ----------
@@ -1833,6 +1861,7 @@ export class World extends Phaser.Scene {
           this.refreshBanners();
           await this.awardGear();
           if (CAMP_AMULETS[q.id]) await this.grantAmulet(CAMP_AMULETS[q.id]);
+          if (q.id === WIZARD_CAMP) await this.wizardGifts(false);
           if (draughtCamp(this.region.id) === q.id) {
             const main = this.region.bosses.find(bb => MAIN_BOSSES.includes(bb.id));
             await dialog(`<div style="text-align:center;font-size:44px;margin-bottom:4px">⏳</div><div class="title">Draught of Unhurried Thought</div>

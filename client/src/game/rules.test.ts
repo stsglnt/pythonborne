@@ -158,6 +158,9 @@ describe('consumables and unlocks', () => {
     R.unlock(s, { kind: 'gear', id: 'pack-mule', source: 'boss' });
     expect(s.maxFlasks).toBe(base + 3);
     expect(R.unlock(s, { kind: 'amulet', id: 'glass', source: 'drop' })).toBe(true);
+    expect(R.unlock(s, { kind: 'key', id: 'pyre', source: 'camp:pc-zen' })).toBe(true);
+    expect(R.unlock(s, { kind: 'key', id: 'pyre', source: 'camp:pc-zen' })).toBe(false);
+    expect(s.keyItems?.pyre).toBe(true);
     expect(s.amulets.glass).toBe(true);
   });
 });

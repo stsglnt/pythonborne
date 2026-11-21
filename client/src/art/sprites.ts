@@ -386,7 +386,29 @@ const slime = {
     '................',
   ],
 };
-export const ENEMIES = { snake, imp, golem, slime };
+/** Iterath, the Wandering Interpreter: the first camp of the Cradle, a blue-and-gold wizard with a serpent staff and a hand mirror */
+const wizard = {
+  pal: { k: '#151018', b: '#2a4f8a', B: '#5a8ad0', y: '#e8c170', Y: '#fff0a0', s: '#e8c8a0', w: '#e8e8f0', g: '#6b4a2e', o: '#f8d040', O: '#4a90e0', m: '#c8d8f0', M: '#7a8aa8' } as Palette,
+  rows: [
+    '.......k.....k..',
+    '......kBk...kOk.',
+    '.....kbBBk..kok.',
+    '....kbbbBBk.kgk.',
+    '...kyYyyyyyykgk.',
+    '....kssssssk.gk.',
+    '....kskssksk.gk.',
+    '....kwwwwwwk.gk.',
+    '...kbwwwwwwbksk.',
+    '..kbbbwwwwbbbgk.',
+    '.kmkbBbwwbBbkgk.',
+    'kmMmkbbyybbbkgk.',
+    '.kmkbbbYybbbkgk.',
+    '..kkbBbbbbBbkgk.',
+    '...kbbbbbbbbbkk.',
+    '...kkkkkkkkkkk..',
+  ],
+};
+export const ENEMIES = { snake, imp, golem, slime, wizard };
 export function makeEnemy(kind: keyof typeof ENEMIES): HTMLCanvasElement {
   const e = ENEMIES[kind];
   return strip([{ rows: e.rows }], e.pal);

@@ -91,6 +91,38 @@ export function accessoryIcon(id: string): string {
 }
 
 /** an <img> tag for an accessory icon at the given size */
+/** the co-op key items, drawn as 16x16 pixel icons */
+const KEY_ROWS: Record<string, { pal: Record<string, string>; rows: string[] }> = {
+  pyre: {
+    pal: { k: '#151018', b: '#3a7ad8', B: '#8ac0ff', y: '#f8d040', Y: '#fff4b0', s: '#6a6070', S: '#9a90a8' },
+    rows: [
+      '.......k........', '......kbk.......', '.....kbBk..k....', '.....kbBbkkyk...', '....kbBBbkyYk...',
+      '....kbBbbyYyk...', '...kbBbbyYYyk...', '...kbbbyyYyyk...', '...kbbyyYyyk....', '....kbyyyyk.....',
+      '....kkyyykk.....', '...kSSkkkSSk....', '..kSssssssSsk...', '..ksssssssssk...', '...kkkkkkkkk....', '................',
+    ],
+  },
+  mirror: {
+    pal: { k: '#151018', m: '#c8d8f0', M: '#ffffff', d: '#7a8aa8', y: '#e8c170', Y: '#fff0a0', g: '#6b4a2e', b: '#3a7ad8' },
+    rows: [
+      '................', '.....kkkkk......', '....kyyyyyk.....', '...kyMmmmmyk....', '...kyMmmmdyk....',
+      '...kymmbmdyk....', '...kymmmmdyk....', '...kymmmddyk....', '....kyyyyyk.....', '.....kkykk......',
+      '......kyk.......', '......kgk.......', '......kgk.......', '......kgk.......', '......kyk.......', '.......k........',
+    ],
+  },
+};
+const keyIconCache: Record<string, string> = {};
+export function keyItemIcon(id: string): string {
+  if (keyIconCache[id]) return keyIconCache[id];
+  const d = KEY_ROWS[id];
+  const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+  const g = c.getContext('2d')!;
+  d?.rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.' && d.pal[ch]) { g.fillStyle = d.pal[ch]; g.fillRect(x, y, 1, 1); } }));
+  return (keyIconCache[id] = c.toDataURL());
+}
+export function keyItemImg(id: string, size = 32): string {
+  return `<img src="${keyItemIcon(id)}" width="${size}" height="${size}" alt="" style="image-rendering:pixelated;flex:none;vertical-align:middle">`;
+}
+
 export function accessoryImg(id: string, size = 32): string {
   return `<img src="${accessoryIcon(id)}" width="${size}" height="${size}" alt="" style="image-rendering:pixelated;flex:none;vertical-align:middle">`;
 }

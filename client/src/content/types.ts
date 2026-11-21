@@ -80,7 +80,7 @@ export interface Quest {
   /** Map position in tiles */
   x: number;
   y: number;
-  sprite: 'snake' | 'slime' | 'imp' | 'golem';
+  sprite: 'snake' | 'slime' | 'imp' | 'golem' | 'wizard';
   questions: Question[];
   /** What to learn before fighting (shown before battle, used in the study prompt) */
   study?: string[];

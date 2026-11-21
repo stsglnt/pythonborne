@@ -2,10 +2,10 @@ import type { Quest } from '../types';
 
 export const q1: Quest = {
   id: 'pc-zen',
-  enemy: 'Indentation Imp',
+  enemy: 'Iterath, the Wandering Interpreter',
   topic: 'The Zen of Python, the interpreter and control flow',
   covers: ['The Zen of Python', 'Using Python Interpreter', 'Control Flow Tools: Loops, Conditions'],
-  x: 25, y: 38, sprite: 'imp',
+  x: 25, y: 38, sprite: 'wizard',
   questions: [
     { id: 'zen1', type: 'mcq', q: 'How do you print the Zen of Python in the interpreter?',
       options: ['import this', 'help(zen)', 'print(__zen__)', 'python --zen'], answer: 0,

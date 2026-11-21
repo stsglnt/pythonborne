@@ -356,3 +356,10 @@ The deer-like animal that follows you is the **Pack Mule** (from the Deadlock Tw
 Every land after the Cradle hides a way down to a secret place, the same kind of secret as the Eternal City. A faint glitter gives it away. Down there you get a small arcade trial, then a spirit that asks about judgment rather than syntax. Locations, trials and answers are in `SPOILERS.md`; don't open it if you want to find them yourself.
 
 Code: `src/content/secrets.ts` (places and questions), `src/secrets/trials.ts` (the trials) and `World.enterSecret()`.
+
+## Co-op (in progress)
+
+The co-op spec lives in `docs/coop-spec.md`. So far:
+- The Cradle's first camp is now **Iterath, the Wandering Interpreter**, a blue-and-gold wizard with a serpent staff and a hand mirror.
+- On first defeat, Iterath gives the two co-op key items: the **Pyre of `__init__`** (lets others summon you) and the **Mirror of the REPL** (lets you summon others).
+- They show on the Character screen under Key items. Summoning itself needs the server-side encounter work (phase 3) and the co-op phases from the spec.
