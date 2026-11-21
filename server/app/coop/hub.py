@@ -438,6 +438,11 @@ class Hub:
                                     enemy_hp=num("enemy_hp", 3))
         else:
             return await self.err(s.host, "encounter", "That fight can't be shared.")
+        art = msg.get("art")
+        s.encounter.look = {
+            "art": art if isinstance(art, dict) and len(str(art.get("data", ""))) < 30_000 else None,
+            "scene": str(msg.get("scene", ""))[:20], "subtitle": str(msg.get("subtitle", ""))[:80],
+        }
         await s.encounter.start()
 
     async def chat(self, s: Session, pid: str, role: str | None, msg: dict) -> None:

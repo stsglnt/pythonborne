@@ -53,11 +53,14 @@ The server only tracks summonable players while a flame is planted, and only lis
 - **Q3:** to plant a flame in an area you must have reached it in your own world (its boss doesn't have to be beaten).
 
 ### 3.0.2 Choices made while building v1
-- Every camp and boss of the land uses **Lock-in** (split information and elimination come later).
+- Invite links and the online list are replaced by the two items: summoning only happens through flames at a campfire.
+- Every quiz fight in the land is shared. Only the daily Omen (a personal ritual) and the Proving Tower (a personal record) stay solo. Trials and the Eternal City's platforms are played by the host; the phantom sees "your host is busy" and is pulled into every fight inside them.
+- Split information is generic: one player sees the question (and code), the other the options. Shadow questions are entry-level questions from the same fight or land.
+- Code quests are graded by the host's game (it runs the code in the browser), so the server trusts the host's result there. Only the host's world is affected.
+- Free text: each player opts in (remembered in the browser); it works only when both have. 300 characters, one message a second, a light word filter, mute, and report (stored as a `coop-report` event with the last 20 chat lines).
 - Solo camps have no clock, so a co-op question gets **60 s (90 s with code)**: Lock-in needs a deadline, and this keeps the "never shorter" rule generous. Debate is 30 s. After a result, the next question starts when both press Next (or after 20 s).
 - Only camps and the land's bosses are shared. Other fights (map guardians, review phantoms, hidden places) stay solo for the host; the phantom sees "your host is busy".
-- Reconnect: the session waits 30 s; the running question does not pause yet.
-- Host revive is not built yet: the host at 0 HP dies as in solo and the session ends.
+- Reconnect: the session waits 30 s; the running question does not pause.
 - Phantom embers: 10 per own correct answer at camps, 20 at bosses, stored server-side and claimed when the phantom gets home.
 
 

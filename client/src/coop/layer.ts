@@ -10,8 +10,8 @@ import { game } from '../game/service';
 import { platform } from '../platform';
 import { regionById } from '../content';
 import { esc, toast, banner, dialog } from '../ui/overlay';
-import { runCoopBattle } from '../ui/coopBattle';
-import type { SceneKind } from '../ui/arena';
+import { runCoopBattle, muted } from '../ui/coopBattle';
+import type { SceneKind, SpriteArt } from '../ui/arena';
 
 const TS = 16;
 const TETHER_TILES = 30;
@@ -80,6 +80,8 @@ export class CoopLayer {
     on('ended', m => this.ended(m));
     on('peer_pos', m => { this.target = { x: m.x, y: m.y, f: m.f, m: m.m }; if (this.peer && !this.peer.visible) { this.peer.setVisible(true).setPosition(m.x, m.y); } });
     on('quick', m => this.bubble(m.role === coop.session?.role ? this.w.player : this.peer, coop.presets[m.preset] ?? ''));
+    on('chat', m => { if (!this.inFight && !(m.role !== coop.session?.role && muted.on)) this.bubble(m.role === coop.session?.role ? this.w.player : this.peer, m.text); });
+    on('chat_state', () => this.renderHudChat());
     on('host_busy', m => this.setHud(m.on ? `Your host is busy: ${esc(m.what || 'a fight of their own')}` : undefined));
     on('peer_lost', m => toast(`${coop.session?.peer.handle ?? 'Your partner'} lost connection. Waiting ${m.seconds}s…`, 4000));
     on('peer_back', () => toast(`${coop.session?.peer.handle ?? 'Your partner'} is back.`));
@@ -114,12 +116,19 @@ export class CoopLayer {
     const pick = await dialog(`<div class="title">Pyre &amp; Mirror</div>
       <p style="line-height:1.6">${planted ? `Your <b class="gold">flame of __init__</b> burns here. Players at this campfire who raise their mirror can summon you into their world. A solo fight, or leaving ${esc(land)}, puts it out.` : 'Plant the <b class="gold">Pyre of __init__</b> to be summoned into other players\' worlds. You will help them through this land and earn embers for your own right answers.'}</p>
       <p style="line-height:1.6">${mirror ? 'Your <b class="coop-blue">Mirror of the REPL</b> is raised: flames planted here show around the campfire. Walk up to one to summon its owner.' : 'Raise the <b class="coop-blue">Mirror of the REPL</b> to see who has planted a flame here, and summon them to fight with you until this land\'s great enemy falls.'}</p>
-      <p class="meta">Quick-chat only with strangers. Answers are locked in privately; when you disagree you get 30 s to argue it out and the host's pick counts.</p>`,
+      <p class="meta">Quick-chat presets always work. Free text only works when both of you allow it (you can mute or report from the fight screen). Fights mix Lock-in, split information, elimination charges and code quests; if the host falls, the phantom can revive them.</p>`,
       [
         { label: planted ? 'Put out the flame' : 'Plant the Pyre of __init__', value: 'pyre', primary: !planted && !mirror },
         { label: mirror ? 'Lower the mirror' : 'Raise the Mirror of the REPL', value: 'mirror', primary: !mirror && !planted },
+        { label: coop.chatMine ? 'Free text with strangers: on' : 'Free text with strangers: off', value: 'chat' },
         { label: 'Back', value: 'back', key: 'Esc' },
       ]);
+    if (pick === 'chat') {
+      if (!(await coop.connect())) { toast('Could not reach the server.'); return; }
+      coop.setChat(!coop.chatMine);
+      toast(coop.chatMine ? 'Free text on: when your partner allows it too, you can type to each other.' : 'Free text off: quick-chat presets only.', 3500);
+      return this.menu();
+    }
     if (pick === 'pyre') {
       if (planted) coop.extinguish();
       else {
@@ -225,12 +234,14 @@ export class CoopLayer {
     const hud = document.createElement('div'); hud.className = 'coop-hud';
     hud.innerHTML = `<span>${ses.role === 'host' ? 'Phantom' : 'Host'}: <b class="coop-blue">${esc(ses.peer.handle)}</b></span><span class="what meta"></span>
       <select class="say"><option value="">Say…</option>${coop.presets.map((p, i) => `<option value="${i}">${esc(p)}</option>`).join('')}</select>
+      <span class="hudchat"></span>
       <button class="btn tiny leave">${ses.role === 'host' ? 'Dismiss' : 'Go home'}</button>`;
     document.body.appendChild(hud);
     this.hud = hud;
     const say = hud.querySelector('.say') as HTMLSelectElement;
     say.onchange = () => { if (say.value) coop.send({ t: 'quick', preset: +say.value }); say.value = ''; say.blur(); };
     (hud.querySelector('.leave') as HTMLButtonElement).onclick = () => coop.leave();
+    this.renderHudChat();
     if (ses.role === 'phantom') {
       this.fog = document.createElement('div'); this.fog.className = 'coop-fog'; this.fog.innerHTML = '<div class="warn">You are drifting from your host\'s world</div>';
       document.body.appendChild(this.fog);
@@ -241,6 +252,21 @@ export class CoopLayer {
   private areaTitle() {
     const ses = coop.session!;
     this.w.areaTitle(`${ses.peer.handle}'s world`, 'You are a phantom here. Your host leads; every fight they start pulls you in.');
+  }
+
+  private renderHudChat() {
+    const box = this.hud?.querySelector('.hudchat') as HTMLElement | null;
+    if (!box) return;
+    if (coop.chatOn) {
+      box.innerHTML = '<input class="hudin" maxlength="300" placeholder="Type, Enter to send" style="width:180px;background:#0f0d14;border:1px solid #8fc8ff55;color:#e6f2ff;padding:2px 6px;font:12px Inter,system-ui,sans-serif">';
+      const input = box.querySelector('input') as HTMLInputElement;
+      input.addEventListener('keydown', e => {
+        e.stopPropagation();
+        if (e.key === 'Enter') { const t = input.value.trim(); if (t) coop.send({ t: 'chat', text: t }); input.value = ''; input.blur(); }
+        if (e.key === 'Escape') input.blur();
+      });
+    } else box.innerHTML = coop.chatMine ? '<span class="meta">free text: waiting for partner</span>' : '<button class="btn tiny allow">Allow free text</button>';
+    box.querySelector<HTMLButtonElement>('.allow')?.addEventListener('click', () => coop.setChat(true));
   }
 
   private setHud(text?: string) {
@@ -289,33 +315,64 @@ export class CoopLayer {
       this.w.registry.set('homeState', null);
       this.w.registry.set('state', home);
       saving.off = false;
-      this.w.scene.restart({ region: home.region ?? 'python-core', coopReturn: { reason: m.reason, embers: m.embers } });
+      this.w.scene.restart({ region: home.region ?? 'python-core', coopReturn: { reason: m.reason, embers: m.embers, summary: m.summary } });
       return;
     }
     await banner(m.reason === 'victory' ? 'PAIR PROGRAMMING' : 'PHANTOM DEPARTED', 'felled', text[m.reason] ?? 'The session has ended.', 2600);
     saveState(this.w.s, true);
+    if (m.summary) await this.summary(m.summary, 'host', text[m.reason] ?? '');
+  }
+
+  /** the end-of-session screen, for both players */
+  async summary(sm: any, role: 'host' | 'phantom', why: string) {
+    const right = sm.right ?? {};
+    await dialog(`<div class="title">${sm.won && why.includes('great enemy') ? 'Pair Programming' : 'Session over'}</div>
+      <div class="subtitle">${esc(sm.host)} (host) &amp; ${esc(sm.phantom)} (phantom) · ${sm.minutes} min</div>
+      <p style="line-height:1.6">${esc(why)}</p>
+      <div class="list">
+        <div class="item"><span>Fights</span><b>${sm.won} won of ${sm.fights}</b></div>
+        <div class="item"><span>Questions</span><b>${sm.answered}</b></div>
+        <div class="item"><span>Right answers: ${esc(sm.host)}</span><b>${right.host ?? 0}</b></div>
+        <div class="item"><span>Right answers: ${esc(sm.phantom)}</span><b>${right.phantom ?? 0}</b></div>
+        ${sm.revives ? `<div class="item"><span>Revives</span><b>${sm.revives}</b></div>` : ''}
+        <div class="item"><span>Embers earned by the phantom</span><b class="gold">${sm.embers}</b></div>
+      </div>
+      <p class="meta">${role === 'host' ? 'All progress in this land stays in your world.' : 'Your embers are added to your own save. Quests and bosses stay in your host\'s world.'}</p>`,
+      [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
   }
 
   /** back home after being a phantom: collect what you earned (the server hands each reward out once) */
-  async returned(r: { reason: string; embers: number }) {
+  async returned(r: { reason: string; embers: number; summary?: any }) {
     const text: Record<string, string> = { victory: 'You helped fell the great enemy.', host_died: 'Your host fell.', phantom_died: 'You fell in their world.', host_left: 'Your host dismissed you.', phantom_left: 'You went home.', disconnected: 'The connection was lost.' };
     const got = (await platform().claimCoop?.()) ?? 0;
     if (got > 0) await game.claim(this.w.s, { reason: 'coop-reward', ref: 'session', embers: got });
     saveState(this.w.s, true);
     this.w.updateHud();
     await banner('RETURNED HOME', 'felled', `${text[r.reason] ?? ''}${got ? ` · +${got} embers` : ''}`, 3000);
+    if (r.summary) await this.summary(r.summary, 'phantom', text[r.reason] ?? '');
   }
 
   // ---------- the phantom is pulled into the host's fight ----------
+  /** the host's game sends the enemy's picture; draw it onto a canvas for the arena */
+  private foeFromMsg(m: Msg): SpriteArt | null {
+    const a = m.art;
+    if (!a?.data || !/^data:image\/png;base64,/.test(a.data)) return null;
+    const c = document.createElement('canvas'); c.width = a.w || 16; c.height = a.h || 16;
+    const img = new Image();
+    img.onload = () => { const g = c.getContext('2d')!; g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0); };
+    img.src = a.data;
+    return { img: c, sx: 0, sy: 0, w: c.width, h: c.height };
+  }
+
   private async phantomFight(m: Msg) {
     const w = this.w, region = w.region;
     const q = region.quests.find(x => x.id === m.ref), b = region.bosses.find(x => x.id === m.ref);
     w.busy = true; this.inFight = true;
     try {
       await runCoopBattle({
-        name: m.name, subtitle: b?.title ?? q?.topic ?? '', boss: m.kind === 'boss',
-        scene: b ? ((region.scene as SceneKind) ?? 'colosseum') : q ? w.sceneFor(q.x, q.y) : 'mist',
-        foeArt: b ? w.art('boss-' + b.sprite, 48) : w.art('enemy-' + (q?.sprite ?? 'slime')),
+        name: m.name, subtitle: m.subtitle || b?.title || q?.topic || '', boss: !!m.boss,
+        scene: (m.scene as SceneKind) || (b ? ((region.scene as SceneKind) ?? 'colosseum') : q ? w.sceneFor(q.x, q.y) : 'mist'),
+        foeArt: this.foeFromMsg(m) ?? (b ? w.art('boss-' + b.sprite, 48) : w.art('enemy-' + (q?.sprite ?? 'slime'))),
         heroArt: w.heroArt(), state: w.s, host: false, embersPerCorrect: 0,
       }, m);
     } finally { w.busy = false; this.inFight = false; }

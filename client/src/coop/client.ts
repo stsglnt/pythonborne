@@ -25,6 +25,10 @@ class CoopClient {
   flames: FlameInfo[] = [];
   session: CoopSession | null = null;
   presets: string[] = [];
+  /** free text in this session: both players have allowed it */
+  chatOn = false;
+  /** I allow free text with strangers (off by default; remembered in this browser) */
+  chatMine = (() => { try { return localStorage.getItem('pb-coop-chat') === '1'; } catch { return false; } })();
   private handlers = new Map<string, Set<Fn>>();
   private queue: Msg[] = [];
   private retry = 0;
@@ -73,6 +77,12 @@ class CoopClient {
     return true;
   }
 
+  setChat(on: boolean) {
+    this.chatMine = on;
+    try { localStorage.setItem('pb-coop-chat', on ? '1' : '0'); } catch { /* storage off */ }
+    this.send({ t: 'chat_pref', on });
+  }
+
   private resume() {
     if (this.planted && this.lastPlant) this.send(this.lastPlant);
     if (this.mirror) this.send({ t: 'mirror', area: this.mirror });
@@ -83,6 +93,7 @@ class CoopClient {
     switch (m.t) {
       case 'hello':
         this.status = 'on'; this.retry = 0; this.presets = m.presets ?? [];
+        if (this.chatMine) this.ws?.send(JSON.stringify({ t: 'chat_pref', on: true }));
         for (const q of this.queue.splice(0)) this.ws?.send(JSON.stringify(q));
         this.emit({ t: 'socket', on: true });
         break;
@@ -91,8 +102,10 @@ class CoopClient {
       case 'flames': if (m.area === this.mirror) this.flames = m.list ?? []; break;
       case 'session':
         this.session = m as unknown as CoopSession; this.planted = null; this.lastPlant = null; this.mirror = null; this.flames = [];
+        this.chatOn = !!m.chat;
         break;
-      case 'ended': this.session = null; break;
+      case 'ended': this.session = null; this.chatOn = false; break;
+      case 'chat_state': this.chatOn = !!m.on; break;
       case 'reward': if (this.session) this.session.embers = m.total; break;
       case 'replaced': this.wanted = false; break;
     }

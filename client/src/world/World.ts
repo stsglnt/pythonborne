@@ -24,7 +24,6 @@ import {
 } from '../game/state';
 import { isOpen, dialog, esc, toast, banner, shuffle, layer, closeLayer } from '../ui/overlay';
 import { runBattle } from '../ui/battle';
-import { runCoopBattle, type CoopBattleResult } from '../ui/coopBattle';
 import { coop } from '../coop/client';
 import { CoopLayer } from '../coop/layer';
 import { campQuestions, bossPlan } from '../game/difficulty';
@@ -191,7 +190,7 @@ export class World extends Phaser.Scene {
     return k.startsWith(pre) ? (k.slice(pre.length).split(',').map(Number) as [number, number]) : null;
   }
 
-  create(data?: { region?: string; spawn?: 'east' | 'west' | 'camp'; observer?: boolean; ghost?: boolean; coopReturn?: { reason: string; embers: number } }) {
+  create(data?: { region?: string; spawn?: 'east' | 'west' | 'camp'; observer?: boolean; ghost?: boolean; coopReturn?: { reason: string; embers: number; summary?: unknown } }) {
     this.s = this.registry.get('state');
     this.s.visited ??= { 'python-core': true };
     this.ghost = !!data?.ghost && !!coop.session;
@@ -972,7 +971,7 @@ export class World extends Phaser.Scene {
     const res = await runBattle({
       kind: 'quest', name: gd.name, subtitle: 'Guardian of a map stele', scene: this.sceneFor(Math.floor(this.player.x / TS), Math.floor(this.player.y / TS)),
       foeArt: this.spriteFromSheet('mon:' + gd.sheet), heroArt: this.heroArt(),
-      questions: pool, enemyHp: 3, dmgPerCorrect: 1, enemyHit: 15, embersPerCorrect: 10, state: this.s, hearts: true,
+      questions: pool, enemyHp: 3, dmgPerCorrect: 1, enemyHit: 15, embersPerCorrect: 10, state: this.s, hearts: true, coopTag: 'guardian',
     });
     if (res.outcome === 'lose') { await this.die(); saveState(this.s, true); return false; }
     if (res.outcome !== 'win') { toast(`${gd.name} still stands by the stele.`); return false; }
@@ -1064,6 +1063,7 @@ export class World extends Phaser.Scene {
       if (this.riding) this.toggleRide();
       if (this.flying) this.toggleFly();
       await playDescent(this.canvases['hero']);
+      this.hostBusy(true, 'the Eternal City (its wardens will pull you in)');
       const res = await runCity({
         hero: this.canvases['hero'],
         wardenImg: id => sheetImage('mon:' + (WARDENS.find(w => w.id === id)?.sheet ?? 'Spirit')),
@@ -1078,6 +1078,7 @@ export class World extends Phaser.Scene {
           return 'The chest creaks open: 300 embers, a Skip Flask II and a Ward. Above you, something unlatches…';
         },
       });
+      this.hostBusy(false);
       const lf = this.wmap.lift!;
       this.player.setPosition((lf.x + 1) * TS + 8, lf.y * TS + 8);
       if (res === 'died') { await this.die({ x: lf.x + 1, y: lf.y }); return; }
@@ -1093,7 +1094,7 @@ export class World extends Phaser.Scene {
     if (choice !== 'fight') return 'fled';
     const res = await runBattle({
       kind: 'quest', name: w.name, subtitle: 'Eternal City', scene: 'eternal', foeArt: this.spriteFromSheet('mon:' + w.sheet), heroArt: this.heroArt(),
-      questions: shuffle(LEGACY_QS).slice(0, 7), enemyHp: QUEST_ENEMY_HITS - 1, dmgPerCorrect: 1, enemyHit: QUEST_HIT, embersPerCorrect: 15, state: this.s, hearts: true,
+      questions: shuffle(LEGACY_QS).slice(0, 7), enemyHp: QUEST_ENEMY_HITS - 1, dmgPerCorrect: 1, enemyHit: QUEST_HIT, embersPerCorrect: 15, state: this.s, hearts: true, coopTag: 'warden',
     });
     if (res.outcome === 'win') {
       this.s.legacy.wardens[id] = true; saveState(this.s, true);
@@ -1122,7 +1123,7 @@ export class World extends Phaser.Scene {
       kind: 'boss', name: E.name, subtitle: E.title, scene: 'eternal', foeArt: this.art('boss-spirit-stag', 48), heroArt: this.heroArt(),
       questions: pool, phase2, phase2Text: 'Elderhorn rears. Its antlers blaze with every script that was never ported.',
       codeReads: codeReadsFor(LEGACY_HARD, [...pool, ...phase2]),
-      enemyHp: hardMode ? E.hp + 40 : E.hp, dmgPerCorrect: dmg, enemyHit: Math.round(E.hit * (easy ? 0.7 : hardMode ? 1.1 : 1)), embersPerCorrect: 20, state: s,
+      enemyHp: hardMode ? E.hp + 40 : E.hp, dmgPerCorrect: dmg, enemyHit: Math.round(E.hit * (easy ? 0.7 : hardMode ? 1.1 : 1)), embersPerCorrect: 20, state: s, coopTag: 'spirit',
     });
     if (res.outcome === 'win') {
       const first = !rec.defeated;
@@ -1134,6 +1135,9 @@ export class World extends Phaser.Scene {
     }
     return res.outcome === 'lose' ? 'lose' : 'fled';
   }
+
+  /** tell a summoned phantom what the host is doing alone (a trial run, the city's platforms) */
+  hostBusy(on: boolean, what = '') { if (coop.session?.role === 'host') coop.send({ t: 'busy', on, what }); }
 
   // ---------- Iterath's gifts: the two co-op items ----------
   async wizardGifts(late: boolean) {
@@ -1170,7 +1174,9 @@ export class World extends Phaser.Scene {
       if (go === 'leave' || go === null) return;
     }
     if (go === 'trial') {
+      this.hostBusy(true, sp.trial.name);
       const out = await runTrial(sp, this.canvases['hero']);
+      this.hostBusy(false);
       if (out.coins) await game.claim(s, { reason: 'trial-pickups', ref: sp.region, coins: out.coins });
       if (out.result !== 'won') {
         saveState(s, true); this.updateHud();
@@ -1196,7 +1202,7 @@ export class World extends Phaser.Scene {
     const res = await runBattle({
       kind: 'boss', name: B.name, subtitle: B.title, scene: (region.scene as SceneKind) ?? 'colosseum', foeArt: this.art('boss-' + B.sprite, 48), heroArt: this.heroArt(),
       questions: shuffle(sp.qs), phase2: shuffle(sp.hard), phase2Text: B.phase2Text,
-      enemyHp: B.hp, dmgPerCorrect: bossDamage(s, region.id), enemyHit: bossHit(s, region.id, B.hit), embersPerCorrect: 20, state: s,
+      enemyHp: B.hp, dmgPerCorrect: bossDamage(s, region.id), enemyHit: bossHit(s, region.id, B.hit), embersPerCorrect: 20, state: s, coopTag: 'spirit',
     });
     const lf = this.wmap.lift!;
     this.player.setPosition((lf.x + 1) * TS + 8, lf.y * TS + 8);
@@ -1436,7 +1442,7 @@ export class World extends Phaser.Scene {
       const pool = shuffle(this.region.quests.flatMap(q => q.questions));
       const res = await runBattle({
         kind: 'mimic', name: 'Fanged Coffer', subtitle: 'The chest bites back', scene: 'vault', foeArt: { img: this.canvases['chest'], sx: 32, sy: 0, w: 16, h: 16 }, heroArt: this.heroArt(),
-        questions: pool, enemyHp: 2, dmgPerCorrect: 1, enemyHit: 15, embersPerCorrect: 15, state: this.s, hearts: true, noRetreat: true,
+        questions: pool, enemyHp: 2, dmgPerCorrect: 1, enemyHit: 15, embersPerCorrect: 15, state: this.s, hearts: true, noRetreat: true, coopTag: 'mimic',
       });
       if (res.outcome === 'win') {
         spr.setFrame('1');
@@ -1862,15 +1868,11 @@ export class World extends Phaser.Scene {
       if (choice === 'survive') { await this.survival(q); return; }
       if (choice !== 'fight') return;
       const cleared = !!prog?.cleared;
-      const solo = () => runBattle({
+      const res = await runBattle({
         kind: 'quest', name: q.enemy, subtitle: q.timed ? `${q.topic} · poison lake` : q.topic, scene: this.sceneFor(q.x, q.y), foeArt: this.art('enemy-' + q.sprite), heroArt: this.heroArt(), poison: !!q.timed,
         questions: campQuestions(this.s, this.region, q, QUEST_QUESTIONS), enemyHp: QUEST_ENEMY_HITS, dmgPerCorrect: 1, enemyHit: QUEST_HIT,
-        embersPerCorrect: cleared ? 5 : 10, state: this.s, hearts: true,
+        embersPerCorrect: cleared ? 5 : 10, state: this.s, hearts: true, coop: { kind: 'quest', ref: q.id },
       });
-      let res: { outcome: string; correct: number; total: number } = this.coopReady()
-        ? await this.coopFight('quest', q.id, { name: q.enemy, subtitle: q.topic, scene: this.sceneFor(q.x, q.y), foeArt: this.art('enemy-' + q.sprite), heroArt: this.heroArt(), embersPerCorrect: cleared ? 5 : 10, boss: false })
-        : await solo();
-      if (res.outcome === 'refused') res = await solo();
       const p = this.s.quests[q.id] ?? { cleared: false, best: 0, attempts: 0 };
       p.attempts++;
       p.best = Math.max(p.best, res.correct);
@@ -1993,7 +1995,7 @@ export class World extends Phaser.Scene {
     const pool = [...q.questions, ...(q.deep ?? [])];
     const res = await runBattle({
       kind: 'quest', name: q.enemy, subtitle: `Survival · ${q.topic}`, scene: 'colosseum', foeArt: foes[0].art, heroArt: this.heroArt(),
-      questions: shuffle(pool), enemyHp: QUEST_ENEMY_HITS, dmgPerCorrect: 1, enemyHit: QUEST_HIT, embersPerCorrect: 5, state: s, hearts: true,
+      questions: shuffle(pool), enemyHp: QUEST_ENEMY_HITS, dmgPerCorrect: 1, enemyHit: QUEST_HIT, embersPerCorrect: 5, state: s, hearts: true, solo: true,
       survival: { foes, pool, record: s.arena[q.id] ?? 0 },
     });
     s.hp = hpBefore; s.flasks = flasksBefore;
@@ -2090,14 +2092,10 @@ export class World extends Phaser.Scene {
       this.s.bosses[b.id] = rec;
       const plan = bossPlan(this.s, region, b);
       const scene: SceneKind = b.hidden ? 'rot' : b.field ? 'vault' : ((region.scene as SceneKind) ?? 'colosseum');
-      if (this.coopReady()) {
-        const cr = await this.coopFight('boss', b.id, { name: b.name, subtitle: b.title, scene, foeArt: this.art('boss-' + b.sprite, 48), heroArt: this.heroArt(), embersPerCorrect: 20, boss: true }, dmg, Math.round(hit * plan.hitMul));
-        if (cr.outcome !== 'refused') { await this.afterBoss(b, cr.outcome); return; }
-      }
       const res = await runBattle({
         kind: 'boss', name: b.name, subtitle: b.title, scene, foeArt: this.art('boss-' + b.sprite, 48), heroArt: this.heroArt(),
         questions: plan.pool, phase2: plan.hard, phase2Text: region.id === 'python-core' ? `${b.name} coils tighter. The questions grow cruel.` : `${b.name} reveals its true form. The questions grow cruel.`,
-        enemyHp: b.hp, dmgPerCorrect: dmg, enemyHit: Math.round(hit * plan.hitMul), embersPerCorrect: 20, state: this.s,
+        enemyHp: b.hp, dmgPerCorrect: dmg, enemyHit: Math.round(hit * plan.hitMul), embersPerCorrect: 20, state: this.s, coop: { kind: 'boss', ref: b.id },
         codeReads: codeReadsFor(region.quests.flatMap(q => [...q.questions, ...(q.deep ?? [])]), [...plan.pool, ...plan.hard]),
         ...(MAIN_BOSSES.includes(b.id) ? (hasDraught(this.s, region.id) ? { noClock: true } : { bossClock: true }) : {}),
       });
@@ -2143,16 +2141,6 @@ export class World extends Phaser.Scene {
     this.spawnPhantoms();
   }
 
-  // ---------- co-op fights (the server runs them) ----------
-  coopReady() { return coop.session?.role === 'host' && coop.session.area === this.region.id && coop.status === 'on'; }
-  async coopFight(kind: 'quest' | 'boss', ref: string, o: { name: string; subtitle: string; scene: SceneKind; foeArt: SpriteArt; heroArt: SpriteArt[]; embersPerCorrect: number; boss: boolean }, dmg = 1, hit = 1): Promise<CoopBattleResult> {
-    const p = runCoopBattle({ ...o, state: this.s, host: true });
-    coop.send({ t: 'enc_start', kind, ref, hp: this.s.hp, max: maxHp(this.s), dmg, hit });
-    const r = await p;
-    if (r.outcome !== 'refused') this.s.hp = Math.max(0, r.hp);
-    return r;
-  }
-
   phantomFight(p: { sprite: Phaser.GameObjects.Image; ids: string[] }) {
     this.guard(async () => {
       const qs = p.ids.map(id => questionById(id)!).filter(Boolean);
@@ -2162,7 +2150,7 @@ export class World extends Phaser.Scene {
         [{ label: 'Face it', value: 'go', primary: true, key: 'Enter' }]);
       const res = await runBattle({
         kind: 'phantom', name: 'Phantom', subtitle: 'An echo of a past mistake', scene: this.region.scene ? (this.region.scene as SceneKind) : this.currentBiome === 2 ? 'rot' : 'mist', foeArt: this.art('phantom'), heroArt: this.heroArt(),
-        questions: shuffle(qs), enemyHp: qs.length, dmgPerCorrect: 1, enemyHit: wears(this.s, 'frost') ? PHANTOM_HIT / 2 : PHANTOM_HIT, embersPerCorrect: 15, state: this.s, hearts: true,
+        questions: shuffle(qs), enemyHp: qs.length, dmgPerCorrect: 1, enemyHit: wears(this.s, 'frost') ? PHANTOM_HIT / 2 : PHANTOM_HIT, embersPerCorrect: 15, state: this.s, hearts: true, coopTag: 'phantom',
       });
       if (res.outcome === 'lose') await this.die();
       else if (res.correct === res.total && res.total) toast('The phantom fades.');
@@ -2222,7 +2210,7 @@ export class World extends Phaser.Scene {
       if (!qs.length) return;
       const res = await runBattle({
         kind: 'phantom', name: 'The Omen', subtitle: 'Old lessons, come back to test you', scene: 'mist', foeArt: this.art('phantom'), heroArt: this.heroArt(),
-        questions: qs, enemyHp: qs.length, dmgPerCorrect: 1, enemyHit: 15, embersPerCorrect: 10, state: s, hearts: true,
+        questions: qs, enemyHp: qs.length, dmgPerCorrect: 1, enemyHit: 15, embersPerCorrect: 10, state: s, hearts: true, solo: true,
       });
       if (res.outcome === 'lose') { await this.die(); saveState(s, true); return; }
       if (res.outcome === 'fled') { toast('The omen fades unanswered. The ember waits.'); return; }

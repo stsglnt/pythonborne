@@ -50,11 +50,16 @@ The `ctx` fields of a `Claim` (`first`, `coins`, `slain`, `level`, `runs`, `from
 Design: `docs/coop-spec.md`. Code: `server/app/coop/` (hub, Lock-in engine, balance values in `config.py`),
 `server/app/routers/coop.py`, `client/src/coop/` and `client/src/ui/coopBattle.ts`.
 
-What is built (v1): the Pyre of `__init__` / Mirror of the REPL at each land's campfire, summoning, the phantom
-walking in the host's world (positions at 10 Hz, soft tether), quick-chat presets, **Lock-in & debate** for every
-camp and boss of the land, phantom death (sent home, enemy shrinks back to solo size), host death ends the session,
-the main boss ends it with a victory, and phantom embers credited by the server per own correct answer.
-Not yet: split information, elimination charges, host revive, code-quest mirror, free-text chat, invite links.
+What is built: the Pyre of `__init__` / Mirror of the REPL at each land's campfire (this replaces the spec's
+invite links and online list), summoning, the phantom walking in the host's world (positions at 10 Hz, soft tether),
+every quiz fight of the land shared (camps, bosses, map guardians, review phantoms, mimics, hidden spirits,
+wardens; only the daily Omen and the Proving Tower stay solo), all five mechanics (Lock-in & debate, split
+information, elimination charges, code quests with a live read-only editor, host revive), phantom death, phantom
+embers credited by the server, quick-chat presets, opt-in free text with mute and report, and an end-of-session summary.
+
+Which mechanic: camps use Lock-in, with every 4th question a code quest when the camp has one. Bosses (and hidden
+spirits, Elderhorn) rotate split → lock-in → elimination, and phase II is always split. Map guardians use split;
+review phantoms and mimics use elimination; wardens use Lock-in. Balance values: `server/app/coop/config.py`.
 
 ### `POST /v1/me/coop/claim`
 Embers the player earned as a phantom that their save hasn't received yet. Each reward row is handed out once.
@@ -76,8 +81,14 @@ Client → server
 | `pos` | `x, y, f, m` | your position (pixels), facing, moving |
 | `quick` | `preset` | quick-chat preset index |
 | `busy` | `on, what` | host only: a solo fight the phantom just waits through |
-| `enc_start` | `kind (quest/boss), ref, hp, max, dmg, hit` | host only: start a shared fight |
-| `answer` | `n, option` | lock in (or change during debate) |
+| `enc_start` | `kind (quest/boss/custom), ref, hp, max, dmg, hit, art, scene, subtitle` (+ custom: `tag, name, qids, hard, enemy_hp, hearts`) | host only: start a shared fight. Camps and bosses: the server picks the questions. Other fights: the host names question ids, the server keeps the answers |
+| `answer` | `n, option` | lock in, change during debate, answer a split/shadow/revive question |
+| `use_charge` | `n` | phantom only: spend an elimination charge |
+| `editor` | `n, text, output` | host only: the code-quest editor, relayed to the phantom |
+| `code_result` | `n, ok, output` | host only: the code quest was graded by the host's game |
+| `chat_pref` | `on` | allow free text (both players must) |
+| `chat` | `text` | free text, 300 characters, one per second, worst words masked |
+| `report` | `reason` | report the other player; the last chat lines are stored with it |
 | `ready` | `n` | end the debate early / go to the next question |
 | `flee` | `n` | host only: retreat (bosses: counts as death) |
 | `leave` | | dismiss the phantom / go home |
@@ -85,9 +96,12 @@ Client → server
 Server → client: `hello{presets}`, `planted`, `extinguished`, `flames{area,list}`, `summon_req`, `summon_fail{reason}`,
 `summon_cancel`, `session{id,role,area,peer,world,phantom_hp,phantom_max}`, `peer_pos`, `quick{role,preset}`,
 `host_busy`, `peer_lost{seconds}`, `peer_back`, `peer_gone`, `enc{enemy_hp,enemy_max,hp,...}`,
-`phase{n,q,seconds,phase2}` (no answer in `q`), `peer_locked{n}`, `debate{n,picks,seconds?,changed?}`, `peer_ready`,
-`result{correct,answer,explain,picks,final,resonance,dealt,own,enemy_hp,hp}`, `reward{embers,total}` (phantom only),
-`enc_end{outcome,hp,correct,total}`, `ended{reason,embers}`, `error{code,text}`.
+`phase{n,mech,q|write,view?,answerer,seconds,phase2,revive?,charges}` (no answer in `q`; split sends each player only
+their half), `shadow` / `shadow_wait` / `shadow_result` / `shadow_done`, `struck{option,charges}`, `editor`,
+`peer_locked{n}`, `debate{n,picks,seconds?,changed?}`, `peer_ready`, `revive{need}`, `revived`, `revive_failed`,
+`result{mech,correct,answer,explain,options,picks,final,resonance,dealt,own,enemy_hp,hp,output?}`, `reward{embers,total}`
+(phantom only), `enc_end{outcome,hp,correct,total}`, `chat{role,text}`, `chat_state{on}`, `reported`,
+`ended{reason,embers,summary}`, `error{code,text}`.
 
 Local testing: start the server with `DEV_AUTH=1` and open the game with `?coopdev=dev:<id>:<email>`. Never set
 `DEV_AUTH` on Render.

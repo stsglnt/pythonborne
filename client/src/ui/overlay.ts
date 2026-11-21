@@ -302,6 +302,7 @@ body.touch .touch-only { display:block; }
 
 /* co-op */
 .coop-blue { color:#8fc8ff; }
+.coop-q .opt.removed { text-decoration: line-through; opacity:.25 !important; }
 .opt.picked { border-color:#8fc8ff; box-shadow: inset 0 0 0 1px #8fc8ff; }
 .opt.picked:disabled { opacity:1; }
 .coop-tags { margin-left:auto; display:flex; gap:4px; } .coop-tags i { font-style:normal; font-size:11px; padding:1px 6px; border:1px solid #8fc8ff55; color:#8fc8ff; border-radius:8px; }

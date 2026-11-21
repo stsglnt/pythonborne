@@ -7,6 +7,7 @@ import { admin } from '../game/admin';
 import { layer, closeLayer, esc, richText, highlight, shuffle, toast } from './overlay';
 import { Arena, type SceneKind, type SpriteArt } from './arena';
 import { coop } from '../coop/client';
+import { runCoopBattle } from './coopBattle';
 
 export interface BattleOpts {
   kind: 'quest' | 'boss' | 'phantom' | 'mimic';
@@ -40,6 +41,12 @@ export interface BattleOpts {
   poison?: boolean;
   /** no retreat: win or die */
   noRetreat?: boolean;
+  /** co-op: camps and bosses the server knows by id (it picks the questions); everything else is shared by question ids */
+  coop?: { kind: 'quest' | 'boss'; ref: string };
+  /** co-op: what sort of enemy this is (guardian, phantom, mimic, warden, spirit…); decides the co-op mechanic */
+  coopTag?: string;
+  /** never shared, even with a phantom at your side (daily omen, Proving Tower) */
+  solo?: boolean;
 }
 
 /** seconds per point of poison damage: slower for questions that take longer to answer */
@@ -79,10 +86,50 @@ export interface BattleResult {
   slain: number;
 }
 
-export function runBattle(o: BattleOpts): Promise<BattleResult> {
+/** with a phantom at your side, every fight in this land is fought together (the server runs it) */
+function shared(o: BattleOpts): boolean {
+  const ses = coop.session;
+  return !!ses && ses.role === 'host' && coop.status === 'on' && !o.solo && !o.survival && ses.area === (o.state.region ?? 'python-core');
+}
+
+function artData(a: SpriteArt): { data: string; w: number; h: number } | null {
+  try {
+    const c = document.createElement('canvas'); c.width = a.w; c.height = a.h;
+    c.getContext('2d')!.drawImage(a.img, a.sx, a.sy, a.w, a.h, 0, 0, a.w, a.h);
+    return { data: c.toDataURL(), w: a.w, h: a.h };
+  } catch { return null; }
+}
+
+async function runShared(o: BattleOpts): Promise<BattleResult | null> {
+  const boss = o.kind === 'boss';
+  const p = runCoopBattle({ name: o.name, subtitle: o.subtitle, scene: o.scene, foeArt: o.foeArt, heroArt: o.heroArt, state: o.state,
+    host: true, embersPerCorrect: o.embersPerCorrect, boss, review: o.kind === 'phantom' });
+  const look = { art: artData(o.foeArt), scene: o.scene, subtitle: o.subtitle };
+  const common = { hp: o.state.hp, max: maxHp(o.state), dmg: o.dmgPerCorrect, hit: o.enemyHit, ...look };
+  if (o.coop) coop.send({ t: 'enc_start', kind: o.coop.kind, ref: o.coop.ref, ...common });
+  else coop.send({
+    t: 'enc_start', kind: 'custom', ref: o.coopTag ?? o.kind, name: o.name, tag: o.coopTag ?? o.kind, hearts: !!o.hearts, enemy_hp: o.enemyHp,
+    qids: o.questions.map(q => q.id), hard: (o.phase2 ?? []).map(q => q.id), ...common,
+  });
+  const r = await p;
+  if (r.outcome === 'refused') return null;
+  o.state.hp = Math.max(0, r.hp);
+  const outcome = r.outcome === 'ended' ? (o.noRetreat || boss ? 'lose' : 'fled') : r.outcome;
+  return { outcome: outcome as BattleResult['outcome'], correct: r.correct, total: r.total, embers: 0, slain: 0 };
+}
+
+export async function runBattle(o: BattleOpts): Promise<BattleResult> {
+  if (shared(o)) {
+    const r = await runShared(o);
+    if (r) return r;
+  }
   // a solo fight: your flame of __init__ goes out (you are not idle), and a phantom with you just watches
   coop.soloFight();
   if (coop.session?.role === 'host') coop.send({ t: 'busy', on: true, what: o.name });
+  return runSolo(o);
+}
+
+function runSolo(o: BattleOpts): Promise<BattleResult> {
   return new Promise<BattleResult>(resolve => {
     const s = o.state;
     const max = maxHp(s);

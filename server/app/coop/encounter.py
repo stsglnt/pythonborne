@@ -72,6 +72,7 @@ class Encounter:
         self.struck: set[int] = set()
         self.revived = False
         self.revive_left = 0
+        self.look: dict = {}  # how the host's game draws this enemy (picture, scene), passed on to the phantom
 
     def scaled(self, solo: int) -> int:
         return solo if not self.s.phantom_alive else max(1, math.ceil(solo * self.mult))
@@ -137,7 +138,7 @@ class Encounter:
     async def start(self) -> None:
         await self.send({"t": "enc", "kind": self.kind, "tag": self.tag, "ref": self.fight.id, "name": self.fight.name,
                          "enemy_hp": self.enemy, "enemy_max": self.enemy_max, "hp": self.hp_view(), "dmg": self.dmg,
-                         "hit": self.hit, "hearts": self.hearts, "boss": self.boss, "charges": self.s.charges})
+                         "hit": self.hit, "hearts": self.hearts, "boss": self.boss, "charges": self.s.charges, **self.look})
         await self.next_phase()
 
     def _draw(self) -> Mcq | None:
@@ -228,6 +229,7 @@ class Encounter:
         if right:
             self.s.charges = min(C.MAX_CHARGES, self.s.charges + 1)
             self.correct[PHANTOM] += 1
+            self.s.stats["right"][PHANTOM] += 1
             await self.s.reward_phantom(self.embers_each(), f"shadow:{self.fight.id}:{sh.id}")
         await self.s.send_role(PHANTOM, {"t": "shadow_result", "n": self.n, "correct": right, "answer": sh.answer, "explain": sh.explain,
                                          "charges": self.s.charges})

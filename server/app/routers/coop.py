@@ -21,7 +21,7 @@ from ..schemas import CoopClaimOut
 
 router = APIRouter(tags=["coop"])
 hub = Hub(DbStore())
-MAX_MSG = 8_000
+MAX_MSG = 40_000  # the enemy's picture travels with enc_start
 RATE = 30  # messages per second, burst included
 
 
