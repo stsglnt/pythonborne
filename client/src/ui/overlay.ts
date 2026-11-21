@@ -105,7 +105,7 @@ small { color:var(--muted) }
 .srow { display:flex; justify-content:space-between; gap:10px; padding:4px 0; border-bottom:1px dotted #2a2434; font-size:13px; }
 .srow b { font-weight:600; }
 @media (max-width: 900px) { .char-grid { grid-template-columns: 1fr; } }
-#zoomctl { position:fixed; right:14px; bottom:14px; z-index:5; display:flex; gap:6px; }
+#zoomctl { position:fixed; right:14px; bottom:14px; z-index:5; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; max-width:calc(100vw - 28px); }
 #zoomctl .btn { padding:6px 12px; min-width:38px; text-align:center; background:rgba(20,16,26,.85); }
 #zoomctl .btn.off { opacity:.5; text-decoration:line-through; }
 ul.study { margin:0; padding-left:20px; line-height:1.55; font-size:14px; }
