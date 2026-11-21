@@ -1,0 +1,21 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from .config import get_settings
+from .routers import leaderboard, me
+
+settings = get_settings()
+app = FastAPI(title="Pythonborne API", version="0.2.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.origins,
+    allow_methods=["GET", "PUT", "POST", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+app.include_router(me.router)
+app.include_router(leaderboard.router)
+
+
+@app.get("/health")
+async def health() -> dict:
+    return {"ok": True}

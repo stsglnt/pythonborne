@@ -3,6 +3,7 @@
 // began. The database rules let everyone read the collection and each person write only their own entry.
 import { regions } from '../content';
 import { type SaveState, MAIN_BOSSES } from './state';
+import { platform } from '../platform';
 
 export interface Entry {
   handle: string;
@@ -25,24 +26,7 @@ export interface Entry {
 }
 export interface Row extends Entry { id: string; me: boolean }
 
-type Ctx = { db: any; id: string };
-let ctxPromise: Promise<Ctx | null> | null = null;
-function ctx(): Promise<Ctx | null> {
-  if (ctxPromise) return ctxPromise;
-  ctxPromise = (async () => {
-    const w = window as any;
-    if (!w.claude?.use) return null;
-    try {
-      const timeout = new Promise<null>(r => setTimeout(() => r(null), 8000));
-      const db = await Promise.race([w.claude.use('db'), timeout]);
-      const user = await Promise.race([w.claude.use('user'), timeout]);
-      if (!db || !user) return null;
-      const id = await user.id();
-      return id ? { db, id } : null;
-    } catch { return null; }
-  })();
-  return ctxPromise;
-}
+const ctx = async () => { const p = platform(); return p.kind !== 'local' && p.userId ? { id: p.userId } : null; };
 
 export const cleanHandle = (h: string) => h.replace(/[^\p{L}\p{N} ._\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 24);
 
@@ -77,20 +61,18 @@ export async function publishEntry(s: SaveState): Promise<'ok' | 'off' | 'unavai
   const e = entryFor(s, defaultHandle(c.id));
   const key = JSON.stringify({ ...e, updatedAt: 0 });
   if (key === lastPublished) return 'ok';
-  try {
-    await c.db.doc('leaderboard/' + c.id).set(e as unknown as Record<string, unknown>);
-    lastPublished = key;
-    return 'ok';
-  } catch (err: any) {
-    return err?.code === 'invalid_argument' ? 'denied' : 'unavailable';
-  }
+  const res = await platform().publish(e as unknown as Record<string, unknown>);
+  if (res === 'ok') lastPublished = key;
+  return res;
 }
 
 /** Take this player's entry off the board. */
 export async function removeEntry(): Promise<boolean> {
   const c = await ctx();
   if (!c) return false;
-  try { await c.db.doc('leaderboard/' + c.id).delete(); lastPublished = ''; return true; } catch { return false; }
+  const ok = await platform().unpublish();
+  if (ok) lastPublished = '';
+  return ok;
 }
 
 /**
@@ -109,14 +91,11 @@ export async function fetchBoard(): Promise<{ rows: Row[]; myId: string } | null
   const c = await ctx();
   if (!c) return null;
   try {
-    const snap = await Promise.race([
-      c.db.collection('leaderboard').limit(500).get(),
-      new Promise<null>(r => setTimeout(() => r(null), 10000)),
-    ]) as any;
-    if (!snap) return null;
+    const docs = await platform().boardRows();
+    if (!docs) return null;
     const rows: Row[] = [];
-    for (const d of snap.docs ?? []) {
-      const v = d.data?.() as Partial<Entry> | undefined;
+    for (const d of docs) {
+      const v = d.data as Partial<Entry> | undefined;
       if (!v || typeof v.lands !== 'number') continue; // shared data is untrusted: keep only well-formed rows
       rows.push({
         id: d.id, me: d.id === c.id,

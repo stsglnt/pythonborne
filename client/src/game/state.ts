@@ -218,11 +218,11 @@ export function duePhantoms(s: SaveState): string[] {
 }
 
 // ---------- persistence ----------
-// localStorage always; when running as a published claude.ai artifact, also the artifact db
-// (per-person, private) so progress follows you across devices.
+// localStorage always; plus the platform's cloud save when there is one (the API when signed in,
+// or the artifact db on claude.ai), so progress follows you across devices.
+import { platform } from '../platform';
 const KEY = 'pythonborne.save.v1';
-type DbDoc = { get(): Promise<any>; set(v: any): Promise<void> };
-let cloudDoc: DbDoc | null = null;
+let cloudOn = false;
 let saveTimer: number | undefined;
 
 function readLocal(): SaveState | null {
@@ -250,36 +250,19 @@ function migrate(s: any): SaveState {
   return m;
 }
 
-async function connectCloud(): Promise<DbDoc | null> {
-  const w = window as any;
-  if (!w.claude?.use) return null;
-  try {
-    const timeout = new Promise<null>(r => setTimeout(() => r(null), 6000));
-    const db = await Promise.race([w.claude.use('db'), timeout]);
-    const user = await Promise.race([w.claude.use('user'), timeout]);
-    if (!db || !user) return null;
-    const id = await user.id();
-    if (!id) return null;
-    const docRef = db.collection('data/users/' + id).doc('save');
-    return {
-      async get() { const snap = await docRef.get(); return snap?.data ? snap.data() : snap; },
-      async set(v: any) { await docRef.set(v); },
-    };
-  } catch { return null; }
-}
-
 export async function loadState(): Promise<{ state: SaveState; cloud: boolean }> {
   const local = readLocal();
-  cloudDoc = await connectCloud();
+  const p = platform();
+  cloudOn = p.kind !== 'local';
   let remote: SaveState | null = null;
-  if (cloudDoc) {
+  if (cloudOn) {
     try {
-      const d = await cloudDoc.get();
-      if (d && d.json) remote = JSON.parse(d.json);
+      const d = await p.loadSave();
+      if (d) remote = JSON.parse(d.json);
     } catch { /* offline */ }
   }
   const pick = [local, remote].filter(Boolean).sort((a, b) => (b!.updatedAt ?? 0) - (a!.updatedAt ?? 0))[0];
-  return { state: pick ? migrate(pick) : freshState(), cloud: !!cloudDoc };
+  return { state: pick ? migrate(pick) : freshState(), cloud: cloudOn };
 }
 
 /** observer mode switches saving off */
@@ -289,9 +272,10 @@ export function saveState(s: SaveState, immediate = false) {
   s.updatedAt = Date.now();
   const json = JSON.stringify(s);
   try { localStorage.setItem(KEY, json); } catch { /* storage unavailable */ }
-  if (!cloudDoc) return;
+  if (!cloudOn) return;
   window.clearTimeout(saveTimer);
-  const push = () => cloudDoc!.set({ json, updatedAt: s.updatedAt }).catch(() => {});
+  const updatedAt = s.updatedAt;
+  const push = () => { void platform().writeSave(json, updatedAt); };
   if (immediate) push(); else saveTimer = window.setTimeout(push, 1500);
 }
 
