@@ -53,7 +53,7 @@
  },
  "zen14": {
   "answer": 0,
-  "explain": "PEP 8: 4 spaces. Mixing tabs and spaces raises TabError in Python 3."
+  "explain": "PEP 8: 4 spaces. Mixing tabs and spaces inconsistently raises TabError in Python 3."
  },
  "zen15": {
   "answer": 0,
@@ -1569,11 +1569,10 @@
   "explain": "Cache keys must be hashable: pass a tuple instead."
  },
  "dp-boss.dh8": {
-  "explain": "Imports first, then the decorator and generator. try/finally guarantees the print even on errors.",
+  "explain": "The import first, then the decorator and generator. try/finally guarantees the print even on errors.",
   "lines": [
-   "import time",
-   "from contextlib import contextmanager",
-   "@contextmanager",
+   "import contextlib, time",
+   "@contextlib.contextmanager",
    "def timer():",
    "    start = time.perf_counter()",
    "    try:",
@@ -1774,7 +1773,7 @@
  },
  "ws-auth.7": {
   "answer": 2,
-  "explain": "Examples: Okta, Azure AD/Entra, Keycloak."
+  "explain": "Examples: Okta, Microsoft Entra ID (formerly Azure AD), Keycloak."
  },
  "ws-auth.8": {
   "answer": 2,
@@ -1990,7 +1989,7 @@
  },
  "fa-pyd.6": {
   "answer": 0,
-  "explain": "Other renames: .json() became .model_dump_json(), parse_obj became model_validate."
+  "explain": "v1's .dict() still works but is deprecated. Other renames: .json() became .model_dump_json(), parse_obj became model_validate."
  },
  "fa-pyd.7": {
   "answer": 2,
@@ -2221,7 +2220,7 @@
  },
  "fa-boss.4": {
   "answer": 2,
-  "explain": "Code after yield is cleanup."
+  "explain": "Code before yield runs first; code after it is cleanup, run after the response by default."
  },
  "fa-boss.5": {
   "answer": 1,
@@ -2723,7 +2722,7 @@
  },
  "ns-query.1": {
   "answer": 1,
-  "explain": "$gte means greater than or equal."
+  "explain": "$gt is \"greater than\"; $gte, $lt and $lte cover >=, < and <=."
  },
  "ns-query.2": {
   "answer": 1,
@@ -3130,7 +3129,7 @@
  },
  "tl-mock.8": {
   "answer": 2,
-  "explain": "In production, APM tools (New Relic, Scout, X-Ray) trace slow requests and errors."
+  "explain": "They build a fresh virtualenv per environment (py312, py313, lint...) and run your commands in each. Monitoring production is a job for APM tools."
  },
  "tl-mock.w1": {
   "check": "assert r == 42\nm.get.assert_called_once_with(\"x\")",
@@ -3488,7 +3487,7 @@
  },
  "nw-ip.6": {
   "answer": 1,
-  "explain": "ping tests reachability using ICMP."
+  "explain": "-l listening sockets, -t TCP, -n numeric ports, -p the owning process."
  },
  "nw-ip.7": {
   "answer": 3,
@@ -3600,7 +3599,7 @@
  },
  "cl-dockerfile.2": {
   "answer": 1,
-  "explain": "Both exist in exec form: [\"uvicorn\", \"app:app\"]."
+  "explain": "`docker run img args` replaces CMD; replacing ENTRYPOINT needs --entrypoint."
  },
  "cl-dockerfile.3": {
   "answer": 3,
@@ -3664,7 +3663,7 @@
  },
  "cl-aws.8": {
   "answer": 1,
-  "explain": "Secrets Manager stores credentials and rotates them."
+  "explain": "A CDN caches content near users; ElastiCache keeps hot data in memory next to your app."
  },
  "cl-aws.w1": {
   "accept": [
@@ -3705,7 +3704,7 @@
  },
  "cl-azure.8": {
   "answer": 0,
-  "explain": "Azure CDN / Front Door cache content at the edge."
+  "explain": "It replaces the retiring Azure Cache for Redis; the AWS counterpart is ElastiCache."
  },
  "cl-azure.w1": {
   "accept": [

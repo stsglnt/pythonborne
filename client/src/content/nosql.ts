@@ -40,7 +40,7 @@ const query = camp('ns-query', 'Query Shade', 'MongoDB queries: operators, neste
   'Projection documents',
   'The aggregation pipeline ($match, $group, $sort, $project, $lookup); indexes and text search',
 ], [
-  mc('1', 'Users older than 18:', ['db.users.find({age: {$gt: 18}})', 'db.users.find({age > 18})', 'db.users.find("age > 18")', 'db.users.where(age > 18)'], '$gte means greater than or equal.'),
+  mc('1', 'Users older than 18:', ['db.users.find({age: {$gt: 18}})', 'db.users.find({age > 18})', 'db.users.find("age > 18")', 'db.users.where(age > 18)'], '$gt is "greater than"; $gte, $lt and $lte cover >=, < and <=.'),
   mc('2', 'Status is "new" OR priority is "high":', ['find({$or: [{status: "new"}, {priority: "high"}]})', 'find({status: "new", priority: "high"})', 'find({status: "new" || "high"})', 'find({$any: [...]})'], 'Listing several fields in one object means AND.'),
   mc('3', 'Users living in Warsaw (address.city is nested):', ['find({"address.city": "Warsaw"})', 'find({address: {city: "Warsaw"}}) always', 'find({city: "Warsaw"})', 'find({"address/city": "Warsaw"})'], 'Matching a whole subdocument requires an exact match, including field order.'),
   mc('4', '`find({phone: null})` matches:', ['Documents where phone is null OR missing', 'Only explicit nulls', 'Only missing fields', 'Nothing'], 'Use {phone: {$exists: false}} for missing only.'),
@@ -74,7 +74,7 @@ const redis = camp('ns-redis', 'Redis Revenant', 'Redis: data types, keys, expir
 ], [
   mc('1', 'Cache a value for 60 seconds:', ['SET key value EX 60', 'SET key value TIMEOUT', 'CACHE key 60', 'EXPIRE value'], 'TTL key shows the seconds remaining.'),
   mc('2', 'A rate limiter counting requests per user safely:', ['INCR user:42:hits (atomic) plus EXPIRE', 'GET then SET from the app', 'LPUSH every request', 'PUBLISH counts'], 'Single commands in Redis are atomic.'),
-  mc('3', 'A leaderboard sorted by score:', ['Sorted set: ZADD board 150 "bo"; ZREVRANGE board 0 9', 'A list', 'A string', 'HyperLogLog'], 'O(log n) inserts, fast range queries.'),
+  mc('3', 'A leaderboard sorted by score:', ['Sorted set: ZADD board 150 "bo"; ZRANGE board 0 9 REV', 'A list', 'A string', 'HyperLogLog'], 'O(log n) inserts, fast range queries.'),
   mc('4', 'A simple work queue:', ['A list: LPUSH jobs ...; BRPOP jobs (blocking pop)', 'A sorted set only', 'Pub/Sub only', 'A hash'], 'Streams add consumer groups and acknowledgements.'),
   mc('5', 'Store a user object with fields you update individually:', ['A hash: HSET user:42 name Bo email b@x.io', 'One string per character', 'A sorted set', 'HyperLogLog'], 'HGET or HINCRBY touch single fields.'),
   mc('6', 'Approximate count of unique visitors with tiny memory:', ['HyperLogLog (PFADD / PFCOUNT)', 'A set with millions of members', 'A list', 'A string counter'], 'About 0.81% standard error, using a fixed ~12 KB.'),

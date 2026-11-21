@@ -14,7 +14,7 @@ const oop = camp('ds-oop', 'Coupling Golem', 'OOP concepts, coupling and cohesio
   mc('3', 'Low coupling means:', ['Modules depend on each other as little as possible, through narrow interfaces', 'Modules share global state', 'Every class imports every other', 'No functions'], 'Low coupling makes change and testing easier.'),
   mc('4', 'Prefer composition over inheritance because:', ['It\'s more flexible: behaviour is assembled from parts instead of locked into a deep hierarchy', 'Inheritance is illegal in Python', 'Composition is faster to execute', 'It removes the need for classes'], 'A Car has an Engine; it isn\'t one.'),
   mc('5', 'Polymorphism in Python is often achieved via:', ['Duck typing: any object with the right methods works', 'Only interfaces declared with implements', 'Function overloading by type', 'Macros'], 'typing.Protocol lets type checkers verify duck typing.'),
-  mc('6', 'A typical layered backend:', ['API layer (routes) → service layer (business logic) → repository / data access layer', 'Database → CSS → HTML', 'One file per endpoint with SQL inline', 'Frontend → Database directly'], 'Each layer depends only on the layer below.'),
+  mc('6', 'A typical layered backend:', ['API layer (routes) → service layer (business logic) → repository / data access layer', 'Repository → service → routes, each calling the layer above', 'One file per endpoint with SQL inline', 'Frontend → Database directly'], 'Each layer depends only on the layer below.'),
   mc('7', 'This class creates its own `PostgresClient()` inside `__init__`. The problem?', ['Tight coupling: it\'s hard to swap or test; inject the dependency instead', 'Nothing', 'It\'s too short', 'Postgres needs async'], 'Dependency injection is what FastAPI\'s Depends gives you.'),
   mc('8', 'Define an abstract interface in Python:', ['Subclass abc.ABC with @abstractmethod (or use typing.Protocol)', 'interface Foo {}', 'class Foo(interface)', 'Not possible'], 'ABCs raise an error if a subclass misses a method.'),
 ]);
@@ -31,7 +31,7 @@ const solid = camp('ds-solid', 'SOLID Sentinel', 'SOLID and GRASP principles', [
   mc('5', 'Dependency Inversion Principle:', ['High-level modules depend on abstractions, not on concrete low-level details', 'Low-level modules import high-level ones', 'Invert all if statements', 'Dependencies must be installed globally'], 'Your service depends on a UserRepository protocol, not on Postgres directly.'),
   mc('6', 'GRASP "Information Expert":', ['Give a responsibility to the class that has the information needed to fulfil it', 'Let the most senior developer decide', 'Put all logic in a manager class', 'Store info in globals'], 'Order.total() belongs on Order, which has the order lines.'),
   mc('7', 'GRASP "Controller":', ['An object that receives system events/requests and delegates the work (like a route handler or use-case class)', 'A game controller', 'The database driver', 'A CSS class'], 'Keep controllers thin.'),
-  mc('8', 'GRASP "Pure Fabrication":', ['An invented class (not a domain concept) created to keep cohesion high and coupling low, e.g. a Repository', 'Fake test data', 'A lie in docs', 'Generated code'], 'Not everything must model the real world.'),
+  mc('8', 'GRASP "Pure Fabrication":', ['An invented class (not a domain concept) created to keep cohesion high and coupling low, e.g. a Repository', 'Fake test data', 'A deprecated class kept for compatibility', 'Generated code'], 'Not everything must model the real world.'),
 ], S);
 
 const gof = camp('ds-gof', 'Pattern Phantom', 'GoF design patterns, antipatterns and UML basics', ['GoF patterns', 'Antipatterns', 'UML overview'], 'imp', [
@@ -44,7 +44,7 @@ const gof = camp('ds-gof', 'Pattern Phantom', 'GoF design patterns, antipatterns
   mc('3', 'Observer pattern:', ['Subscribers get notified when a subject changes (like RxJS Observables or event emitters)', 'A class that watches files only', 'A logging library', 'A UML diagram'], 'You know it from Angular: subscribe().'),
   mc('4', 'Adapter pattern:', ['Wraps an object so its interface matches what a client expects', 'Adds behaviour dynamically', 'Creates objects', 'Caches results'], 'Wrapping a legacy SOAP client behind a clean Python interface.'),
   mc('5', 'Factory pattern:', ['Encapsulates object creation so callers don\'t depend on concrete classes', 'Builds Docker images', 'Deletes objects', 'Copies objects'], 'Example: get_storage(settings) returns S3Storage or LocalStorage.'),
-  mc('6', 'GoF Decorator pattern vs Python @decorators:', ['Both add behaviour by wrapping; the GoF one wraps objects at runtime, Python\'s wraps functions/classes at definition', 'Identical in every way', 'Unrelated concepts', 'Python decorators are CSS'], 'The same idea at different levels.'),
+  mc('6', 'GoF Decorator pattern vs Python @decorators:', ['Both add behaviour by wrapping; the GoF one wraps objects at runtime, Python\'s wraps functions/classes at definition', 'Identical in every way', 'Unrelated concepts', 'Python decorators only work on classes'], 'The same idea at different levels.'),
   mc('7', 'A "God object" antipattern is:', ['One class that knows and does far too much', 'An abstract base class', 'A well-tested module', 'A singleton logger'], 'Split it by responsibility.'),
   mc('8', 'In a UML class diagram, a hollow triangle arrow means:', ['Inheritance / generalization', 'Composition', 'Dependency', 'Aggregation'], 'Filled diamond: composition. Hollow diamond: aggregation.'),
 ], S);
@@ -77,7 +77,7 @@ const arch = camp('ds-arch', 'Microservice Hydra', 'Architecture: MVC/MVT, SOA, 
   mc('4', 'A "bounded context" (DDD) is:', ['A boundary within which a domain model and its terms are consistent; often one service per context', 'A Python scope', 'A firewall rule', 'A Docker network'], '"Customer" can mean different things in billing and in support.'),
   mc('5', 'Distributed transactions across microservices are usually handled with:', ['Sagas: a sequence of local transactions with compensating actions', 'One global database lock', 'Two-phase commit everywhere', 'They are not needed'], 'Each service owns its own data.'),
   mc('6', 'CQRS means:', ['Separating the write model (commands) from the read model (queries)', 'Caching queries in Redis', 'A SQL dialect', 'Code review standards'], 'Often paired with event sourcing (storing events as the source of truth).'),
-  mc('7', 'A three-tier architecture:', ['Presentation (client) tier, application (server) tier, data (database) tier', 'Three microservices', 'Three databases', 'Three CSS files'], 'Your Angular app + FastAPI + Postgres is classic three-tier.'),
+  mc('7', 'A three-tier architecture:', ['Presentation (client) tier, application (server) tier, data (database) tier', 'Three microservices', 'Three databases', 'Three servers behind a load balancer'], 'Your Angular app + FastAPI + Postgres is classic three-tier.'),
   mc('8', 'Which UML diagram shows interactions between objects over time?', ['Sequence diagram', 'Class diagram', 'Deployment diagram', 'Use case diagram'], 'Class diagrams show structure; deployment diagrams show nodes.'),
 ], 'expert');
 

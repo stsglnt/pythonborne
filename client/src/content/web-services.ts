@@ -28,7 +28,7 @@ const methods = camp('ws-methods', 'Verb Gargoyle', 'HTTP request methods and st
   mc('4', 'A POST created a new user. Best response?', ['201 Created with a Location header', '200 OK with an empty body', '204 No Content', '302 Found'], 'The Location header points at /users/42.'),
   mc('5', 'A DELETE succeeded and there\'s nothing to return:', ['204 No Content', '404 Not Found', '201 Created', '500'], '204 means success with no body.'),
   mc('6', '4xx vs 5xx:', ['4xx: the client made an error; 5xx: the server failed', '4xx: success; 5xx: redirects', 'Both mean the network is down', '4xx is for HTTPS only'], '400 is a malformed request, 404 a missing resource, 500 an unhandled server error.'),
-  mc('7', 'The client sends too many requests. Which status?', ['429 Too Many Requests (often with Retry-After)', '418', '403', '503'], 'Rate limiters return 429.'),
+  mc('7', 'The client sends too many requests. Which status?', ['429 Too Many Requests (often with Retry-After)', '409', '403', '503'], 'Rate limiters return 429.'),
   mc('8', 'A cached resource hasn\'t changed (conditional GET with If-None-Match):', ['304 Not Modified', '200 OK', '204', '301 Moved Permanently'], 'ETags let clients skip re-downloading unchanged data.'),
 ]);
 
@@ -60,7 +60,7 @@ const auth = camp('ws-auth', 'Token Thief', 'Authentication: HTTP auth, SSO, OAu
   mc('4', 'Is a JWT payload secret?', ['No, anyone can decode it; the signature only prevents tampering', 'Yes, it is encrypted', 'Only the exp claim is secret', 'Only over HTTPS'], 'Never put passwords or secrets in a JWT. Always verify the signature and the exp claim.'),
   mc('5', 'OAuth 2.0 vs OpenID Connect:', ['OAuth 2.0 grants delegated authorization; OIDC adds authentication (ID token, user identity)', 'They are competitors doing the same thing', 'OIDC is for databases', 'OAuth is only for Google'], '"Log in with Google" is OIDC built on top of OAuth 2.0.'),
   mc('6', 'Recommended OAuth flow for an Angular SPA or mobile app:', ['Authorization Code with PKCE', 'Implicit flow', 'Resource Owner Password', 'Client Credentials'], 'The implicit flow is deprecated. Client Credentials is for server-to-server calls.'),
-  mc('7', 'What is SSO?', ['Single sign-on: one login at an identity provider grants access to multiple apps', 'Server-side optimization', 'A single static origin', 'A password manager'], 'Examples: Okta, Azure AD/Entra, Keycloak.'),
+  mc('7', 'What is SSO?', ['Single sign-on: one login at an identity provider grants access to multiple apps', 'Server-side optimization', 'A single static origin', 'A password manager'], 'Examples: Okta, Microsoft Entra ID (formerly Azure AD), Keycloak.'),
   mc('8', 'Why pair a short-lived access token with a refresh token?', ['Limits the damage of a leaked access token while avoiding constant re-login', 'It makes requests faster', 'Refresh tokens replace HTTPS', 'Access tokens can\'t expire'], 'Store refresh tokens carefully (httpOnly cookies on the web).'),
 ]);
 
@@ -90,7 +90,7 @@ const transport = camp('ws-transport', 'Socket Phantom', 'Transport: HTTPS/TLS, 
   mc('3', 'HTTP/3 runs on:', ['QUIC over UDP', 'TCP only', 'WebSockets', 'FTP'], 'QUIC avoids TCP\'s head-of-line blocking and speeds up connection setup.'),
   mc('4', 'What is a WebSocket?', ['A persistent full-duplex connection started via an HTTP Upgrade handshake', 'A REST endpoint', 'A cookie', 'A type of JWT'], 'ws:// and wss:// URLs are used for chat, live dashboards and games.'),
   mc('5', 'What is gRPC?', ['An RPC framework using HTTP/2 and Protocol Buffers, with code generation and streaming', 'A GraphQL client', 'A Python web server', 'A REST maturity level'], 'It\'s great for service-to-service calls. Browsers need gRPC-Web.'),
-  mc('6', 'Server pushes live notifications one way to the browser over plain HTTP:', ['Server-Sent Events (SSE)', 'SOAP', 'Long DNS', 'FTP'], 'SSE is simpler than WebSockets when you only need server-to-client messages.'),
+  mc('6', 'Server pushes live notifications one way to the browser over plain HTTP:', ['Server-Sent Events (SSE)', 'SOAP', 'gRPC', 'FTP'], 'SSE is simpler than WebSockets when you only need server-to-client messages.'),
   mc('7', 'Your Angular app on :4200 calls an API on :8000 and the browser blocks it (CORS). Who fixes it?', ['The API server, by returning Access-Control-Allow-Origin (e.g. FastAPI\'s CORSMiddleware)', 'The frontend, with a header', 'The user, in browser settings', 'The database'], 'CORS is enforced by browsers based on the response headers the server sends.'),
   mc('8', 'What is a CORS "preflight"?', ['An OPTIONS request the browser sends first for non-simple requests', 'A DNS lookup', 'A TLS handshake', 'A cached GET'], 'Custom headers like Authorization or JSON bodies trigger preflights.'),
 ]);

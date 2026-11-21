@@ -48,7 +48,7 @@ export const q1: Quest = {
       explain: 'At i == 2 the print is skipped by continue. Prints 1 and 3.' },
     { id: 'zen14', type: 'mcq', q: 'Python uses indentation to define blocks. What does PEP 8 recommend?',
       options: ['4 spaces per level', '1 tab per level', '2 spaces per level', 'Any, as long as it is consistent within a line'], answer: 0,
-      explain: 'PEP 8: 4 spaces. Mixing tabs and spaces raises TabError in Python 3.' },
+      explain: 'PEP 8: 4 spaces. Mixing tabs and spaces inconsistently raises TabError in Python 3.' },
     { id: 'zen15', type: 'mcq', q: 'What does `x = 5 if a else 10` do?',
       options: ['Conditional expression: x is 5 if a is truthy, else 10', 'SyntaxError, Python has no ternary', 'Assigns a tuple', 'Sets x to 5 and 10'], answer: 0,
       explain: 'Python\'s ternary is `value_if_true if condition else value_if_false`.' },
