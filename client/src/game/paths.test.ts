@@ -18,10 +18,10 @@ describe('paths', () => {
     expect([...seen].filter(([, n]) => n > 1).map(([id]) => id)).toEqual([]);
   });
 
-  it('every land has a hidden place except the Python Cradle (it has the city)', () => {
+  it('every land has a hidden place except each path\'s first land (it has the hidden city)', () => {
     for (const r of ALL_REGIONS) {
       const has = SECRET_PLACES.some(p => p.region === r.id);
-      expect(has, r.id).toBe(r.id !== 'python-core');
+      expect(has, r.id).toBe(r.id !== 'python-core' && r.id !== 'js-core');
     }
   });
 

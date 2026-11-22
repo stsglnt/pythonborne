@@ -1,11 +1,12 @@
 import { regions, regionById } from '../content';
 import { game } from '../game/service';
-import { MINIGAMES, MEDALS, MEDAL_COLORS } from '../minigames';
+import { MINIGAMES, MEDALS, MEDAL_COLORS, pathGames } from '../minigames';
 import { NPCS } from '../content/npcs';
 import { type SaveState, maxHp, levelCost, mastery, saveState, exportSave, importSave, freshState, PHANTOM_DAYS, emberNow, EMBER_MAX } from '../game/state';
 import { layer, closeLayer, esc, toast, highlight } from './overlay';
-import { pythonTips, techTips, funFacts, allTips } from '../content/tips';
+import { funFacts, allTips, tomePools } from '../content/tips';
 import { gearList } from '../game/gear';
+import { activePath } from '../content';
 import { weaponName } from './forge';
 
 import { AMULETS } from '../content/amulets';
@@ -129,7 +130,7 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
 
     function journal() {
       body.dataset.view = 'journal';
-      const golds = MINIGAMES.filter(g => (s.minis?.[g.id]?.medal ?? 0) >= 3).length;
+      const golds = pathGames().filter(g => (s.minis?.[g.id]?.medal ?? 0) >= 3).length;
       const rows = regions.filter(r => s.visited?.[r.id]).map(r => {
         const games = MINIGAMES.filter(g => g.region === r.id).map(g => {
           const m = s.minis?.[g.id];
@@ -141,7 +142,7 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
         return `<h3 class="gold" style="font-family:Cinzel,serif;margin:14px 0 6px">${esc(r.name)}</h3><div class="list">${games}${who}</div>`;
       }).join('');
       body.innerHTML = `<div class="title">Shrines, wanderers &amp; amulets</div>
-        <div class="subtitle">${golds} of ${MINIGAMES.length} shrines won with gold. Gold at every shrine calls a rare hero.</div>
+        <div class="subtitle">${golds} of ${pathGames().length} shrines won with gold. Gold at every shrine calls a rare hero.</div>
         ${rows}
         <h3 class="gold" style="font-family:Cinzel,serif;margin:14px 0 6px">Amulets</h3>
         <div class="list">${AMULETS.map(a => s.amulets?.[a.id]
@@ -192,7 +193,7 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
     function path() {
       body.dataset.view = 'path';
       body.innerHTML = `<div class="title">Path of the Full-Stack</div>
-        <div class="subtitle">Frontend developer (Angular, TypeScript) → full-stack (Python + FastAPI + Angular). Every section you master is something you wear.</div>
+        <div class="subtitle">${activePath() === 'angular' ? 'Backend developer (Python, APIs, SQL) → full-stack (JavaScript + TypeScript + Angular). Every land you master is something you wear.' : 'Frontend developer (Angular, TypeScript) → full-stack (Python + FastAPI + Angular). Every section you master is something you wear.'}</div>
         <div class="list">${gearList().map(g => {
           const have = !!s.gear?.[g.id];
           const future = false;
@@ -212,7 +213,7 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
       };
       body.innerHTML = `<div class="title">Tome</div>
         <div class="subtitle">Everything you've found in chests and bushes.</div>
-        ${section('Python Tricks', pythonTips)}${section('Backend lore', techTips)}${section('Curious notes', funFacts)}
+        ${section(tomePools().codeName, tomePools().code)}${section(tomePools().craftName, tomePools().craft)}${section('Curious notes', funFacts)}
         <div class="row" style="margin-top:14px"><button class="btn back"><span class="kbd">Esc</span>Back</button></div>`;
       body.querySelectorAll<HTMLButtonElement>('[data-tip]').forEach(b => b.onclick = () => page(b.dataset.tip!));
       (body.querySelector('.back') as HTMLButtonElement).onclick = main;
@@ -309,16 +310,16 @@ export function help(body: HTMLElement, back: () => void) {
   body.innerHTML = `<div class="title">How to play</div>
     <div style="line-height:1.6">
       <p class="meta">The ready-made heroes in the character screen come from the free Ninja Adventure asset pack by Pixel-boy (CC0).</p>
-      <p class="touch-only"><b>On a phone:</b> drag anywhere on the left half of the screen to move. ⚔ swings the sword, <b>E</b> (or tapping the prompt) interacts, 👤 opens your character, ☰ the menu. 🐎 and 🐉 appear once you earn them. Pinch or use + / − to zoom. Answers in battle are just tapped.</p>
+      <p class="touch-only"><b>On a phone:</b> drag anywhere on the left half of the screen to move. ⚔ swings the sword, <b>E</b> (or tapping the prompt) interacts, 👤 opens your character, ☰ the menu. the ride and fly buttons appear once you earn them. Pinch or use + / − to zoom. Answers in battle are just tapped.</p>
       <p><b>Move</b> with WASD or the arrow keys. <b>Interact</b> with E or Enter when a prompt appears. <b>Space</b> swings your sword. <b>C</b> opens your character: stats, appearance, charms and amulets.</p>
       <p><b>Breaking things:</b> bushes always break (they grow back when you rest). Withered trees and cracked rocks always break and may hide loot. A few ordinary-looking trees are hollow too…</p>
-      <p><b>Chests</b> hold Python tips (from <i>Python Tricks</i>), backend lore, curious facts, or a reminder to take a break. Some aren't chests at all. Everything you read goes into your <b>Tome</b> (in the menu, Esc).</p>
+      <p><b>Chests</b> hold ${activePath() === 'angular' ? 'pages of the Lamplit Tome (JavaScript, TypeScript and Angular notes), lore of the web' : 'Python tips (from <i>Python Tricks</i>), backend lore'}, curious facts, or a reminder to take a break. Some aren't chests at all. Everything you read goes into your <b>Tome</b> (in the menu, Esc).</p>
       <p><b>Skip Flasks</b> (I / II / III) skip a question in battle: entry / up to specialist / any level. A skipped question counts as a hit but earns no embers. At most 2 skips per fight.</p>
       <p><b>Enemy camps</b> are quests: 8 questions on one cluster of topics. Land 6 hits to clear it. Clearing a camp raises your mastery for the region, which makes its bosses weaker against you. Camps can be replayed for practice.</p>
       <p><b>Bosses</b> are open from the start. Go in early and you'll need to be near-flawless. Clear the camps first and you can afford mistakes. Phase II switches to harder questions: predict the output, spot the bug, order the lines. Three correct answers in a row land a critical hit.</p>
       <p><b>HP carries between fights.</b> Rest at the campfire to restore HP and flasks. If you die, you drop your unspent embers where you fell. Walk back to that spot to recover them. Die again first, and they're gone.</p>
       <p><b>Phantoms</b> are questions you got wrong. They come back after 1, 3 and 7 days. Defeat them each time and they rest for good.</p>
-      <p><b>The Forge</b> asks you to write real Python that passes tests. Each challenge you pass tempers your weapon (more boss damage).</p>
+      <p><b>The Forge</b> asks you to write real ${activePath() === 'angular' ? 'JavaScript' : 'Python'} that passes tests. Each challenge you pass tempers your weapon (more boss damage).</p>
       <p><b>Charms and amulets</b> are accessories. You start able to wear one of each; every great enemy you fell lets you choose one more charm or amulet slot. Amulets trade one strength for another (double damage both ways, half HP for double embers…); the journal hints where they are.</p>
       <p><b>Bosses strike back:</b> sometimes a boss winds up and shows a few lines of code. What it prints is where you dodge (arrows, WASD, 1–4 or tap).</p>
       <p><b>The ember</b> at the campfire: one short omen a day keeps it growing. Miss a day and it only dims.</p>

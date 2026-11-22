@@ -6,7 +6,7 @@
 //    strikes wins. The rival answers at its own pace and makes its own mistakes.
 import type { Question, McqQuestion } from '../content/types';
 import { layer, closeLayer, esc, richText, highlight, shuffle } from './overlay';
-import { MINIGAMES, playMini, medalFor, MEDALS } from '../minigames';
+import { MINIGAMES, playMini, medalFor, MEDALS, pathGames } from '../minigames';
 import { sheetImage, sheetPortrait } from '../game/look';
 import { recordWrong } from '../game/state';
 import type { SaveState } from '../game/state';
@@ -61,7 +61,7 @@ export async function openDuelPit(o: DuelSetup): Promise<DuelOutcome> {
   const { rival, area } = pick;
   // round 1: the warm-up, a shrine game of the chosen land
   const games = MINIGAMES.filter(g => g.region === area.id);
-  const game = shuffle(games.length ? games : MINIGAMES)[0];
+  const game = shuffle(games.length ? games : pathGames())[0];
   await notice(`<div class="title">Round 1 · Warm-up</div>
     <p style="line-height:1.6"><b>${esc(rival.name)}</b> and you both play <b>${esc(game.name)}</b>. You get <b>one run</b>. Each medal you finish ahead becomes a <b>${HEADSTART_PER_MEDAL}-second head start</b> in the race (and each medal behind, a head start for your rival).</p>`, 'To the shrine');
   const res = await playMini(game, { best: 0, hostImg: sheetPortrait(rival.sheet, 5), once: true });

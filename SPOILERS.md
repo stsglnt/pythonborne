@@ -36,17 +36,25 @@ The gates between lands still open only when a land's great enemy falls. The Roo
 - **Decoys:** every land also has 5–9 forest-edge trees that shimmer exactly like the hidden way. Cutting one gets a joke (every third one, a sort-of hint); cutting the last decoy while the real one still stands says so. The real one says nothing.
 
 ## The Angular path's hidden places
-Same rules as above, but every one of the eight lands has one, the Lamplit Ward included (there is no Eternal City on this path). The heralds' last lines point at each door.
+Same rules as above. The Lamplit Ward has no spirit of its own: its hidden way is a rusted grate down to the Old Ward (below). The heralds' last lines point at each door.
 
 | Land | Door | Trial | Kind | Spirit | Asks about | Reward |
 |---|---|---|---|---|---|---|
-| The Lamplit Ward | a warm drain grate | The Gas Mains | platformer | The Main-Thread Leech | browser runtime performance | Valve-Stompers |
-| The Cathedral of Strict Types | a confessional with no priest | The Candle Procession | lane runner | The Inquisitor of Contracts | designing types and public APIs | Robe of the Covenant |
-| The Painted Quarter | a painted-over door | The Scaffolding | climber | The Gallery Ghost | UX, design systems, accessibility | Sphinx Crown |
-| The Choir Cathedral | a door behind the organ | The Organ Pipes | climber | The Old Choirmaster | Angular architecture and migrations | Inkseer Cowl |
-| The Tidewatch Hamlet | a rotten trapdoor on the pier | The Undertow | flyer | The Drowned Cantor | state sync, races, optimistic UI | Circlet of Quorum |
-| The Fogbound Wharf | an unlocked customs shed | The Smugglers' Run | lane runner | The Wrecker | frontend incidents and security | On-Call Hoodie |
-| The Clinic of the Last Vigil | a ward door left ajar | The Specimen Line | platformer | The Head Physician | testing strategy and releases | Schema Plate |
-| The Astral Clocktower | the clock face | Through the Gearstorm | flyer | The Moon Presence of Systems | frontend system design | Synthweave Mantle |
+| The Cathedral of Strict Types | a confessional with no priest | The Candle Procession | lane runner | The Inquisitor of Contracts | designing types and public APIs | Inquisitor's Surplice |
+| The Painted Quarter | a painted-over door | The Scaffolding | climber | The Gallery Ghost | UX, design systems, accessibility | Gallery Doublet |
+| The Choir Cathedral | a door behind the organ | The Organ Pipes | climber | The Old Choirmaster | Angular architecture and migrations | Choir Blindfold |
+| The Tidewatch Hamlet | a rotten trapdoor on the pier | The Undertow | flyer | The Drowned Cantor | state sync, races, optimistic UI | Cantor's Veil |
+| The Fogbound Wharf | an unlocked customs shed | The Smugglers' Run | lane runner | The Wrecker | frontend incidents and security | Wrecker's Oilskin |
+| The Clinic of the Last Vigil | a ward door left ajar | The Specimen Line | platformer | The Head Physician | testing strategy and releases | Physician's Beak |
+| The Astral Clocktower | the clock face | Through the Gearstorm | flyer | The Moon Presence of Systems | frontend system design | Thinker's Cage |
 
-The rewards reuse the Python path's cosmetics, so a look won on one path is already owned on the other.
+## The Old Ward (hidden, below the Lamplit Ward)
+The Angular path's Eternal City: the same rooftop run, mirrored, in a burning AngularJS quarter under a blood moon.
+- **Finding it:** one shimmering forest-edge tree in the Lamplit Ward hides a rusted grate. Cut it and climb down.
+- **Inside:** street lamps are checkpoints. Two optional wardens (the Endless Digest, the Two-Way Bind) ask about AngularJS and migrating it; each one you beat softens the final beast. The scorched chest drops a bell when opened: step back at once. The root door behind the high warden's ledge is the Rootway.
+- **The beast:** the Ashen Hound of $rootScope, behind the fog at the far end. First win: +800 embers, Skip Flask III, +1 flask and the Halo of the Waning Moon.
+
+## The Main-Thread Leech (hidden grove, Lamplit Ward)
+A ring of ordinary trees with one breakable trunk hides a grove. The Leech inside asks about browser runtime performance; beating it frees **Lampwing**, the Angular path's flying mount (F), and unlocks Leechbane Greaves.
+
+The Angular path's rewards are its own looks; looks you have earned on either path can be worn on both.

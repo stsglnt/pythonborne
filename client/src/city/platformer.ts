@@ -358,7 +358,7 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
       for (const w of wardens) {
         if (h.beaten[w.id]) continue;
         const img = h.wardenImg(w.id), x = w.x - camX;
-        g.globalAlpha = 0.25; g.fillStyle = '#9ad8ff'; g.beginPath(); g.ellipse(x, w.y - 12, 16, 18, 0, 0, 7); g.fill(); g.globalAlpha = 0.9;
+        g.globalAlpha = 0.25; g.fillStyle = th.lantern; g.beginPath(); g.ellipse(x, w.y - 12, 16, 18, 0, 0, 7); g.fill(); g.globalAlpha = 0.9;
         if (img) g.drawImage(img, 0, (Math.floor(t * 4) % 4) * 16, 16, 16, x - 16, w.y - 32 + Math.sin(t * 2) * 2, 32, 32);
         g.globalAlpha = 1;
       }

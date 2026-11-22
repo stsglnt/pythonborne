@@ -2,9 +2,13 @@ import type { MiniGame } from './core';
 import { GAMES_A } from './games-a';
 import { GAMES_B } from './games-b';
 import { GAMES_C } from './games-c';
+import { GAMES_NG } from './games-ng';
 
-/** all 18 mini-games, two per region */
-export const MINIGAMES: MiniGame[] = [...GAMES_A, ...GAMES_B, ...GAMES_C];
+/** every mini-game, two per land: 18 on the Python path, 16 on the Angular path */
+export const MINIGAMES: MiniGame[] = [...GAMES_A, ...GAMES_B, ...GAMES_C, ...GAMES_NG];
+import { regions } from '../content';
+/** the mini-games of the path being played */
+export const pathGames = () => MINIGAMES.filter(g => regions.some(r => r.id === g.region));
 export const miniById = (id: string) => MINIGAMES.find(g => g.id === id);
 export { playMini, medalFor, MEDALS, MEDAL_COLORS } from './core';
 export type { MiniGame } from './core';

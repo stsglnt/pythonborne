@@ -1,6 +1,6 @@
 // The Coliseum: the leaderboard and the Duel Pit under one roof, reachable from anywhere (P or the
 // Coliseum button), not only from a campfire or the Proving Grounds.
-import { regions } from '../content';
+import { PATHS, activePath, type PathId } from '../content';
 import { type SaveState, saveState, rankTitle } from '../game/state';
 import { fetchBoard, publishEntry, removeEntry, cleanHandle, myId, defaultHandle, type Row } from '../game/leaderboard';
 import { layer, closeLayer, esc } from './overlay';
@@ -8,6 +8,8 @@ import { layer, closeLayer, esc } from './overlay';
 /** Draws the leaderboard into `body`; `back` is called by its Back button. */
 export function renderBoard(body: HTMLElement, s: SaveState, back: () => void) {
   body.dataset.view = 'board';
+  let path: PathId = activePath();
+  const lands = () => PATHS[path];
   const fmtDate = (t: number) => t ? new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '?';
   const ago = (t: number) => {
     if (!t) return '';
@@ -20,19 +22,21 @@ export function renderBoard(body: HTMLElement, s: SaveState, back: () => void) {
     return d === 0 ? 'within a day of starting' : `${d} day${d > 1 ? 's' : ''} after starting`;
   };
   const row = (r: Row, i: number) => {
-    const land = r.furthest >= 0 ? regions[r.furthest]?.name ?? '' : '';
-    const feats = [r.wyrm ? '<span title="Felled the hidden wyrm (and won a dragon)">🐉</span>' : '', r.elderhorn ? '<span title="Felled Elderhorn in the Eternal City">🦌</span>' : '', r.golds ? `<span title="Gold shrine medals">🥇${r.golds}</span>` : '', r.duelWins ? `<span title="Duels won">⚔${r.duelWins}</span>` : ''].filter(Boolean).join(' ');
+    const land = r.furthest >= 0 ? lands()[r.furthest]?.name ?? '' : '';
+    const ng = path === 'angular';
+    const feats = [r.wyrm ? `<span title="${ng ? 'Felled the Main-Thread Leech (and won Lampwing)' : 'Felled the hidden wyrm (and won a dragon)'}">${ng ? '🦇' : '🐉'}</span>` : '', r.elderhorn ? `<span title="${ng ? 'Felled the Ashen Hound in the Old Ward' : 'Felled Elderhorn in the Eternal City'}">${ng ? '🔥' : '🦌'}</span>` : '', r.golds ? `<span title="Gold shrine medals">🥇${r.golds}</span>` : '', r.duelWins ? `<span title="Duels won">⚔${r.duelWins}</span>` : ''].filter(Boolean).join(' ');
     return `<div class="item lb-row ${r.me ? 'lb-me' : ''}">
       <span class="lb-rank">${i + 1}</span>
-      <span style="flex:1"><b>${esc(r.handle)}</b>${r.me ? ' <small class="gold">(you)</small>' : ''} <small class="lb-title">${esc(rankTitle(r.lands))}</small><br>
-        <small>${r.lands ? `Cleared ${r.lands}/${regions.length} lands · furthest: ${esc(land)}${pace(r) ? ` · ${pace(r)}` : ''}` : 'Still walking the first land'}</small></span>
+      <span style="flex:1"><b>${esc(r.handle)}</b>${r.me ? ' <small class="gold">(you)</small>' : ''} <small class="lb-title">${esc(rankTitle(r.lands, path))}</small><br>
+        <small>${r.lands ? `Cleared ${r.lands}/${lands().length} lands · furthest: ${esc(land)}${pace(r) ? ` · ${pace(r)}` : ''}` : 'Still walking the first land'}</small></span>
       <span style="text-align:right">${feats}<br><small class="muted" title="${esc(fmtDate(r.startedAt))}">started ${esc(fmtDate(r.startedAt))}<br>${esc(ago(r.startedAt))}</small></span>
     </div>`;
   };
   const render = (state: 'loading' | 'off' | 'ok', rows: Row[] = [], note = '') => {
     const mine = s.leaderboard ?? { on: false, handle: '' };
     body.innerHTML = `<div class="title">Leaderboard</div>
-      <div class="subtitle">How far other wanderers have come: lands cleared and when they began. Not time played. Anyone can look; you appear only if you choose to.</div>
+      <div class="subtitle">How far other wanderers have come: lands cleared and when they began. Not time played. Anyone can look; you appear only if you choose to. Each path has its own board.</div>
+      <div class="row lb-paths" style="gap:6px;margin-top:8px">${(Object.keys(PATHS) as PathId[]).map(p => `<button class="btn ${p === path ? 'primary' : ''}" data-path="${p}" style="padding:3px 10px;font-size:12px">${p === 'angular' ? 'The Angular Path' : 'The Python Path'}</button>`).join('')}</div>
       <div class="sect" style="margin:10px 0">
         <label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" class="lb-on" ${mine.on ? 'checked' : ''}> <span>Show my progress on the leaderboard</span></label>
         <div class="row" style="margin-top:6px;gap:6px"><span class="meta">Name shown:</span><input class="lb-handle" maxlength="24" value="${esc(mine.handle)}" placeholder="${esc(handleHint)}" style="flex:1;min-width:0;background:#14101a;color:#f0e6d0;border:1px solid var(--line);padding:5px 8px;font:inherit"><button class="btn lb-save">Save</button></div>
@@ -41,6 +45,7 @@ export function renderBoard(body: HTMLElement, s: SaveState, back: () => void) {
       <div class="list">${state === 'loading' ? '<div class="meta">Reading the board…</div>' : state === 'off' ? '<div class="meta">The leaderboard can\'t be reached from here (it works in the published game while signed in).</div>' : rows.length ? rows.map(row).join('') : '<div class="meta">Nobody is on the board yet. Be the first.</div>'}</div>
       <div class="row" style="margin-top:14px"><button class="btn back"><span class="kbd">Esc</span>Back</button></div>`;
     (body.querySelector('.back') as HTMLButtonElement).onclick = back;
+    body.querySelectorAll<HTMLButtonElement>('[data-path]').forEach(b => b.onclick = () => { path = b.dataset.path as PathId; load(); });
     const box = body.querySelector('.lb-on') as HTMLInputElement, hInput = body.querySelector('.lb-handle') as HTMLInputElement;
     hInput.addEventListener('keydown', e => e.stopPropagation());
     const apply = async (msg: string) => {
@@ -62,7 +67,7 @@ export function renderBoard(body: HTMLElement, s: SaveState, back: () => void) {
     render('loading', [], note);
     const id = await myId();
     if (id) handleHint = defaultHandle(id);
-    const b = await fetchBoard();
+    const b = await fetchBoard(path);
     if (!body.isConnected || body.dataset.view !== 'board') return;
     if (!b) render('off', [], note); else render('ok', b.rows, note);
   };

@@ -13698,7 +13698,7 @@
        "3",
        "1"
       ],
-      "code": "function a() { return 1; }\nconsole.log(a());\nfunction a() { return 3; }",
+      "code": "function f() {\n  function a() { return 1; }\n  console.log(a());\n  function a() { return 3; }\n}\nf();",
       "tier": "hard"
      },
      {

@@ -182,7 +182,7 @@ export const CHEST: Cosmetic[] = [
   { id: 'crimson', name: 'Crimson Cape', desc: 'The frontend colours you started in.' },
   { id: 'ranger', name: 'Forest Ranger', desc: 'Green and leather, for quiet trails between camps.', pal: { c: '#3f6e3a', C: '#284a26', b: '#7a6a4a', y: '#c8b070' } },
   { id: 'hoodie', name: 'Midnight Hoodie', desc: 'The true armour of the developer.', pal: { c: '#2c2c3a', C: '#1a1a24', b: '#3c3c4e', y: '#9a9ab0', W: '#9a9ab0' } },
-  { id: 'azure', name: 'Azure Robe', desc: 'Blue cloth with gold trim. Very Pythonic.', pal: { c: '#3a6ea8', C: '#24486e', b: '#4a5a8a', y: '#f0c840', W: '#f0c840' } },
+  { id: 'azure', name: 'Azure Robe', desc: 'Blue cloth with gold trim, for long nights of study.', pal: { c: '#3a6ea8', C: '#24486e', b: '#4a5a8a', y: '#f0c840', W: '#f0c840' } },
   { id: 'violet', name: 'Royal Violet', desc: 'For those who decorate their functions.', pal: { c: '#6a3a9a', C: '#44245e', b: '#7a6a94', y: '#e8c170' } },
   { id: 'snow', name: 'Snowfield Coat', desc: 'Light theme. Bold choice.', pal: { c: '#d8dce8', C: '#9aa0b0', b: '#8b9bb4', y: '#6ab0f0', W: '#6ab0f0' } },
   { id: 'ember', name: 'Ember Plate', desc: 'Forged in the vault of the Hoarder.', pal: { c: '#8a3a1c', C: '#5a240e', b: '#b07a40', y: '#f8e070' },
@@ -206,6 +206,7 @@ export const CHEST: Cosmetic[] = [
   { id: 'ng-painted', name: 'Gallery Doublet', desc: 'Black velvet with stripes of every colour in the palette. Contrast ratio: impeccable.', path: 'angular', pal: { c: '#1e1a24', C: '#0e0c12', b: '#d06a9a', y: '#f0c0e0', W: '#f0c0e0' }, unlock: { boss: 'sx-ng-design', hint: 'A secret of the Painted Quarter' } },
   { id: 'ng-oilskin', name: 'Wrecker\'s Oilskin', desc: 'Ochre oilcloth that sheds rain and leaked tokens alike.', path: 'angular', pal: { c: '#a8842a', C: '#6a5218', b: '#4a3a1a', y: '#f0d070', W: '#f0d070' }, unlock: { boss: 'sx-ng-incident', hint: 'A secret of the Fogbound Wharf' } },
   { id: 'ng-garb', name: 'Full-Stack Hunter\'s Garb', desc: 'Browser crimson over server grey, with a database-blue sash.', path: 'angular', pal: { c: '#8a2030', C: '#4a4a56', b: '#2a4a8a', y: '#e8d8b0', W: '#e8d8b0' }, unlock: { gear: 'fullstack-armor', hint: 'Fell the Astral Architect' } },
+  { id: 'ng-gilded', name: 'Gilded Hunter\'s Coat', desc: 'Black and gold, for the hunter who won gold at every shrine of the city.', path: 'angular', pal: { c: '#2a2218', C: '#141008', b: '#c8a040', y: '#f8e070', W: '#f8e070' }, unlock: { allGold: true, hint: 'Win gold at all 16 shrines of the city' } },
   { id: 'ng-gascoat', name: 'Gaslighter\'s Coat', desc: 'Singed at the hem by the Coercer\'s twin flames.', path: 'angular', pal: { c: '#5a2a1a', C: '#341610', b: '#c06a2a', y: '#ffb050', W: '#ffb050' }, unlock: { boss: 'js-coercer', hint: 'Fell the Coercer' } },
 ];
 

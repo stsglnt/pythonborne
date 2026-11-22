@@ -23,7 +23,7 @@ const wizardFor = (path: string | undefined) => WIZARDS[path === 'angular' ? 'an
 const WIZARD_CAMP_IDS = Object.values(WIZARDS).map(w => w.camp);
 import { territories, territoryAt } from './map';
 import { buildMap, MAP_W, MAP_H, GATE, GATES, PROVING, isBlocked, key, biomeOf, BIOME_INFO, type WorldMap, type ChestDef } from './map';
-import { pythonTips, techTips, funFacts, breaks, type Tip } from '../content/tips';
+import { funFacts, breaks, tomePools, type Tip } from '../content/tips';
 import { highlight } from '../ui/overlay';
 import { GEAR, LAYER_ORDER, checkGear, makeGearStrip, gearList, gearTex, type GearDef } from '../game/gear';
 import { composeHero, currentLook, TOWER_COSMETICS } from '../game/look';
@@ -39,7 +39,7 @@ import { runBattle } from '../ui/battle';
 import { coop } from '../coop/client';
 import { CoopLayer } from '../coop/layer';
 import { campQuestions, bossPlan } from '../game/difficulty';
-import { MINIGAMES, playMini, medalFor, MEDALS, type MiniGame } from '../minigames';
+import { MINIGAMES, playMini, medalFor, MEDALS, pathGames, type MiniGame } from '../minigames';
 import { NPCS, CHARMS, charmById, type Npc } from '../content/npcs';
 import { amuletById, AMULETS, CAMP_AMULETS, BOSS_AMULETS } from '../content/amulets';
 import { accessoryImg } from '../art/accessories';
@@ -740,7 +740,7 @@ export class World extends Phaser.Scene {
       if (won) await banner(`${MEDALS[medal].toUpperCase()} MEDAL`, 'felled', `${g.name} · ${won}`, 3500);
       else toast(`+${practice} embers for practice`);
       if (medal === 3) await this.grantAmulet('haste');
-      if (Object.values(s.minis).filter(m => m.medal >= 3).length >= 18 && medal === 3 && rec.medal < 3) toast('Gold at every shrine! A golden raccoon has joined the heroes in your character screen.', 6000);
+      if (pathGames().every(x => (s.minis[x.id]?.medal ?? 0) >= 3) && medal === 3 && rec.medal < 3) toast(activePath() === 'angular' ? 'Gold at every shrine of the city! The Gilded Hunter\'s Coat is yours. Press C to wear it.' : 'Gold at every shrine! A golden raccoon has joined the heroes in your wardrobe. Press C.', 6000);
       const npc = NPCS.find(n => n.mini === g.id);
       if (npc && medal >= 1 && rec.medal < 1 && s.npcs[npc.id] === 'met') toast(`${npc.name.split(',')[0]} would want to hear about this.`, 4000);
       this.refreshNpc();
@@ -1583,7 +1583,8 @@ export class World extends Phaser.Scene {
   }
 
   drawTip(kind: 'python' | 'tech' | 'fun' | 'break'): Tip {
-    const pool = { python: pythonTips, tech: techTips, fun: funFacts, break: breaks }[kind];
+    const T = tomePools();
+    const pool = { python: T.code, tech: T.craft, fun: funFacts, break: breaks }[kind];
     const fresh = pool.filter(t => !this.s.tome.includes(t.id));
     const tip = (fresh.length ? fresh : pool)[Math.floor(Math.random() * (fresh.length || pool.length))];
     if (kind !== 'break' && !this.s.tome.includes(tip.id)) this.s.tome.push(tip.id);
@@ -1592,9 +1593,9 @@ export class World extends Phaser.Scene {
 
   async showTip(tip: Tip, kind: 'python' | 'tech' | 'fun' | 'break' | 'page') {
     const head = {
-      python: ['A tome of Python', tip.source ?? ''],
+      python: [tomePools().codeChest, tip.source ?? ''],
       page: ['A torn page', tip.source ?? ''],
-      tech: ['A scroll of craft', 'Backend lore'],
+      tech: [tomePools().craftChest, tip.source ?? tomePools().craftName],
       fun: ['A curious note', 'Nothing to do with code'],
       break: ['A quiet hearth', 'You feel rested. HP and flasks restored.'],
     }[kind];
@@ -1743,7 +1744,7 @@ export class World extends Phaser.Scene {
     else if (got.skip) { this.floatText(cx, cy, 'Skip Flask I', '#6ab0f0'); toast('Skip Flask I found in the bush.'); }
     else if (Math.random() < 0.04 / 0.92) {
       // a torn page of the tome (client-side collection of tips)
-      const fresh = pythonTips.filter(t => !this.s.tome.includes(t.id));
+      const fresh = tomePools().code.filter(t => !this.s.tome.includes(t.id));
       if (fresh.length) {
         const tip = fresh[Math.floor(Math.random() * fresh.length)];
         this.s.tome.push(tip.id);
@@ -2237,7 +2238,7 @@ export class World extends Phaser.Scene {
     // other players' ghosts, from the leaderboard (only those with a duel record)
     const board = await Promise.race([fetchBoard(), new Promise<null>(r => setTimeout(() => r(null), 4000))]);
     const ghosts: Ghost[] = (board?.rows ?? []).filter(r => !r.me && r.duelPace > 0)
-      .map(r => ({ id: r.id, handle: r.handle, pace: r.duelPace, acc: r.duelAcc, golds: r.golds, title: rankTitle(r.lands), reach: r.furthest + 1 }));
+      .map(r => ({ id: r.id, handle: r.handle, pace: r.duelPace, acc: r.duelAcc, golds: r.golds, title: rankTitle(r.lands, s.path), reach: r.furthest + 1 }));
     const out = await openDuelPit({ state: s, hero: this.canvases['hero'], areas, ghosts });
     s.duels = s.duels ?? { wins: 0, losses: 0, beaten: {} };
     if (out.answered) { s.duels.answered = (s.duels.answered ?? 0) + out.answered; s.duels.correct = (s.duels.correct ?? 0) + (out.correct ?? 0); s.duels.secs = (s.duels.secs ?? 0) + (out.you ?? 0); }
@@ -2520,12 +2521,14 @@ export class World extends Phaser.Scene {
     s.finale = true;
     await game.unlock(s, { kind: 'gear', id: 'golden-sword', source: 'finale' });
     await game.unlock(s, { kind: 'gear', id: 'fullstack-armor', source: 'finale' });
-    s.look = { ...currentLook(s), base: 'custom', head: 'fullstack-helm', chest: 'fullstack', legs: 'fullstack-greaves' };
+    s.look = activePath() === 'angular'
+      ? { ...currentLook(s), base: 'custom', head: 'ng-hunter-helm', chest: 'ng-garb', legs: 'ng-boots' }
+      : { ...currentLook(s), base: 'custom', head: 'fullstack-helm', chest: 'fullstack', legs: 'fullstack-greaves' };
     this.updateLook();
     saveState(s, true);
     const days = Math.max(1, Math.ceil((Date.now() - (s.startedAt ?? Date.now())) / 86400000));
-    await playFinale(this.canvases['hero'], { days, deaths: s.stats.deaths, answered: s.stats.answered, lands: landsCleared(s) });
-    toast('The Golden Blade is yours: swing it (Space).', 5000);
+    await playFinale(this.canvases['hero'], { days, deaths: s.stats.deaths, answered: s.stats.answered, lands: landsCleared(s), path: activePath() });
+    toast(`The ${gearList().find(g => g.id === 'golden-sword')!.name} is yours: swing it (Space).`, 5000);
   }
 
   // ---------- amulets ----------

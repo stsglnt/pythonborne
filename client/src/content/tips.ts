@@ -192,6 +192,17 @@ export const breaks: Tip[] = [
   { id: 'br-recap', title: 'A moment of rest', text: `Step away for 5 minutes, then try to explain out loud the last thing you learned. Teaching it is the best test.` },
 ];
 
+import { jsTips, ngLore } from './angular/tips';
+import { activePath } from './index';
+export { jsTips, ngLore };
+
 export const allTips: Record<string, Tip> = Object.fromEntries(
-  [...pythonTips, ...techTips, ...funFacts, ...breaks].map(t => [t.id, t]),
+  [...pythonTips, ...techTips, ...funFacts, ...breaks, ...jsTips, ...ngLore].map(t => [t.id, t]),
 );
+
+/** the tome of the path being played: what "a tome" and "a scroll of craft" hold there */
+export function tomePools(): { code: Tip[]; craft: Tip[]; codeName: string; craftName: string; codeChest: string; craftChest: string } {
+  return activePath() === 'angular'
+    ? { code: jsTips, craft: ngLore, codeName: 'The Lamplit Tome', craftName: 'Lore of the web', codeChest: 'A page of the Lamplit Tome', craftChest: 'A scroll of lore' }
+    : { code: pythonTips, craft: techTips, codeName: 'Python Tricks', craftName: 'Backend lore', codeChest: 'A tome of Python', craftChest: 'A scroll of craft' };
+}

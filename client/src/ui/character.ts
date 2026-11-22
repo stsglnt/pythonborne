@@ -90,7 +90,9 @@ export function openCharacter(s: SaveState, heroCanvas: () => HTMLCanvasElement,
       const look = currentLook(s);
       const sl = SLOTS.find(x => x.slot === slot)!;
       $('.slotTitle').textContent = sl.label;
-      $('.tiles').innerHTML = sl.items.map(it => {
+      // looks travel between paths, but another path's locked items stay out of sight
+      const here = (s.path ?? 'python');
+      $('.tiles').innerHTML = sl.items.filter(it => (it.path ?? 'python') === here || !it.unlock || isUnlocked(s, it, campIds)).map(it => {
         const open = isUnlocked(s, it, campIds);
         const on = look[slot] === it.id;
         return `<button class="btn tile ${on ? 'on' : ''} ${open ? '' : 'locked'}" data-item="${it.id}" ${open ? '' : 'aria-disabled="true"'}>
@@ -121,7 +123,7 @@ export function openCharacter(s: SaveState, heroCanvas: () => HTMLCanvasElement,
       const open = isUnlocked(s, it, campIds);
       $('.desc').innerHTML = `<div class="name gold">${open ? esc(it.name) : 'Locked'}</div>
         <div style="line-height:1.5;margin-top:4px">${open ? esc(it.desc) : `Unlock: ${esc(it.unlock?.hint ?? '')}`}</div>
-        <div class="meta" style="margin-top:6px">${slot === 'base' ? `${sl.items.filter(i => isUnlocked(s, i, campIds)).length} of ${sl.items.length} heroes available. Some only join you after you fell a boss.` : look.base !== 'custom' ? 'Choosing this switches you back to the Custom Hero.' : sl.group === 'Body' ? 'Your look. Helmets cover the hair.' : ''}</div>`;
+        <div class="meta" style="margin-top:6px">${slot === 'base' ? `${sl.items.filter(i => isUnlocked(s, i, campIds)).length} of ${sl.items.filter(i => (i.path ?? 'python') === (s.path ?? 'python') || !i.unlock || isUnlocked(s, i, campIds)).length} heroes available. Some only join you after you fell a boss.` : look.base !== 'custom' ? 'Choosing this switches you back to the Custom Hero.' : sl.group === 'Body' ? 'Your look. Helmets cover the hair.' : ''}</div>`;
     }
 
     function renderStats() {

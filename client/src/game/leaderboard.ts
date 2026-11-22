@@ -1,8 +1,8 @@
 // The optional leaderboard. Anyone signed in can look at it; you only appear on it if you turn it on.
 // Each player writes one document, leaderboard/<their id>, holding what they've cleared and when they
 // began. The database rules let everyone read the collection and each person write only their own entry.
-import { regions } from '../content';
-import { type SaveState, MAIN_BOSSES } from './state';
+import { PATHS, activePath, type PathId } from '../content';
+import { type SaveState } from './state';
 import { platform } from '../platform';
 
 export interface Entry {
@@ -25,21 +25,27 @@ export interface Entry {
   duelAcc: number;
 }
 export interface Row extends Entry { id: string; me: boolean }
+/** what is published: the active path's entry at the top level (older readers), plus one entry per path */
+export type Published = Entry & { paths: Partial<Record<PathId, Omit<Entry, 'handle'>>> };
+
+const mainBosses = (p: PathId) => PATHS[p].flatMap(r => r.bosses.filter(b => !b.field && !b.hidden).map(b => b.id));
+const goldsMax = (p: PathId) => (p === 'angular' ? 16 : 18);
+/** the save of one path: the one being played, or the one asleep in s.paths */
+const saveOf = (s: SaveState, p: PathId): SaveState | undefined => ((s.path ?? 'python') === p ? s : (s.paths?.[p] as SaveState | undefined));
 
 const ctx = async () => { const p = platform(); return p.kind !== 'local' && p.userId ? { id: p.userId } : null; };
 
 export const cleanHandle = (h: string) => h.replace(/[^\p{L}\p{N} ._\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 24);
 
-export function entryFor(s: SaveState, fallbackHandle: string): Entry {
-  const felled = MAIN_BOSSES.filter(id => s.bosses?.[id]?.defeated);
-  const furthest = Math.max(-1, ...felled.map(id => regions.findIndex(r => r.bosses.some(b => b.id === id))));
+function pathEntry(s: SaveState, p: PathId): Omit<Entry, 'handle'> {
+  const felled = mainBosses(p).filter(id => s.bosses?.[id]?.defeated);
+  const furthest = Math.max(-1, ...felled.map(id => PATHS[p].findIndex(r => r.bosses.some(b => b.id === id))));
   return {
-    handle: cleanHandle(s.leaderboard?.handle || '') || fallbackHandle,
     startedAt: s.startedAt ?? Date.now(),
     lands: felled.length,
     furthest,
-    wyrm: !!s.bosses?.['pc-wyrm']?.defeated,
-    elderhorn: !!s.bosses?.['lg-boss']?.defeated,
+    wyrm: !!s.bosses?.[p === 'angular' ? 'js-leech' : 'pc-wyrm']?.defeated,
+    elderhorn: !!s.bosses?.[p === 'angular' ? 'ow-boss' : 'lg-boss']?.defeated,
     golds: Object.values(s.minis ?? {}).filter(m => m.medal >= 3).length,
     level: s.level,
     lastAt: Math.max(0, ...felled.map(id => s.bosses[id]?.at ?? 0)),
@@ -48,6 +54,13 @@ export function entryFor(s: SaveState, fallbackHandle: string): Entry {
     duelPace: (s.duels?.answered ?? 0) >= 5 ? Math.round(((s.duels?.secs ?? 0) / (s.duels?.answered ?? 1)) * 10) / 10 : 0,
     duelAcc: (s.duels?.answered ?? 0) >= 5 ? Math.round(((s.duels?.correct ?? 0) / (s.duels?.answered ?? 1)) * 100) / 100 : 0,
   };
+}
+
+export function entryFor(s: SaveState, fallbackHandle: string): Published {
+  const paths: Published['paths'] = {};
+  for (const p of Object.keys(PATHS) as PathId[]) { const sv = saveOf(s, p); if (sv) paths[p] = pathEntry(sv, p); }
+  const active = (s.path ?? 'python') as PathId;
+  return { handle: cleanHandle(s.leaderboard?.handle || '') || fallbackHandle, ...pathEntry(s, active), paths };
 }
 
 export const defaultHandle = (id: string) => `Wanderer-${id.replace(/[^a-zA-Z0-9]/g, '').slice(-4).toUpperCase() || '0000'}`;
@@ -80,14 +93,14 @@ export async function removeEntry(): Promise<boolean> {
  * then pace, the time from starting to felling your latest great enemy (faster ranks higher);
  * players who haven't felled one yet are ordered by who started earlier.
  */
-export function rank(rows: Row[]): Row[] {
-  const feats = (r: Row) => (r.wyrm ? 1 : 0) + (r.elderhorn ? 1 : 0) + r.golds / 18;
+export function rank(rows: Row[], path: PathId = activePath()): Row[] {
+  const feats = (r: Row) => (r.wyrm ? 1 : 0) + (r.elderhorn ? 1 : 0) + r.golds / goldsMax(path);
   const pace = (r: Row) => (r.lands ? Math.max(0, r.lastAt - r.startedAt) : Infinity);
   return [...rows].sort((a, b) => b.lands - a.lands || feats(b) - feats(a) || pace(a) - pace(b) || a.startedAt - b.startedAt);
 }
 
 /** Read the whole board once. null = this view can't reach it (not published, signed out, offline). */
-export async function fetchBoard(): Promise<{ rows: Row[]; myId: string } | null> {
+export async function fetchBoard(path: PathId = activePath()): Promise<{ rows: Row[]; myId: string } | null> {
   const c = await ctx();
   if (!c) return null;
   try {
@@ -95,19 +108,22 @@ export async function fetchBoard(): Promise<{ rows: Row[]; myId: string } | null
     if (!docs) return null;
     const rows: Row[] = [];
     for (const d of docs) {
-      const v = d.data as Partial<Entry> | undefined;
+      const top = d.data as (Partial<Entry> & { paths?: Record<string, Partial<Entry>> }) | undefined;
+      if (!top) continue;
+      // each path has its own board; entries from before paths existed count as the Python path
+      const v: Partial<Entry> | undefined = top.paths ? (top.paths[path] ? { ...top.paths[path], handle: top.handle } : undefined) : path === 'python' ? top : undefined;
       if (!v || typeof v.lands !== 'number') continue; // shared data is untrusted: keep only well-formed rows
       rows.push({
         id: d.id, me: d.id === c.id,
         handle: cleanHandle(String(v.handle ?? '')) || defaultHandle(d.id),
-        startedAt: Number(v.startedAt) || 0, lands: Math.max(0, Math.min(MAIN_BOSSES.length, Number(v.lands) || 0)),
+        startedAt: Number(v.startedAt) || 0, lands: Math.max(0, Math.min(mainBosses(path).length, Number(v.lands) || 0)),
         furthest: Number(v.furthest ?? -1), wyrm: !!v.wyrm, elderhorn: !!v.elderhorn,
-        golds: Math.max(0, Math.min(18, Number(v.golds) || 0)), level: Number(v.level) || 1,
+        golds: Math.max(0, Math.min(goldsMax(path), Number(v.golds) || 0)), level: Number(v.level) || 1,
         lastAt: Number(v.lastAt) || 0, updatedAt: Number(v.updatedAt) || 0,
         duelWins: Math.max(0, Number(v.duelWins) || 0), duelPace: Math.max(0, Math.min(60, Number(v.duelPace) || 0)), duelAcc: Math.max(0, Math.min(1, Number(v.duelAcc) || 0)),
       });
     }
-    return { rows: rank(rows), myId: c.id };
+    return { rows: rank(rows, path), myId: c.id };
   } catch { return null; }
 }
 

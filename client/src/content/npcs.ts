@@ -195,3 +195,6 @@ export const NPCS: Npc[] = [
     },
   },
 ];
+
+import { NPCS_NG } from './angular/npcs';
+NPCS.push(...NPCS_NG);

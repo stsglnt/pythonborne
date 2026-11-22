@@ -11,6 +11,18 @@ router = APIRouter(prefix="/v1", tags=["leaderboard"])
 
 # the fields the board shows; anything else a client sends is dropped
 ALLOWED = {"handle", "startedAt", "lands", "furthest", "wyrm", "elderhorn", "golds", "level", "lastAt", "updatedAt", "duelWins", "duelPace", "duelAcc"}
+# each path (separate world) has its own board: the same fields, minus the handle, per path
+PATHS = {"python", "angular"}
+
+
+def clean_paths(raw: object) -> dict:
+    if not isinstance(raw, dict):
+        return {}
+    out = {}
+    for path, e in raw.items():
+        if path in PATHS and isinstance(e, dict):
+            out[path] = {k: v for k, v in e.items() if k in ALLOWED and k != "handle"}
+    return out
 
 
 @router.get("/leaderboard", response_model=list[LeaderboardRow])
@@ -28,6 +40,9 @@ async def set_entry(body: LeaderboardIn, player: Player = Depends(current_player
             await session.commit()
         return {"on": False}
     entry = {k: v for k, v in (body.entry or {}).items() if k in ALLOWED}
+    paths = clean_paths((body.entry or {}).get("paths"))
+    if paths:
+        entry["paths"] = paths
     if isinstance(entry.get("handle"), str):
         entry["handle"] = entry["handle"][:24]
         player.handle = entry["handle"]

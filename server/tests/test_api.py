@@ -50,6 +50,14 @@ async def test_leaderboard_opt_in_filters_fields(as_user):
         assert (await c.get("/v1/leaderboard")).json() == []
 
 
+async def test_leaderboard_keeps_one_board_per_path(as_user):
+    async with as_user("alice") as c:
+        entry = {"handle": "Alice", "lands": 1, "paths": {"python": {"lands": 1, "handle": "x"}, "angular": {"lands": 3, "evil": 1}, "llm": {"lands": 9}}}
+        await c.put("/v1/me/leaderboard", json={"on": True, "entry": entry})
+        rows = (await c.get("/v1/leaderboard")).json()
+        assert rows[0]["entry"]["paths"] == {"python": {"lands": 1}, "angular": {"lands": 3}}
+
+
 async def test_coop_claim_hands_out_rewards_once(as_user):
     from app.coop.store import DbStore
     async with as_user("alice") as c:

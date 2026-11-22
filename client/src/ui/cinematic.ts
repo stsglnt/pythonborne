@@ -176,10 +176,11 @@ export function playOpening(hero: HTMLCanvasElement): Promise<void> {
 }
 
 // ---------- the ending: the last great enemy falls ----------
-export interface FinaleStats { days: number; deaths: number; answered: number; lands: number }
+export interface FinaleStats { days: number; deaths: number; answered: number; lands: number; path?: 'python' | 'angular' }
 
 /** Congratulations: the storm breaks, the hero is given the full-stack attire and the golden blade, and is sent off to build. */
 export function playFinale(hero: HTMLCanvasElement, st: FinaleStats): Promise<void> {
+  const ng = st.path === 'angular';
   return new Promise(resolve => {
     const el = layer(`<div class="cine-root">
       <canvas class="cine-canvas"></canvas>
@@ -213,7 +214,7 @@ export function playFinale(hero: HTMLCanvasElement, st: FinaleStats): Promise<vo
       g.restore(); g.globalAlpha = 1;
     };
     const scenes: Scene[] = [
-      { dur: 8, lines: ['The storm breaks.', 'Nimbrax scatters into a thousand harmless packets, and the sky goes quiet.', 'There are no great enemies left.'],
+      { dur: 8, lines: ng ? ['The clock strikes, and stops.', 'The Astral Architect folds back into the stars, and the red moon pales to silver.', 'There are no great enemies left in the city.'] : ['The storm breaks.', 'Nimbrax scatters into a thousand harmless packets, and the sky goes quiet.', 'There are no great enemies left.'],
         draw: (gg, t, k) => {
           sky(k < 0.5 ? '#14142a' : '#2a2a50', k < 0.5 ? '#2a2440' : '#e8a070');
           // clouds pulling apart
@@ -227,7 +228,7 @@ export function playFinale(hero: HTMLCanvasElement, st: FinaleStats): Promise<vo
           hill('#141020');
           gg.drawImage(hero, 2 * 16, 0, 16, 16, VW / 2 - 16, VH * 0.62 - 26, 32, 32);
         } },
-      { dur: 10, lines: ['From the light, the old kingdoms send their marks:', 'frontend red, backend gold, database blue, the attire of one who walks both.', 'And a blade of gold, forged from every question you answered and every death you rose from.'],
+      { dur: 10, lines: ng ? ['From the dawn, the city sends its marks:', 'browser crimson over server grey, the garb of a hunter who knows both ends of the wire.', 'And a blade of pale moonlight, tempered in every question you answered under the red moon.'] : ['From the light, the old kingdoms send their marks:', 'frontend red, backend gold, database blue, the attire of one who walks both.', 'And a blade of gold, forged from every question you answered and every death you rose from.'],
         draw: (gg, t, k) => {
           sky('#3a2a50', '#f0b070');
           rays(VW / 2, VH * 0.42, t, Math.min(1, t / 2));
@@ -239,7 +240,7 @@ export function playFinale(hero: HTMLCanvasElement, st: FinaleStats): Promise<vo
           for (let i = 0; i < 26; i++) { const a = t * 1.5 + i, r = 70 * (1 - k) + 18; gg.globalAlpha = 0.7; gg.fillStyle = i % 3 === 0 ? '#c0392b' : i % 3 === 1 ? '#d8b040' : '#3a6ea8'; gg.fillRect(VW / 2 + Math.cos(a) * r, VH * 0.6 - 30 + Math.sin(a) * r * 0.6, 2, 2); }
           gg.globalAlpha = 1;
         } },
-      { dur: 9, lines: ['Frontend and Backend were never two realms.', 'They were one country, waiting for someone who could walk the whole road.', 'You walked it.'],
+      { dur: 9, lines: ng ? ['The server and the browser were never two cities.', 'They were one, joined by a single wire, waiting for a hunter who could cross it.', 'You crossed it. The night is over.'] : ['Frontend and Backend were never two realms.', 'They were one country, waiting for someone who could walk the whole road.', 'You walked it.'],
         draw: (gg, t, k) => {
           sky('#1a2a5a', '#f0c890');
           // two kingdoms with a bridge of light between them
@@ -275,7 +276,7 @@ export function playFinale(hero: HTMLCanvasElement, st: FinaleStats): Promise<vo
         for (const c of confetti) { const y = ((c.y + t * c.v) % (VH + 20)) - 10; g.fillStyle = c.c; g.fillRect(c.x + Math.sin(t * 2 + c.w) * 6, y, 2, 3); }
         const a = Math.min(1, t / 1.4);
         g.globalAlpha = a; g.textAlign = 'center';
-        g.fillStyle = '#e8c170'; g.font = '700 13px Cinzel, Georgia, serif'; g.fillText('CONGRATULATIONS, WANDERER', VW / 2, VH * 0.2);
+        g.fillStyle = '#e8c170'; g.font = '700 13px Cinzel, Georgia, serif'; g.fillText(ng ? 'THE NIGHT IS OVER, HUNTER' : 'CONGRATULATIONS, WANDERER', VW / 2, VH * 0.2);
         g.shadowColor = '#ffb040'; g.shadowBlur = 14;
         g.fillStyle = '#fff0b0'; g.font = '700 40px Cinzel, Georgia, serif'; g.fillText('YOU ARE FULL STACK', VW / 2, VH * 0.38);
         g.shadowBlur = 0;
