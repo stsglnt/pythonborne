@@ -22,7 +22,7 @@ Core loop: walk a map, fight **camps** (quizzes), temper your weapon at **forges
 
 ## Main systems (details in README.md)
 
-Camps (8 questions, 6 hits to clear, wrong = -30 HP), mastery, bosses with phase II hard questions, hidden difficulty scaling (`client/src/game/difficulty.ts`), write-it-yourself questions (Pyodide Python, SQLite, command matching), phantoms (spaced repetition of missed questions, Leitner 1/3/7 days), embers and levels (Vigor / Strength), flasks, items, Skip Flasks, gear earned from bosses, charms (from wanderer NPC quests) and amulets (risk-for-reward), shrines (arcade mini-games with medals), chests and tips (Tome), hidden groves, map fog with steles and keepers, poison-lake camps, Proving Tower (endless survival), Coliseum hub, Duel Pit (vs bots or leaderboard ghosts), daily ember omen, ranks, finale, character screen with wardrobe (Ninja Adventure CC0 sprites), observer mode and one-shot button for admins.
+Echoes (other players' recorded walks replayed as faint ghosts), camps (8 questions, 6 hits to clear, wrong = -30 HP), mastery, bosses with phase II hard questions, hidden difficulty scaling (`client/src/game/difficulty.ts`), write-it-yourself questions (Pyodide Python, SQLite, command matching), phantoms (spaced repetition of missed questions, Leitner 1/3/7 days), embers and levels (Vigor / Strength), flasks, items, Skip Flasks, gear earned from bosses, charms (from wanderer NPC quests) and amulets (risk-for-reward), shrines (arcade mini-games with medals), chests and tips (Tome), hidden groves, map fog with steles and keepers, poison-lake camps, Proving Tower (endless survival), Coliseum hub, Duel Pit (vs bots or leaderboard ghosts), daily ember omen, ranks, finale, character screen with wardrobe (Ninja Adventure CC0 sprites), observer mode and one-shot button for admins.
 
 ## Architecture
 
@@ -78,6 +78,8 @@ uvicorn app.main:app --reload   # local API; DEV_AUTH=1 allows dev tokens on the
 | Co-op | phantom summoning (spec phases 1-8): hub, flames, Lock-in encounters, split info, elimination charges, boss rotation, revive, code quests, chat with mute/report, online list, session summary | built and deployed; polish and real two-player testing ongoing |
 | Angular path | full second world with all extras | done (latest commits) |
 | Question review | all Python-path questions reviewed by AI and merged | done |
+| Bug review | co-op, battle, shrine, phone and Safari fixes (branch `bug-review-2026-11-22`) | merged |
+| Echoes | other players' recorded walks drift past as faint ghosts; a ghost runs beside you in the hidden cities (`world/echoes.ts`, `/v1/echoes`) | done |
 | **3** | **rules move to the server: port `rules.ts` to Python with mirrored pytest, `POST /claims`, `POST /fights` + server-checked answers, `RemoteGameService`, optional "import my local save"** | **next big step, not started** |
 | 4 | production polish: rate limits, GitHub Actions running tests before deploy, optional Sentry, publish the Google consent screen (Stan does that click) | later |
 
