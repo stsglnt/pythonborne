@@ -118,7 +118,7 @@ export function playMini(game: MiniGame, opts: { best: number; hostImg?: string;
     const dom = el.querySelector('.mini-dom') as HTMLElement;
     const sScore = el.querySelector('.ms-score') as HTMLElement, sTime = el.querySelector('.ms-time') as HTMLElement;
 
-    let inst: MiniInstance | null = null, running = false, raf = 0, last = 0;
+    let inst: MiniInstance | null = null, running = false, raf = 0, last = 0, runId = 0;
     let floats: { s: string; x: number; y: number; c: string; t: number }[] = [];
     const api: MiniApi = {
       t: 0, score: 0, lives: game.lives ?? 0, dom, held: new Set<string>(), pointer: { x: W / 2, y: H / 2, down: false, seen: false },
@@ -128,7 +128,8 @@ export function playMini(game: MiniGame, opts: { best: number; hostImg?: string;
         api.lives--;
         if (msg) api.float(msg, W / 2, H / 2, C.bad);
         canvas.classList.remove('shake'); void canvas.offsetWidth; canvas.classList.add('shake');
-        if (api.lives <= 0) window.setTimeout(() => api.end(), 350);
+        // only end the run that lost its last life, not one started again in the meantime
+        if (api.lives <= 0) { const run = runId; window.setTimeout(() => { if (run === runId) api.end(); }, 350); }
       },
       end() { if (running) finish(); },
       float(s, x, y, c = C.gold) { floats.push({ s, x, y, c, t: 0 }); },
@@ -172,6 +173,7 @@ export function playMini(game: MiniGame, opts: { best: number; hostImg?: string;
 
     function start() {
       cover.style.display = 'none';
+      runId++;
       api.t = 0; api.score = 0; api.lives = game.lives ?? 0; floats = []; api.held.clear(); Object.assign(api.pointer, { down: false, seen: false });
       dom.innerHTML = '';
       btnBar.innerHTML = (game.buttons ?? []).map(b => `<button class="btn mini-b" data-b="${b.id}">${b.key ? `<span class="kbd">${esc(b.key)}</span>` : ''}${esc(b.label)}</button>`).join('');

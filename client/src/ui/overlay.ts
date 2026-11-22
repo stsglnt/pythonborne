@@ -302,6 +302,7 @@ body.path-angular .mini-stage canvas { box-shadow:0 0 0 1px #5a2a2a, 0 0 24px rg
 #touch .tb.sm[data-k="Escape"] { right:142px; bottom:30px; }
 body.touch #zoomctl { bottom:auto; top:max(54px, env(safe-area-inset-top)); right:10px; }
 body.touch #zoomctl .btn { padding:8px 12px; }
+@media (max-width: 560px) { body.touch #zoomctl { flex-direction:column; align-items:flex-end; } } /* one column at the right edge, clear of the HUD */
 body.touch #prompt { bottom:auto; top:58%; pointer-events:auto; max-width:min(76vw, 420px); text-align:center; font-size:15px; padding:10px 16px; }
 body.touch #help .keys { display:none; }
 body.touch #hud { width:min(240px, 60vw); }
