@@ -264,7 +264,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
       const b = (key: string, label: string, n: number, enabled: boolean, act: string, title: string) =>
         `<button class="btn" data-act="${act}" title="${title}" ${!enabled || n <= 0 ? 'disabled' : ''}><span class="kbd">${key}</span>${label} ×${n}</button>`;
       $('.items').innerHTML =
-        b('F', 'Flask', s.flasks, s.hp < max && am.flasks, 'flask', am.flasks ? 'Heal 40% HP' : 'The Blood Pact forbids it') +
+        b('F', 'Flask', s.flasks, s.hp > 0 && s.hp < max && am.flasks, 'flask', am.flasks ? 'Heal 40% HP' : 'The Blood Pact forbids it') +
         b('X', '50/50', it.fifty, !done && isMcq && removed.size === 0, 'fifty', 'Remove two wrong answers') +
         b('G', 'Ward', it.ward, !ward, 'ward', 'Your next wrong answer deals no damage') +
         b('R', 'Scroll', it.scroll, !done && isOrder, 'scroll', 'Place the next correct line') +
@@ -284,7 +284,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
 
     function useItem(act: string) {
       if (reading && (act === 'fifty' || act === 'scroll' || act === 'skip')) return;
-      if (act === 'flask' && s.flasks > 0 && s.hp < max && am.flasks) {
+      if (act === 'flask' && s.flasks > 0 && s.hp > 0 && s.hp < max && am.flasks) { // no flask once the killing blow has landed
         void game.drinkFlask(s, wears(s, 'flask') ? 0.6 : 0.4);
         arena.heal();
       } else if (act === 'fifty' && s.items.fifty > 0 && current?.type === 'mcq' && !answered && removed.size === 0) {
