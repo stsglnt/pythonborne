@@ -841,6 +841,8 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
     let finishing = false;
     async function finish(outcome: BattleResult['outcome']) {
       if (finishing) return;
+      // retreating after the blow that killed you is still a death
+      if (outcome === 'fled' && s.hp <= 0) outcome = 'lose';
       finishing = true;
       window.clearInterval(clock);
       window.removeEventListener('keydown', onKey, true);
