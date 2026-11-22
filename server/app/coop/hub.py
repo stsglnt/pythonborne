@@ -148,6 +148,9 @@ class Session:
         await self.send_role(PHANTOM, {"t": "ended", "reason": "phantom_died", "embers": self.embers, "summary": self.summary()})
         await self.send_role(HOST, {"t": "peer_gone", "reason": "phantom_died"})
         self.phantom_alive = False
+        t = self.gone.pop(self.phantom, None)  # its reconnect wait, if it was offline: nothing left to wait for
+        if t and t is not asyncio.current_task():
+            t.cancel()
         self.hub.detach(self.phantom, self)
 
     async def encounter_over(self, enc: Encounter) -> None:
@@ -238,7 +241,20 @@ class Hub:
             async def give_up():
                 await asyncio.sleep(C.RECONNECT_GRACE)
                 s.gone.pop(pid, None)
-                if pid not in self.conns:
+                if pid in self.conns or s.ended:
+                    return
+                if s.role_of(pid) == PHANTOM:
+                    if not s.phantom_alive:
+                        return  # already sent home (fell while offline)
+                    e = s.encounter
+                    if e:
+                        # a phantom lost mid-fight goes home like one that leaves: the host fights on alone
+                        async with e.lock:
+                            if s.encounter is e and not s.ended and s.phantom_alive:
+                                e.rescale_for_solo()
+                                await s.phantom_down()
+                                return
+                if not s.ended and (s.role_of(pid) == HOST or s.phantom_alive):
                     await self.end(s, "disconnected")
 
             s.gone[pid] = asyncio.create_task(give_up())
@@ -480,8 +496,13 @@ class Hub:
         elif t == "leave":
             if role == PHANTOM and s.encounter:
                 # leaving mid-fight is like falling: the host fights on alone
-                s.encounter.rescale_for_solo()
-                await s.phantom_down()
+                e = s.encounter
+                async with e.lock:
+                    if s.encounter is e and s.phantom_alive:
+                        e.rescale_for_solo()
+                        await s.phantom_down()
+                    elif not s.ended and s.phantom_alive:
+                        await self.end(s, "phantom_left")
             else:
                 await self.end(s, "host_left" if role == HOST else "phantom_left")
         elif t == "enc_start" and role == HOST:

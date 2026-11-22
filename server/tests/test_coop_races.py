@@ -109,3 +109,31 @@ async def test_odd_message_fields_do_not_break_the_handler(fast):
     assert not h.of("peer_locked")
     await hub.handle("host", {"t": "pos", "x": math.nan, "y": math.inf})
     assert not p.of("peer_pos")  # the peer's browser can't parse NaN
+
+
+async def test_phantom_lost_mid_fight_goes_home_and_host_fights_on(fast):
+    hub = Hub(FakeStore(), random.Random(6))
+    h, p = await summoned(hub)
+    s = hub.sessions["host"]
+    await start_quest(hub, h)
+    await hub.disconnect("ph", p)
+    await asyncio.sleep(C.RECONNECT_GRACE + 0.05)
+    assert not s.ended and s.encounter is not None and not s.phantom_alive
+    assert s.encounter.enemy_max == 6 and h.last("peer_gone")
+    assert not h.of("ended")
+
+
+async def test_phantom_that_fell_while_offline_does_not_end_the_session_later(fast, monkeypatch):
+    monkeypatch.setattr(C, "QUESTION_TIME", 5)
+    hub = Hub(FakeStore(), random.Random(7))
+    h, p = await summoned(hub)
+    s = hub.sessions["host"]
+    s.phantom_hp = 1
+    ph = await start_quest(hub, h)
+    await hub.disconnect("ph", p)  # grace starts
+    wrong = (answer_of(ph["q"]["id"]) + 1) % len(ph["q"]["options"])
+    await hub.handle("host", {"t": "answer", "n": ph["n"], "option": wrong})
+    await s.encounter.lock_timeout()  # the clock runs out without the phantom: wrong, the phantom falls
+    assert not s.phantom_alive
+    await asyncio.sleep(C.RECONNECT_GRACE + 0.05)
+    assert not s.ended and not h.of("ended")
