@@ -259,20 +259,22 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
       const it = s.items;
       const isMcq = current?.type === 'mcq';
       const isOrder = current?.type === 'order';
+      // during a boss wind-up `current` is the question already answered: 50/50, scroll and skip must not reach it
+      const done = answered || !!reading;
       const b = (key: string, label: string, n: number, enabled: boolean, act: string, title: string) =>
         `<button class="btn" data-act="${act}" title="${title}" ${!enabled || n <= 0 ? 'disabled' : ''}><span class="kbd">${key}</span>${label} ×${n}</button>`;
       $('.items').innerHTML =
         b('F', 'Flask', s.flasks, s.hp < max && am.flasks, 'flask', am.flasks ? 'Heal 40% HP' : 'The Blood Pact forbids it') +
-        b('X', '50/50', it.fifty, !answered && isMcq && removed.size === 0, 'fifty', 'Remove two wrong answers') +
+        b('X', '50/50', it.fifty, !done && isMcq && removed.size === 0, 'fifty', 'Remove two wrong answers') +
         b('G', 'Ward', it.ward, !ward, 'ward', 'Your next wrong answer deals no damage') +
-        b('R', 'Scroll', it.scroll, !answered && isOrder, 'scroll', 'Place the next correct line') +
+        b('R', 'Scroll', it.scroll, !done && isOrder, 'scroll', 'Place the next correct line') +
         (() => {
           const l = skipLevel();
           const total = s.skip[1] + s.skip[2] + s.skip[3];
           if (!total) return '';
           const roman = ['', 'I', 'II', 'III'][l || 1];
           const out = skipsUsed >= MAX_SKIPS;
-          return `<button class="btn" data-act="skip" title="${out ? `No more skips in this fight (${MAX_SKIPS} at most)` : `Skip this question: it counts as a hit, but earns no embers (${MAX_SKIPS - skipsUsed} of ${MAX_SKIPS} left this fight)`}" ${!answered && l ? '' : 'disabled'}><span class="kbd">K</span>${out ? `Skip Flask · ${MAX_SKIPS}/${MAX_SKIPS} used` : `Skip Flask ${roman} ×${l ? s.skip[l] : 0}`}</button>`;
+          return `<button class="btn" data-act="skip" title="${out ? `No more skips in this fight (${MAX_SKIPS} at most)` : `Skip this question: it counts as a hit, but earns no embers (${MAX_SKIPS - skipsUsed} of ${MAX_SKIPS} left this fight)`}" ${!done && l ? '' : 'disabled'}><span class="kbd">K</span>${out ? `Skip Flask · ${MAX_SKIPS}/${MAX_SKIPS} used` : `Skip Flask ${roman} ×${l ? s.skip[l] : 0}`}</button>`;
         })() +
         (wager ? `<span class="stance"><button class="btn ${stance === 'heavy' ? 'primary' : ''}" data-act="heavy" ${answered ? 'disabled' : ''} title="×2 dealt, ×2 taken"><span class="kbd">H</span>Heavy</button><button class="btn ${stance === 'guard' ? 'primary' : ''}" data-act="guard" ${answered ? 'disabled' : ''} title="×0.5 dealt, ×0.5 taken"><span class="kbd">J</span>Guarded</button></span>` : '') +
         (admin.on ? `<button class="btn" data-act="oneshot" title="Owner-only testing tool: defeats the current enemy" ${answered || reading ? 'disabled' : ''} style="border-color:#c070ff;color:#e0b0ff">⚡ One-shot (testing only)</button>` : '') +
@@ -281,6 +283,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
     }
 
     function useItem(act: string) {
+      if (reading && (act === 'fifty' || act === 'scroll' || act === 'skip')) return;
       if (act === 'flask' && s.flasks > 0 && s.hp < max && am.flasks) {
         void game.drinkFlask(s, wears(s, 'flask') ? 0.6 : 0.4);
         arena.heal();
