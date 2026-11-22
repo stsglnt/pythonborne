@@ -95,12 +95,13 @@ Each biome has its own tile palette (tileset = all biomes side by side), its own
 
 A Souls-style screen with a rotating preview, stats (attributes, combat, knowledge, gear) and a wardrobe, all **purely cosmetic**:
 
-- **Appearance:** skin (6 tones), hairstyle (short, long, ponytail, mohawk, bob, bald, curly), hair colour (8), plus 8 one-click presets. Helmets hide the hair; hoods, bandanas and hats sit on top of it.
-- **Head:** Steel / Bronze / Obsidian Helm, Wanderer's Hood, Red Bandana, Dev Beanie, Pythonista Hat (fell Ouroboros), Crown of Mastery (clear all 8 camps)
-- **Chest:** Crimson Cape, Forest Ranger, Midnight Hoodie, Azure Robe, Royal Violet, Snowfield Coat, Ember Plate (fell the Hoarder), Starweave Robe (fell Metacara), Full-Stack Armor (fell Placidnet)
-- **Legs:** Charcoal, Leather, Navy, Moss, Crimson, Bone, Messenger Boots (fell Morgate)
+- **Appearance:** skin (6 tones), hairstyle (short, long), hair colour (8), plus 8 one-click presets. Helms and hoods hide the hair; hats sit on top of it.
+- **Head:** helms (Steel, Bronze, Obsidian and boss/tower colours), hoods (Wanderer's Hood and boss colours), the Pythonista Hat (fell Ouroboros) and the Lamplighter's Tricorn on the Angular path
+- **Chest:** a belted tunic or a long coat, in many colours (some from bosses and the Proving Tower)
+- **Legs:** trousers with boots or plated greaves, in many colours
+- **Shield:** none, Oak Buckler or Kite Shield, carried in the off hand. Old saves that had the Try/Except Shield start with the kite shield on.
 
-Chest and legs are palette swaps of the base sprite; head pieces are pixel overlays. The look is baked into the hero sprite (`composeHero` in `src/game/look.ts`), so it shows on the map, in battle and in previews. To add accessories later, add entries to `HEAD` / `CHEST` / `LEGS` (or a new slot in `SLOTS`).
+The Custom Hero is a 32×32 chibi sprite (big head, big eyes, soft shading) drawn in code by `src/art/hero.ts` from parts: legs, torso, head, hat, shield and gear layers. It has a 4-frame walk in 4 directions (left is the mirrored right). Each wardrobe item picks a drawn shape (helm / hood / hat, tunic / coat, trousers / greaves) and recolours it with its palette, so a new item is usually just a name and a few colours. Items marked `legacy` (bandana, beanie, crowns, antlers, the Angular masks and halos, the extra hairstyles) were drawn for the old 16 px hero: they keep their ids and unlocks but are hidden from the wardrobe until they are redrawn. The look is baked into the hero strip (`composeHero` in `src/game/look.ts`), so it shows on the map, in battle, co-op, echoes and previews. Weapons will be another layer anchored on `HERO_HANDS` in `src/art/hero.ts`. The ready-made Ninja Adventure heroes are drawn at double size to match.
 
 ## Battle arena
 

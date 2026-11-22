@@ -2,6 +2,7 @@
 // Each scene fades in, its words appear line by line, and it moves on by itself (a tap or Enter
 // moves to the next scene sooner). It ends on the title, then hands over to the game.
 import { layer, closeLayer } from './overlay';
+import { HF } from '../art/hero';
 import { regions } from '../content';
 
 const VW = 480, VH = 270;
@@ -70,7 +71,7 @@ export function playOpening(hero: HTMLCanvasElement): Promise<void> {
           for (const [x, c] of [[120, '#ff7a40'], [260, '#7ae070'], [380, '#9a70e0']] as [number, string][]) { gg.globalAlpha = 0.4 + 0.3 * Math.sin(t * 2 + x); gg.fillStyle = c; gg.beginPath(); gg.arc(x, VH - 120, 6, 0, 7); gg.fill(); gg.globalAlpha = 1; }
           // a cliff in front, and you on it
           gg.fillStyle = '#0a0810'; gg.beginPath(); gg.moveTo(0, VH); gg.lineTo(0, VH - 60); gg.lineTo(150, VH - 66); gg.lineTo(190, VH - 40); gg.lineTo(210, VH); gg.fill();
-          gg.drawImage(hero, 2 * 16, 0, 16, 16, 118, VH - 66 - 32, 32, 32); // seen from behind, looking out
+          gg.drawImage(hero, 2 * HF, 0, HF, HF, 118, VH - 66 - 32, 32, 32); // seen from behind, looking out
           // the cape stirs
           gg.fillStyle = '#a02828'; gg.fillRect(126 + Math.sin(t * 3) * 1.5, VH - 74, 2, 6);
         } },
@@ -108,7 +109,7 @@ export function playOpening(hero: HTMLCanvasElement): Promise<void> {
           gg.fillStyle = '#3a2414'; gg.fillRect(fx - 9, fy, 18, 3);
           // you, rising
           const rise = Math.min(1, t / 4);
-          gg.drawImage(hero, 0, 0, 16, 16, fx - 64, fy - 30 + (1 - rise) * 10, 32, 32);
+          gg.drawImage(hero, 0, 0, HF, HF, fx - 64, fy - 30 + (1 - rise) * 10, 32, 32);
           for (const m of motes) { const y = (m.y - t * m.v) % VH; const yy = y < 0 ? y + VH : y; gg.globalAlpha = 0.5 + 0.5 * Math.sin(t * 3 + m.p); gg.fillStyle = '#ffb060'; gg.fillRect((m.x * 0.3) + fx - 70, yy * 0.5 + VH * 0.3, 1, 1); }
           gg.globalAlpha = 1;
         } },
@@ -226,7 +227,7 @@ export function playFinale(hero: HTMLCanvasElement, st: FinaleStats): Promise<vo
           // the first light
           gg.fillStyle = '#ffe9a0'; gg.globalAlpha = k; gg.beginPath(); gg.arc(VW / 2, VH * 0.72, 30 + k * 10, 0, Math.PI * 2); gg.fill(); gg.globalAlpha = 1;
           hill('#141020');
-          gg.drawImage(hero, 2 * 16, 0, 16, 16, VW / 2 - 16, VH * 0.62 - 26, 32, 32);
+          gg.drawImage(hero, 2 * HF, 0, HF, HF, VW / 2 - 16, VH * 0.62 - 26, 32, 32);
         } },
       { dur: 10, lines: ai ? ['From the neon, the city sends its marks:', 'a long dark duster wet with rain, every pocket holding an eval.', 'And a blade of cyan light that ends every sequence it touches.'] : ng ? ['From the dawn, the city sends its marks:', 'browser crimson over server grey, the garb of a hunter who knows both ends of the wire.', 'And a blade of pale moonlight, tempered in every question you answered under the red moon.'] : ['From the light, the old kingdoms send their marks:', 'frontend red, backend gold, database blue, the attire of one who walks both.', 'And a blade of gold, forged from every question you answered and every death you rose from.'],
         draw: (gg, t, k) => {
@@ -234,7 +235,7 @@ export function playFinale(hero: HTMLCanvasElement, st: FinaleStats): Promise<vo
           rays(VW / 2, VH * 0.42, t, Math.min(1, t / 2));
           hill('#2a1e30');
           const lift = Math.min(1, Math.max(0, (t - 4) / 2));
-          gg.drawImage(hero, 0, 0, 16, 16, VW / 2 - 32, VH * 0.6 - 56, 64, 64);
+          gg.drawImage(hero, 0, 0, HF, HF, VW / 2 - 32, VH * 0.6 - 56, 64, 64);
           blade(VW / 2 + 26, VH * 0.6 - 20 - lift * 26, 2, 0.5 + 0.5 * Math.sin(t * 4));
           // sparks swirling in
           for (let i = 0; i < 26; i++) { const a = t * 1.5 + i, r = 70 * (1 - k) + 18; gg.globalAlpha = 0.7; gg.fillStyle = i % 3 === 0 ? '#c0392b' : i % 3 === 1 ? '#d8b040' : '#3a6ea8'; gg.fillRect(VW / 2 + Math.cos(a) * r, VH * 0.6 - 30 + Math.sin(a) * r * 0.6, 2, 2); }
@@ -247,7 +248,7 @@ export function playFinale(hero: HTMLCanvasElement, st: FinaleStats): Promise<vo
           for (let i = 0; i < 6; i++) { gg.fillStyle = '#2a3a6a'; gg.fillRect(20 + i * 22, VH - 150 + (i * 31) % 50, 14, 200); gg.fillStyle = '#5a3a2a'; gg.fillRect(VW - 34 - i * 22, VH - 140 + (i * 29) % 50, 14, 200); }
           const span = Math.min(1, t / 4);
           gg.fillStyle = '#ffe9a0'; gg.globalAlpha = 0.9; gg.fillRect(150, VH - 110, (VW - 300) * span, 4); gg.globalAlpha = 1;
-          gg.drawImage(hero, 3 * 16, 0, 16, 16, 150 + (VW - 300) * span * 0.5 - 12, VH - 134, 24, 24);
+          gg.drawImage(hero, 3 * HF, 0, HF, HF, 150 + (VW - 300) * span * 0.5 - 16, VH - 142, 32, 32);
           hill('#141020');
           for (const m of motes) { const y = (m.y - t * m.v) % VH; gg.globalAlpha = 0.4 + 0.4 * Math.sin(t * 3 + m.p); gg.fillStyle = '#ffd890'; gg.fillRect(m.x, y < 0 ? y + VH : y, 1, 1); }
           gg.globalAlpha = 1; void k;
@@ -285,7 +286,7 @@ export function playFinale(hero: HTMLCanvasElement, st: FinaleStats): Promise<vo
         g.globalAlpha = Math.max(0, Math.min(1, (t - 2.2) / 1.2));
         g.fillStyle = '#c8b898'; g.font = '600 10px Inter, sans-serif';
         g.fillText(`${st.lands} lands cleared · ${st.answered} questions answered · ${st.deaths} deaths · ${st.days} day${st.days === 1 ? '' : 's'} on the road`, VW / 2, VH * 0.6);
-        g.drawImage(hero, 0, 0, 16, 16, VW / 2 - 24, VH * 0.64, 48, 48);
+        g.drawImage(hero, 0, 0, HF, HF, VW / 2 - 32, VH * 0.64 - 16, 64, 64);
         blade(VW / 2 + 22, VH * 0.64 + 34, 1.2, 0.5 + 0.5 * Math.sin(t * 4));
         g.globalAlpha = Math.max(0, Math.min(1, (t - 3) / 1)); g.fillStyle = '#9a8a70'; g.fillText('press Enter or tap to return to the world', VW / 2, VH * 0.96);
         g.globalAlpha = 1;

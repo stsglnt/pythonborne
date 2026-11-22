@@ -4,7 +4,8 @@
 import Phaser from 'phaser';
 import type { World } from './World';
 import { platform, type EchoRec } from '../platform';
-import { composeHero, currentLook, DEFAULT_LOOK, type Look } from '../game/look';
+import { composeHero, currentLook, DEFAULT_LOOK, heroCanvas, type Look } from '../game/look';
+import { HF } from '../art/hero';
 import { LAYER_ORDER } from '../game/gear';
 import { isOpen } from '../ui/overlay';
 import { MAP_W, MAP_H, isBlocked } from './map';
@@ -124,7 +125,7 @@ export class EchoLayer {
     if (this.used.size >= this.pool.length) this.used.clear();
     const tex = this.texture(rec.look);
     const p = rec.points[from];
-    const spr = w.add.sprite(p[0], p[1], tex, '0').setAlpha(0);
+    const spr = w.add.sprite(p[0], p[1], tex, '0').setOrigin(0.5, 0.75).setAlpha(0);
     this.ghosts.push({ rec, t: from * rec.every, spr, tex, fade: 0, leaving: false, life: 0 });
   }
 
@@ -152,7 +153,7 @@ export class EchoLayer {
     const id = 'echo-' + hash(JSON.stringify(look));
     if (w.textures.exists(id)) return id;
     const tex = w.textures.addCanvas(id, paleStrip(heroStrip(w, look)))!;
-    for (let i = 0; i < 16; i++) tex.add(String(i), 0, i * 16, 0, 16, 16);
+    for (let i = 0; i < 16; i++) tex.add(String(i), 0, i * HF, 0, HF, HF);
     for (const [dir, a, b] of [['down', 0, 1], ['up', 2, 3], ['right', 4, 5], ['left', 6, 7]] as const)
       w.anims.create({ key: id + '-walk-' + dir, frames: [a, b, a + 8, b + 8].map(f => ({ key: id, frame: String(f) })), frameRate: 8, repeat: -1 });
     return id;
@@ -161,9 +162,9 @@ export class EchoLayer {
 
 /** the 16-frame hero strip for someone else's look (their gear layers included, when this game has drawn them) */
 export function heroStrip(w: World, look: Record<string, unknown>): HTMLCanvasElement {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 16;
+  const c = heroCanvas();
   const gear = Array.isArray(look.gear) ? (look.gear as string[]) : [];
-  const layers = LAYER_ORDER.filter(l => gear.includes(l.id) && w.canvases['gear-' + l.id]).map(l => ({ canvas: w.canvases['gear-' + l.id], behindSide: l.behindSide }));
+  const layers = LAYER_ORDER.filter(l => gear.includes(l.id) && w.canvases['gear-' + l.id]).map(l => ({ canvas: w.canvases['gear-' + l.id], behindSide: l.behindSide, offhand: l.offhand }));
   try { composeHero(c, { ...DEFAULT_LOOK, ...(look as Partial<Look>) }, layers); } catch { composeHero(c, DEFAULT_LOOK, []); }
   return c;
 }

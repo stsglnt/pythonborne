@@ -154,7 +154,7 @@ export class Arena {
     return { x: this.vx - (this.foe.w * s) / 2, y: feet - this.foe.h * s, w: this.foe.w * s, h: this.foe.h * s, s, feet };
   }
   heroPos() {
-    const s = Math.max(2, Math.round((this.stage.h * 0.3) / 16));
+    const s = Math.max(2, Math.round((this.stage.h * 0.3) / 32) * 2); // even, so the 32 px hero scales by whole pixels
     const w = 16 * s;
     return { x: Math.round(this.stage.x + this.stage.w * 0.24 - w / 2), y: Math.round(this.stage.y + this.stage.h - w - this.stage.h * 0.04), s, w };
   }
@@ -518,7 +518,7 @@ export class Arena {
     if (this.heroDown) { g.globalAlpha = 0.6; y += hp.s * 4; }
     // shadow
     g.globalAlpha = 0.3; ellipse(g, hp.x + hp.w / 2, Math.round(hp.y + hp.w * 0.95), Math.round(hp.w * 0.4), Math.max(2, Math.round(hp.s * 1.2)), '#000'); g.globalAlpha = this.heroDown ? 0.6 : 1;
-    for (const layer of this.hero) g.drawImage(layer.img, layer.sx, layer.sy, 16, 16, hp.x, y, hp.w, hp.w);
+    for (const layer of this.hero) g.drawImage(layer.img, layer.sx, layer.sy, layer.w, layer.h, hp.x, y, hp.w, hp.w);
     // sword in the right hand, raised while attacking
     const sw = this.swingAt ? Math.min(1, (now - this.swingAt) / 300) : 1;
     const lift = Math.sin(sw * Math.PI);

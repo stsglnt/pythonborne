@@ -30,7 +30,8 @@ import { buildMap, MAP_W, MAP_H, GATE, GATES, PROVING, isBlocked, key, biomeOf, 
 import { funFacts, breaks, tomePools, type Tip } from '../content/tips';
 import { highlight } from '../ui/overlay';
 import { GEAR, LAYER_ORDER, checkGear, makeGearStrip, gearList, gearTex, type GearDef } from '../game/gear';
-import { composeHero, currentLook, TOWER_COSMETICS } from '../game/look';
+import { composeHero, currentLook, heroCanvas, TOWER_COSMETICS } from '../game/look';
+import { HF } from '../art/hero';
 import { openCharacter } from '../ui/character';
 import { studyPrompt } from '../content/prompt';
 import { Fauna } from './fauna';
@@ -290,7 +291,8 @@ export class World extends Phaser.Scene {
     }
     const start = isBlocked(this.grid, this.s.pos.x, this.s.pos.y) ? { x: this.camp.x, y: this.camp.y - 1 } : this.s.pos;
     this.player = this.physics.add.sprite(start.x * TS + 8, start.y * TS + 8, 'hero', '0');
-    this.player.setSize(10, 7).setOffset(3, 9).setCollideWorldBounds(true);
+    this.player.setSize(10, 7).setCollideWorldBounds(true);
+    this.liftHero(0);
     this.physics.world.setBounds(0, 0, MAP_W * TS, MAP_H * TS);
     this.physics.add.collider(this.player, ground);
     if (this.observer && !this.ghost) (this.player.body as Phaser.Physics.Arcade.Body).checkCollision.none = true;
@@ -358,8 +360,7 @@ export class World extends Phaser.Scene {
       if (frameW) for (let i = 0; i < c.width / frameW; i++) tex.add(String(i), 0, i * frameW, 0, frameW, c.height);
     };
     add('tiles', A.makeTileset());
-    const heroCanvas = document.createElement('canvas'); heroCanvas.width = 256; heroCanvas.height = 16;
-    add('hero', heroCanvas, 16);
+    add('hero', heroCanvas(), HF);
     for (const k of Object.keys(A.ENEMIES) as (keyof typeof A.ENEMIES)[]) add('enemy-' + k, A.makeEnemy(k));
     add('campfire', A.makeCampfire(), 16);
     add('anvil', A.makeAnvil());
@@ -386,12 +387,12 @@ export class World extends Phaser.Scene {
     add('grounds', A.makeProvingGrounds());
     add('animals', A.makeAnimals(), 16);
     add('slash', A.makeSlash(), 16);
-    for (const g of GEAR) { const c = makeGearStrip(g.id); if (c) add('gear-' + g.id, c, 16); const n = makeGearStrip(g.id, 'angular'); if (n) add('gear-ng-' + g.id, n, 16); }
+    for (const g of GEAR) { const c = makeGearStrip(g.id); if (c) add('gear-' + g.id, c, HF); const n = makeGearStrip(g.id, 'angular'); if (n) add('gear-ng-' + g.id, n, HF); }
     if (!this.textures.exists('dragon-ng')) add('dragon-ng', A.makeDragonMount(true), 32);
     if (!this.textures.exists('dragon-ai')) add('dragon-ai', makeGlidecar(), 32);
     const p = (key: string, w: number, scale: number) => toDataUrl(this.canvases[key], 0, 0, w, w, scale);
     this.portraits = {
-      hero: p('hero', 16, 4),
+      hero: p('hero', HF, 2),
       snake: p('enemy-snake', 16, 6), imp: p('enemy-imp', 16, 6), golem: p('enemy-golem', 16, 6), slime: p('enemy-slime', 16, 6), wizard: p('enemy-wizard', 16, 6),
       phantom: p('phantom', 16, 6), serpent: p('boss-serpent', 48, 3), hoarder: p('boss-hoarder', 48, 3),
       mimic: toDataUrl(this.canvases['chest'], 32, 0, 16, 16, 6),
@@ -448,14 +449,14 @@ export class World extends Phaser.Scene {
 
   art(key: string, size = 16) { return { img: this.canvases[key], sx: 0, sy: 0, w: size, h: size }; }
   heroArt() {
-    return [{ img: this.canvases['hero'], sx: 32, sy: 0, w: 16, h: 16 }];
+    return [{ img: this.canvases['hero'], sx: 2 * HF, sy: 0, w: HF, h: HF }];
   }
 
   /** Re-draws the hero sprite strip with the current look + gear (map, arena and previews all use it). */
   updateLook() {
     if (this.player) this.syncMule();
     const layers = LAYER_ORDER.filter(l => this.s.gear[l.id] && !this.s.hiddenGear?.[l.id] && this.canvases[gearTex(l.id)])
-      .map(l => ({ canvas: this.canvases[gearTex(l.id)], behindSide: l.behindSide }));
+      .map(l => ({ canvas: this.canvases[gearTex(l.id)], behindSide: l.behindSide, offhand: l.offhand }));
     composeHero(this.canvases['hero'], currentLook(this.s), layers);
     (this.textures.get('hero') as Phaser.Textures.CanvasTexture).refresh();
   }
@@ -475,7 +476,7 @@ export class World extends Phaser.Scene {
 
   gearPreview(): string {
     const [c, ctx] = (() => { const c = document.createElement('canvas'); c.width = 96; c.height = 96; const x = c.getContext('2d')!; x.imageSmoothingEnabled = false; return [c, x] as const; })();
-    ctx.drawImage(this.canvases['hero'], 0, 0, 16, 16, 0, 0, 96, 96);
+    ctx.drawImage(this.canvases['hero'], 0, 0, HF, HF, 0, 0, 96, 96);
     return c.toDataURL();
   }
 
@@ -664,17 +665,26 @@ export class World extends Phaser.Scene {
     if (!want && this.mule) { this.mule.destroy(); this.mule = undefined; this.muleTrail = []; }
   }
 
+  /**
+   * The hero is 32 px tall with its feet at the bottom of the frame; the sprite's position is a
+   * point just above the feet, where the 10x7 collision box starts. `lift` raises the picture
+   * (riding, flying) without moving the box.
+   */
+  liftHero(lift: number) {
+    this.player.setOrigin(0.5, 0.75 + lift / HF).setOffset(HF / 2 - 5, HF * 0.75 + 1 + lift);
+  }
+
   toggleRide() {
     if (!this.s.gear['steed']) { toast(`You have no steed yet. ${gearList().find(g => g.id === 'steed')!.how}.`); return; }
     this.riding = !this.riding;
     if (this.riding) {
       this.horse = this.add.sprite(this.player.x, this.player.y, 'horse', '0');
       if (activePath() === 'angular') this.horse.setTint(0x6a6278); else if (activePath() === 'llm') this.horse.setTint(0x9ae8ff);
-      this.player.setOrigin(0.5, 0.5 + 6 / 16).setOffset(3, 9 + 6);
+      this.liftHero(6);
       toast(`${gearList().find(g => g.id === 'steed')!.name} answers your call. (H to dismount)`, 2000);
     } else {
       this.horse?.destroy(); this.horse = undefined;
-      this.player.setOrigin(0.5, 0.5).setOffset(3, 9);
+      this.liftHero(0);
     }
   }
 
@@ -688,7 +698,7 @@ export class World extends Phaser.Scene {
       this.dragon.setFrame(String(f));
     }
     if (this.horse) {
-      this.horse.setPosition(this.player.x, this.player.y - 6 + 3).setDepth(this.player.depth - 0.5);
+      this.horse.setPosition(this.player.x, this.player.y - 6 + 3).setDepth(this.player.depth + 0.5); // in front of the rider's legs
       if (moving) this.horse.anims.play('horse-' + this.facing, true);
       else { this.horse.anims.stop(); this.horse.setFrame({ down: '0', up: '2', right: '4', left: '6' }[this.facing]!); }
     }
@@ -1444,7 +1454,7 @@ export class World extends Phaser.Scene {
       body.checkCollision.none = true;
       this.dragonShadow = this.add.ellipse(this.player.x, this.player.y + 6, 22, 7, 0x000000, 0.28);
       this.dragon = this.add.sprite(this.player.x, this.player.y - 14, activePath() === 'angular' ? 'dragon-ng' : activePath() === 'llm' ? 'dragon-ai' : 'dragon', '0');
-      this.player.setOrigin(0.5, 0.5 + 20 / 16).setOffset(3, 9 + 20);
+      this.liftHero(20);
       this.cameras.main.shake(120, 0.003);
       toast(`${gearList().find(g => g.id === 'dragon')!.name} takes to the sky. (F to land)`, 2200);
     } else {
@@ -1455,7 +1465,7 @@ export class World extends Phaser.Scene {
       body.checkCollision.none = this.observer;
       this.dragon?.destroy(); this.dragon = undefined;
       this.dragonShadow?.destroy(); this.dragonShadow = undefined;
-      this.player.setOrigin(0.5, 0.5).setOffset(3, 9);
+      this.liftHero(0);
     }
   }
 
@@ -2293,7 +2303,7 @@ export class World extends Phaser.Scene {
     s.hp = maxHp(s); s.flasks = s.maxFlasks;
     const sprites: (keyof typeof A.ENEMIES)[] = ['snake', 'slime', 'imp', 'golem'];
     const names = [q.enemy, 'Off-by-One Imp', 'Null Slime', 'Mutable Golem', 'Recursion Serpent', 'Stack Wraith', 'Syntax Slime', 'Shadowed Name', 'Race Condition', 'Legacy Golem'];
-    const start = sprites.indexOf(q.sprite);
+    const start = Math.max(0, sprites.indexOf(q.sprite)); // camps with their own monster art start on the first sprite
     const foes = names.map((name, i) => ({ name, art: this.art('enemy-' + sprites[(start + i) % sprites.length]) }));
     const pool = [...q.questions, ...(q.deep ?? [])];
     const res = await runBattle({

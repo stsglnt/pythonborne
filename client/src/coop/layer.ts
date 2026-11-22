@@ -3,7 +3,8 @@
 import Phaser from 'phaser';
 import type { World } from '../world/World';
 import { coop, type Msg, type FlameInfo } from './client';
-import { composeHero, currentLook } from '../game/look';
+import { composeHero, currentLook, heroCanvas } from '../game/look';
+import { HF } from '../art/hero';
 import { LAYER_ORDER } from '../game/gear';
 import { type SaveState, saveState, saving, maxHp } from '../game/state';
 import { game } from '../game/service';
@@ -448,24 +449,24 @@ export class CoopLayer {
   private makePeer(look: Record<string, unknown> & { gear?: string[] }) {
     this.removePeer();
     const w = this.w;
-    const c = document.createElement('canvas'); c.width = 256; c.height = 16;
+    const c = heroCanvas();
     const layers = LAYER_ORDER.filter(l => look.gear?.includes(l.id) && w.canvases['gear-' + l.id])
-      .map(l => ({ canvas: w.canvases['gear-' + l.id], behindSide: l.behindSide }));
+      .map(l => ({ canvas: w.canvases['gear-' + l.id], behindSide: l.behindSide, offhand: l.offhand }));
     try { composeHero(c, { ...currentLook(w.s), ...(look as any) }, layers); } catch { composeHero(c, currentLook(w.s), []); }
     if (w.textures.exists('peer-hero')) { ['down', 'up', 'right', 'left'].forEach(d => w.anims.remove('peer-walk-' + d)); w.textures.remove('peer-hero'); }
     const tex = w.textures.addCanvas('peer-hero', c)!;
-    for (let i = 0; i < 16; i++) tex.add(String(i), 0, i * 16, 0, 16, 16);
+    for (let i = 0; i < 16; i++) tex.add(String(i), 0, i * HF, 0, HF, HF);
     for (const [dir, a, b] of [['down', 0, 1], ['up', 2, 3], ['right', 4, 5], ['left', 6, 7]] as const)
       w.anims.create({ key: 'peer-walk-' + dir, frames: [a, b, a + 8, b + 8].map(f => ({ key: 'peer-hero', frame: String(f) })), frameRate: 8, repeat: -1 });
     const at = coop.session?.role === 'phantom' ? (coop.session.world?.at as { x: number; y: number } | undefined) : undefined;
     const cx = at?.x ?? w.camp.x * TS + 8, cy = at?.y ?? (w.camp.y - 1) * TS + 8;
     this.target = { x: cx, y: cy, f: 'down', m: false };
     // a white phantom: pale blue, see-through, with a soft glow underneath
-    this.peer = w.add.sprite(cx, cy, 'peer-hero', '0').setTint(0xb8dcff, 0xb8dcff, 0x7fb8ff, 0x7fb8ff).setAlpha(0.8).setVisible(false);
+    this.peer = w.add.sprite(cx, cy, 'peer-hero', '0').setOrigin(0.5, 0.75).setTint(0xb8dcff, 0xb8dcff, 0x7fb8ff, 0x7fb8ff).setAlpha(0.8).setVisible(false);
     this.peer.setBlendMode(Phaser.BlendModes.SCREEN);
     this.peerGlow = w.add.circle(cx, cy + 2, 9, 0x5aa8ff, 0.22).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     w.tweens.add({ targets: this.peerGlow, alpha: 0.08, scale: 1.25, duration: 1100, yoyo: true, repeat: -1 });
-    this.peerLabel = w.add.text(cx, cy - 10, coop.session?.peer.handle ?? '', { fontFamily: 'Inter, system-ui, sans-serif', fontSize: '7px', color: '#9fd0ff', resolution: 4 }).setOrigin(0.5, 1).setDepth(19000).setVisible(false);
+    this.peerLabel = w.add.text(cx, cy - 25, coop.session?.peer.handle ?? '', { fontFamily: 'Inter, system-ui, sans-serif', fontSize: '7px', color: '#9fd0ff', resolution: 4 }).setOrigin(0.5, 1).setDepth(19000).setVisible(false);
   }
 
   private removePeer() { this.peerGlow?.destroy(); this.peerGlow = undefined; this.peer?.destroy(); this.peer = undefined; this.peerLabel?.destroy(); this.peerLabel = undefined; }
@@ -569,7 +570,7 @@ export class CoopLayer {
       this.peer.setDepth(this.peer.y);
       if (t.m) this.peer.anims.play('peer-walk-' + t.f, true);
       else { this.peer.anims.stop(); this.peer.setFrame(({ down: '0', up: '2', right: '4', left: '6' } as Record<string, string>)[t.f] ?? '0'); }
-      this.peerLabel?.setPosition(this.peer.x, this.peer.y - 9).setVisible(this.peer.visible);
+      this.peerLabel?.setPosition(this.peer.x, this.peer.y - 24).setVisible(this.peer.visible);
       this.peerGlow?.setPosition(this.peer.x, this.peer.y + 3).setDepth(this.peer.y - 1).setVisible(this.peer.visible);
     }
     // the tether: a phantom that strays too far fades back to its host

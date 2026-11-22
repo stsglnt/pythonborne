@@ -5,6 +5,7 @@
 //    rival; every wrong one stuns you for 7 seconds, which counts toward your time. First to five
 //    strikes wins. The rival answers at its own pace and makes its own mistakes.
 import type { Question, McqQuestion } from '../content/types';
+import { HF } from '../art/hero';
 import { layer, closeLayer, esc, richText, highlight, shuffle } from './overlay';
 import { MINIGAMES, playMini, medalFor, MEDALS, pathGames } from '../minigames';
 import { sheetImage, sheetPortrait } from '../game/look';
@@ -278,7 +279,7 @@ function race(o: DuelSetup, rival: Rival, qs: McqQuestion[], head: number): Prom
       const size = 40, dx = Math.round(x + ox - size / 2), dy = Math.round(GY - size + bob);
       if (who === 'me') {
         const fr = 4 + (Math.floor(t * 4) % 2);
-        g.drawImage(o.hero, fr * 16, 0, 16, 16, dx, dy, size, size);
+        g.drawImage(o.hero, fr * HF, 0, HF, HF, dx, dy, size, size);
       } else if (rivalImg) {
         g.drawImage(rivalImg, 2 * 16, (Math.floor(t * 4) % 2) * 16, 16, 16, dx, dy, size, size);
       }

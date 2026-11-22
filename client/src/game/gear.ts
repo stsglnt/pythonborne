@@ -4,7 +4,8 @@
 
 import type { SaveState } from './state';
 import { unlock } from './rules';
-import { strip, type Palette } from '../art/pixel';
+import type { Palette } from '../art/pixel';
+import { heroLayerStrip } from '../art/hero';
 import { activePath } from '../content';
 
 export type Unlock = { quest: string } | { boss: string } | { region: string };
@@ -149,51 +150,34 @@ export function checkGear(s: SaveState): GearDef[] {
   return earned;
 }
 
-// ---------- overlay art (8 frames, same order as the hero strip) ----------
-const pal: Palette = {
-  k: '#151018', b: '#3a6ea8', B: '#5a90c8', y: '#f0c840', S: '#d0d8e4', s: '#8b9bb4', d: '#5a6988', w: '#8a5a2e', W: '#b07a40', r: '#c0392b',
-};
-const pad = (rows: string[], top: number) => [...Array(top).fill('................'), ...rows];
-
-const hat = {
-  down: ['......kkkk......', '....kkbyybkk....', '...kbBbyybbbk...', '..kkkkkkkkkkkk..'],
-  up: ['......kkkk......', '....kkbbbbkk....', '...kbBbbbbbbk...', '..kkkkkkkkkkkk..'],
-  side: ['.......kkkk.....', '.....kkbyybk....', '....kbBbyybbk...', '...kkkkkkkkkkkk.'],
-};
-const shield = {
-  down: pad(['...........kkkkk', '...........kSySk', '...........ksysk', '...........ksssk', '...........ksyk.', '............kk..'], 7),
-  up: pad(['kkkkk...........', 'kssSk...........', 'kdddk...........', 'ksssk...........', '.kssk...........', '..kk............'], 7),
-  side: pad(['...kkk..........', '..kSsk..........', '..kssk..........', '..kssk..........', '...kk...........'], 7),
-};
+// ---------- overlay art (16 frames, same order as the hero strip, 32 px; see art/hero.ts) ----------
+// Python and Neon paths: the satchel. The Try/Except Shield has no layer any more: shields are a
+// wardrobe slot now (look.shield). The Angular path keeps its flintlock in the off hand.
+const pal: Palette = { k: '#2b1d2e', S: '#d0d8e4', s: '#8b9bb4', w: '#8a5a2e', W: '#b07a40', r: '#c0392b' };
 const satchel = {
-  down: pad(['..kkk...........', '.kwWwk..........', '.kwwwk..........', '..kkk...........'], 9),
-  up: pad(['...........kkk..', '..........kwWwk.', '..........kwwwk.', '...........kkk..'], 9),
-  side: pad(['.........kkk....', '........kwWwk...', '........kwwwk...', '.........kkk....'], 9),
+  down: { x: 7, y: 22, rows: ['.kkk.', 'kwWwk', 'kwwwk', 'kWwwk', '.kkk.'] },
+  up: { x: 20, y: 22, rows: ['.kkk.', 'kwWwk', 'kwwwk', 'kwwwk', '.kkk.'] },
+  side: { x: 9, y: 22, rows: ['.kkk.', 'kwWwk', 'kwwwk', 'kWwwk', '.kkk.'] },
 };
-const LAYERS: Record<string, { down: string[]; up: string[]; side: string[] }> = { 'py-hat': hat, 'try-shield': shield, satchel };
-// the Angular path: a flintlock in the off hand, a bandolier of red vials
 const pistol = {
-  down: pad(['............kkk.', '...........kSSSk', '..........kwkkk.', '..........kwk...', '...........k....'], 8),
-  up: pad(['.kkk............', 'kSSSk...........', '.kkkwk..........', '...kwk..........', '....k...........'], 8),
-  side: pad(['..kkkkk.........', '.kSSSSSk........', '..kkkwwk........', '.....kwk........', '......k.........'], 8),
+  down: { x: 20, y: 21, rows: ['.kkkk.', 'kSSSSk', '.kwkk.', '.kwk..', '..k...'] },
+  up: { x: 6, y: 21, rows: ['.kkkk.', 'ksSSSk', '..kkwk', '...kwk', '....k.'] },
+  side: { x: 16, y: 21, rows: ['kkkkkk.', 'kSSSSSk', '.kkwwk.', '...kwk.', '....k..'] },
 };
 const vials = {
-  down: pad(['..kkkkkkkkkkkk..', '..kwrkrkrkrkwk..', '...k.k.k.k.k....'], 9),
-  up: pad(['..kkkkkkkkkkkk..', '..kwwwwwwwwwwk..'], 9),
-  side: pad(['....kkkkkkkk....', '....kwrkrkrk....', '.....k.k.k......'], 9),
+  down: { x: 11, y: 21, rows: ['kkkkkkkkkk', 'kwrkrkrkwk', '.k.k.k.k..'] },
+  up: { x: 11, y: 22, rows: ['kkkkkkkkkk', 'kwwwwwwwwk'] },
+  side: { x: 11, y: 22, rows: ['kkkkkk', 'kwrkrk', '.k.k..'] },
 };
-const LAYERS_NG: Record<string, { down: string[]; up: string[]; side: string[] }> = { 'try-shield': pistol, satchel: vials };
+const LAYERS: Record<string, typeof satchel> = { satchel };
+const LAYERS_NG: Record<string, typeof satchel> = { 'try-shield': pistol, satchel: vials };
 
 export function makeGearStrip(id: string, path: 'python' | 'angular' | 'llm' = 'python'): HTMLCanvasElement | null {
   const l = (path === 'angular' ? LAYERS_NG : LAYERS)[id];
-  if (!l) return null;
-  return strip([
-    { rows: l.down }, { rows: l.down }, { rows: l.up }, { rows: l.up },
-    { rows: l.side }, { rows: l.side }, { rows: l.side, flip: true }, { rows: l.side, flip: true },
-  ], pal);
+  return l ? heroLayerStrip(l, pal) : null;
 }
 
-/** Layers drawn on the hero, in draw order. 'behindSide': drawn under the body when facing sideways. */
-export const LAYER_ORDER: { id: string; behindSide?: boolean }[] = [
-  { id: 'satchel' }, { id: 'try-shield', behindSide: true },
+/** Layers drawn on the hero, in draw order. 'behindSide': drawn under the body when facing sideways; 'offhand': hidden while a shield is worn. */
+export const LAYER_ORDER: { id: string; behindSide?: boolean; offhand?: boolean }[] = [
+  { id: 'satchel' }, { id: 'try-shield', offhand: true },
 ];

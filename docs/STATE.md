@@ -37,7 +37,7 @@ Every field of `SaveState` (`client/src/game/state.ts`) is either **server-owned
 | `broken`, `cutBushes` | client | breaking tiles and cutting bushes (what drops from them is a `claim`) |
 | `maps`, `seenSteles` | client | map fog |
 | `tome` | client | collected tips |
-| `look`, `hiddenGear` | client | cosmetics (the server checks unlocks) |
+| `look`, `hiddenGear` | client | cosmetics (the server checks unlocks); `look.shield` is optional, missing means none (or the kite shield for old saves with the Try/Except Shield) |
 | `seenIntro`, `updatedAt`, `version` | client | bookkeeping |
 
 ## Notes

@@ -1,6 +1,7 @@
 // The Eternal City of Legacy: a side-scrolling rooftop run under a false night sky.
 // Runs in its own overlay; World supplies callbacks for the warden fights and the boss.
 import { layer, closeLayer, esc, toast } from '../ui/overlay';
+import { HF } from '../art/hero';
 import { LEVEL, OLD_WARD_LEVEL } from './level';
 import { isTouch } from '../ui/touch';
 import { RUN_EVERY, RUN_MAX, RUN_MIN, sampleAt } from '../game/echo';
@@ -455,7 +456,7 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
         const base = P.face > 0 ? 4 : 6;
         const moving = Math.abs(P.vx) > 1 && P.ground;
         const fr = !P.ground ? base + 1 : moving ? [base, base + 1, base + 8, base + 9][Math.floor(t * 9) % 4] : base;
-        g.drawImage(h.hero, fr * 16, 0, 16, 16, Math.floor(P.x - camX - 8), Math.floor(P.y - 16), 16, 16);
+        g.drawImage(h.hero, fr * HF, 0, HF, HF, Math.floor(P.x - camX - HF / 2), Math.floor(P.y - HF), HF, HF);
       }
       if (hammer && hammer.state === 'swing' && headPos().z >= 0) drawHammer(); // coming at you
       // spirit motes
@@ -638,7 +639,7 @@ export function playDescent(hero: HTMLCanvasElement, th: CityTheme = ETERNAL_CIT
       g.fillStyle = '#4a4458'; g.fillRect(VW / 2 - 34, ly, 68, 6);
       g.fillStyle = '#6a6480'; g.fillRect(VW / 2 - 34, ly, 68, 2);
       g.fillStyle = `rgba(${th.trap.glow},${0.4 + 0.3 * Math.sin(t * 4)})`; g.fillRect(VW / 2 - 20, ly + 2, 40, 2);
-      g.drawImage(hero, 0, 0, 16, 16, VW / 2 - 16, ly - 32, 32, 32);
+      g.drawImage(hero, 0, 0, HF, HF, VW / 2 - 16, ly - 32, 32, 32);
       // title
       if (t > 4.6) {
         const a = Math.min(1, (t - 4.6) / 1.2) * (t > 7.6 ? Math.max(0, 1 - (t - 7.6)) : 1);

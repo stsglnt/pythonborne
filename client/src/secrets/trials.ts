@@ -1,6 +1,7 @@
 // The hidden trials: four small arcade games (a lane runner, a flyer, a climber and a platformer)
 // dressed in each land's colours. They share one shell: overlay, scaling, input, lives and HUD.
 import { layer, closeLayer, esc } from '../ui/overlay';
+import { HF } from '../art/hero';
 import { isTouch } from '../ui/touch';
 import type { SecretPlace } from '../content/secrets';
 
@@ -143,7 +144,8 @@ const box = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: nu
 };
 function heroAt(g: CanvasRenderingContext2D, hero: HTMLCanvasElement, frame: number, x: number, y: number, size: number, blink: boolean) {
   if (blink && Math.floor(performance.now() / 80) % 2) return;
-  g.drawImage(hero, frame * 16, 0, 16, 16, Math.round(x - size / 2), Math.round(y - size), size, size);
+  size = HF; // the 32 px hero is drawn 1:1 so its pixels stay crisp
+  g.drawImage(hero, frame * HF, 0, HF, HF, Math.round(x - size / 2), Math.round(y - size), size, size);
 }
 function coinAt(g: CanvasRenderingContext2D, th: Theme, x: number, y: number, s: number, t: number) {
   const w = Math.max(1, Math.abs(Math.cos(t * 4)) * 5 * s);

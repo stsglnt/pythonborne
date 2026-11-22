@@ -233,107 +233,11 @@ export function makeFlaskIcon(level: 1 | 2 | 3): HTMLCanvasElement {
 
 // ---------- Characters ----------
 export const heroPal: Palette = {
-  k: '#151018', h: '#8b9bb4', H: '#d0d9e8', d: '#5a6988', e: '#f0d070',
+  k: '#2b1d2e', h: '#8b9bb4', H: '#d0d9e8', d: '#5a6988', e: '#f0d070',
   c: '#a8323e', C: '#6e1f2a', b: '#5a4430', y: '#e8c170', l: '#3b3346', W: '#f4f0e8',
   s: '#f2c8a0', S: '#d8a07a', E: '#241a26', a: '#6a4428', A: '#4a2e1a', f: '#e0b050', F: '#a8782a', o: '#5a3a28',
 };
-// 16x16 hero: rows 0-7 head (face + hair), 8-12 torso (scarf, pauldron, belted tunic), 13-15 legs and boots.
-export const heroDown = [
-  '................',
-  '....kkkkkkkk....',
-  '...kaaaaaaaAk...',
-  '...kaAaaaaAak...',
-  '...kassssssak...',
-  '...kasEssEsak...',
-  '...kSssssssSk...',
-  '....kSssssSk....',
-  '...kkffffffkk...',
-  '..kbbkfFFfkcck..',
-  '.kbbckcyyckccck.',
-  '.ksckcbybbckcsk.',
-  '..kkkCCCCCCkkk..',
-  '....kllk.kllk...',
-  '....kook.kook...',
-  '....kkkk.kkkk...',
-];
-export const heroDownB = [...heroDown.slice(0, 13), '....kllk.kllk...', '....kkkk.kook...', '.........kkkk...'];
-export const heroUp = [
-  '................',
-  '....kkkkkkkk....',
-  '...kaaaaaaaAk...',
-  '...kaaaaaaaAk...',
-  '...kaAaaaaaAk...',
-  '...kaaaaaaaAk...',
-  '...kAaaaaaaAk...',
-  '....kAaaaaAk....',
-  '...kkffffffkk...',
-  '..kcckcffckbbk..',
-  '.kccckccFckcbbk.',
-  '.ksckcCcFCckcsk.',
-  '..kkkCCCCCCkkk..',
-  '....kllk.kllk...',
-  '....kook.kook...',
-  '....kkkk.kkkk...',
-];
-export const heroUpB = [...heroUp.slice(0, 13), '....kllk.kllk...', '....kook.kkkk...', '....kkkk........'];
-export const heroSide = [
-  '................',
-  '.....kkkkkkk....',
-  '....kaaaaaaak...',
-  '...kAaaaaaaak...',
-  '...kaaaassssk...',
-  '...kaaaassEsk...',
-  '...kaaaSssssk...',
-  '....kaaSssSk....',
-  '....kkffffkk....',
-  '..kFfkccccyck...',
-  '...kcccCcccck...',
-  '...kcbbysbbk....',
-  '...kkCCCCCCk....',
-  '.....kllkllk....',
-  '.....kookook....',
-  '.....kkkkkkk....',
-];
-export const heroSideB = [...heroSide.slice(0, 13), '....kllk.kllk...', '...kook...kook..', '...kkkk...kkkk..'];
-/** full helmet head (rows 0-7), recoloured by each helm's palette */
-export const helmRows = { down: [
-  '................',
-  '....kkkkkkkk....',
-  '...kHHhhhhhdk...',
-  '...kHhhhhhhdk...',
-  '...khhhhhhhdk...',
-  '...kkeekkeekk...',
-  '...kdhhhhhhdk...',
-  '....kddddddk....',
-], up: [
-  '................',
-  '....kkkkkkkk....',
-  '...kHHhhhhhdk...',
-  '...kHhhhhhhdk...',
-  '...khhhhhhhdk...',
-  '...khhhhhhhdk...',
-  '...kdhhhhhhdk...',
-  '....kddddddk....',
-], side: [
-  '................',
-  '.....kkkkkkk....',
-  '....kHHhhhhhk...',
-  '...kHhhhhhhdk...',
-  '...khhhhkeekk...',
-  '...khhhhhhhdk...',
-  '...kdhhhhhhhk...',
-  '....kddddddk....',
-] };
-
-/** frames: 0-1 down, 2-3 up, 4-5 right, 6-7 left */
-export function makeHero(): HTMLCanvasElement {
-  return strip([
-    { rows: heroDown }, { rows: heroDownB },
-    { rows: heroUp }, { rows: heroUpB },
-    { rows: heroSide }, { rows: heroSideB },
-    { rows: heroSide, flip: true }, { rows: heroSideB, flip: true },
-  ], heroPal);
-}
+// the hero itself is drawn by art/hero.ts (32 px); heroPal is its base palette
 
 const snake = {
   pal: { k: '#151018', g: '#5a9e4b', G: '#9ad66f', n: '#2f5e2c', w: '#f0e060', r: '#d04040' } as Palette,

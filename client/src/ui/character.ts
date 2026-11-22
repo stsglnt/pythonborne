@@ -1,6 +1,7 @@
 // Character screen (Souls-style): rotating preview, wardrobe (purely visual) and stats.
 
 import { regions, regionById } from '../content';
+import { HF } from '../art/hero';
 import { CHARMS } from '../content/npcs';
 import { AMULETS } from '../content/amulets';
 import { accessoryImg } from '../art/accessories';
@@ -65,7 +66,7 @@ export function openCharacter(s: SaveState, heroCanvas: () => HTMLCanvasElement,
       pctx.fillStyle = 'rgba(0,0,0,.45)';
       pctx.beginPath(); pctx.ellipse(96, 180, 62, 9, 0, 0, Math.PI * 2); pctx.fill();
       const f = DIRS[dir].f + walk;
-      pctx.drawImage(heroCanvas(), f * 16, 0, 16, 16, 0, 0, 192, 192);
+      pctx.drawImage(heroCanvas(), f * HF, 0, HF, HF, 0, 0, 192, 192);
       $('.dirName').textContent = DIRS[dir].name;
     }
 
