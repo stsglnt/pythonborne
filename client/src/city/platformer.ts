@@ -3,6 +3,7 @@
 import { layer, closeLayer, esc, toast } from '../ui/overlay';
 import { LEVEL } from './level';
 import { isTouch } from '../ui/touch';
+import { RUN_EVERY, RUN_MAX, RUN_MIN, sampleAt } from '../game/echo';
 
 const TS = 16, VW = 480, VH = 272;
 const GRAV = 980, JUMP = 345, RUN = 115, MAXFALL = 420;
@@ -20,7 +21,13 @@ export interface CityHooks {
   chestOpened: boolean;
   /** grant the chest's loot; returns a short line describing it */
   openChest: () => string;
+  /** other players' runs of this city, replayed as faint ghosts (arrives whenever the server answers) */
+  echoes?: () => Promise<CityEcho[]>;
+  /** your own run, handed over when you leave (positions every RUN_EVERY ms) */
+  recorded?: (points: number[][]) => void;
 }
+/** someone else's run: their (already pale) hero strip and positions every `every` ms */
+export interface CityEcho { hero: HTMLCanvasElement; every: number; points: number[][] }
 export type CityResult = 'left' | 'died' | 'won' | 'roots';
 
 /** what makes one hidden city look and read differently from another; the mechanics stay the same */
@@ -130,6 +137,64 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
     let paused = false, done = false, camX = 0, t = 0, fade = 1, deaths = 0;
     const startTime = performance.now();
 
+    // ---------- echoes: other players' runs, and recording yours ----------
+    // At least one ghost runs with you whenever anyone else has run this city. One that falls far behind
+    // or races off screen catches up: it reappears from the moment its runner passed where you are now.
+    const run: number[][] = [];
+    let recT = 0, recOff = false;
+    type Shade = { e: CityEcho; img: HTMLCanvasElement; t: number; fade: number; away: number };
+    const shades: Shade[] = [];
+    let echoList: CityEcho[] = [], echoNext = 0;
+    const addShade = () => {
+      if (!echoList.length) return;
+      const e = echoList[echoNext++ % echoList.length];
+      const sh: Shade = { e, img: e.hero, t: 0, fade: 0, away: 0 };
+      catchUp(sh);
+      shades.push(sh);
+    };
+    /** move a ghost to the first moment its runner was near you */
+    function catchUp(sh: Shade) {
+      const pts = sh.e.points;
+      let best = -1;
+      for (let i = 0; i < pts.length - 8; i++) {
+        const dx = pts[i][0] - P.x;
+        if (dx > -90 && dx < 140 && Math.abs(pts[i][1] - P.y) < 64) { best = i; break; }
+      }
+      sh.t = Math.max(0, best) * sh.e.every; sh.fade = 0; sh.away = 0;
+    }
+    if (h.echoes) void h.echoes().then(list => {
+      echoList = list.filter(e => e.points.length >= 20);
+      for (let k = 0; k < Math.min(2, echoList.length); k++) addShade();
+    }).catch(() => {});
+    function echoTick(dt: number) {
+      // your own run (the steps near the root door are never kept)
+      if (root && Math.hypot(P.x - root.x, P.y - root.y) < 72) recOff = true;
+      if (!recOff && run.length < RUN_MAX) {
+        recT += dt * 1000;
+        while (recT >= RUN_EVERY) { recT -= RUN_EVERY; run.push([Math.round(Math.max(0, P.x)), Math.round(Math.max(0, P.y))]); }
+      }
+      for (const sh of shades) {
+        sh.t += dt * 1000;
+        const s = sampleAt(sh.e.points, sh.e.every, sh.t);
+        const off = Math.abs(s.x - P.x) > VW * 0.75;
+        sh.away = off ? sh.away + dt : 0;
+        sh.fade = Math.min(1, sh.fade + dt * 1.5);
+        if (s.done || sh.away > 3) catchUp(sh);
+      }
+    }
+    function drawShades() {
+      for (const sh of shades) {
+        const s = sampleAt(sh.e.points, sh.e.every, sh.t);
+        if (root && Math.hypot(s.x - root.x, s.y - root.y) < 72) continue;
+        const face = s.dx < -0.3 ? -1 : 1, air = Math.abs(s.dy) > 1.5, moving = Math.abs(s.dx) > 0.3;
+        const base = face > 0 ? 4 : 6;
+        const fr = air ? base + 1 : moving ? [base, base + 1, base + 8, base + 9][Math.floor(t * 9) % 4] : base;
+        g.globalAlpha = 0.55 * sh.fade;
+        g.drawImage(sh.img, fr * 16, 0, 16, 16, Math.floor(s.x - camX - 8), Math.floor(s.y - 16), 16, 16);
+      }
+      g.globalAlpha = 1;
+    }
+
     function boxHits(x: number, y: number, w: number, hgt: number) {
       const x0 = Math.floor((x - w / 2) / TS), x1 = Math.floor((x + w / 2 - 0.01) / TS);
       const y0 = Math.floor((y - hgt) / TS), y1 = Math.floor((y - 0.01) / TS);
@@ -181,6 +246,7 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
 
     function update(dt: number) {
       t += dt; fade = Math.max(0, fade - dt * 1.5); P.inv = Math.max(0, P.inv - dt);
+      echoTick(dt);
       const dir = (keys.has('left') ? -1 : 0) + (keys.has('right') ? 1 : 0);
       P.vx = dir * RUN; if (dir) P.face = dir;
       if (P.kb > 0) { P.kb -= dt; P.vx = P.kbvx; }
@@ -379,6 +445,7 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
           g.globalAlpha = 1;
         }
       }
+      drawShades();
       // player (hero sheet: frames 4/5 right, 6/7 left; 8+ for the second half of the walk)
       if (!(P.inv > 0 && Math.floor(t * 12) % 2)) {
         const base = P.face > 0 ? 4 : 6;
@@ -498,6 +565,7 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
       window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', onUp, true); window.removeEventListener('resize', resize);
       closeLayer(el);
       void deaths; void startTime;
+      if (run.length >= RUN_MIN) { try { h.recorded?.(run); } catch { /* never block leaving */ } }
       resolve(r);
     }
 

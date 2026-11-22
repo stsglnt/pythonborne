@@ -38,6 +38,7 @@ import { isOpen, dialog, esc, toast, banner, shuffle, layer, closeLayer } from '
 import { runBattle } from '../ui/battle';
 import { coop } from '../coop/client';
 import { CoopLayer } from '../coop/layer';
+import { EchoLayer, cityEchoes } from './echoes';
 import { campQuestions, bossPlan } from '../game/difficulty';
 import { MINIGAMES, playMini, medalFor, MEDALS, pathGames, type MiniGame } from '../minigames';
 import { NPCS, CHARMS, charmById, type Npc } from '../content/npcs';
@@ -181,6 +182,7 @@ export class World extends Phaser.Scene {
   /** a phantom in someone else's world: like observer (nothing saved, nothing touched) but at walking speed */
   ghost = false;
   coopLayer!: CoopLayer;
+  echoes?: EchoLayer;
   riding = false;
   shrineStones = new Map<string, Phaser.GameObjects.Image>();
   npcObjs: Phaser.GameObjects.GameObject[] = [];
@@ -322,6 +324,7 @@ export class World extends Phaser.Scene {
     this.observerUi();
     this.spawnPhantoms();
     this.coopLayer = new CoopLayer(this);
+    this.echoes = new EchoLayer(this);
     if (data?.coopReturn) { const r = data.coopReturn; this.time.delayedCall(600, () => this.guard(() => this.coopLayer.returned(r))); }
     this.time.addEvent({ delay: 30000, loop: true, callback: () => { if (!this.busy && !isOpen()) this.spawnPhantoms(); } });
     this.time.addEvent({ delay: 2200, loop: true, callback: () => this.wanderPhantoms() });
@@ -1180,6 +1183,7 @@ export class World extends Phaser.Scene {
           saveState(s, true);
           return C.chestLine;
         },
+        ...cityEchoes(this, C.theme.backdrop === 'oldward' ? 'city:oldward' : 'city:eternal'),
       }, C.theme);
       this.hostBusy(false);
       const lf = this.wmap.lift!;
@@ -1866,6 +1870,7 @@ export class World extends Phaser.Scene {
     this.syncMapMarker();
     this.fogFollow();
     this.coopLayer?.update(dt);
+    this.echoes?.update(dt);
     if (this.busy || isOpen()) {
       body.setVelocity(0, 0);
       this.player.anims.stop();

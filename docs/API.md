@@ -34,6 +34,20 @@ This is the HTTP contract the FastAPI server will implement. It mirrors `GameSer
 | `GET /leaderboard` | leaderboard | – | `{ entries: Entry[] }` |
 | `PUT /me/leaderboard` | opt in/out | `{ on, handle }` | `{ entry? }` |
 
+## Echoes (other players' footsteps)
+
+Short recorded walks, replayed as faint ghosts in other players' worlds. They never touch progress. Both need sign-in.
+
+| Method and path | Body / query | Returns |
+|---|---|---|
+| `POST /v1/me/echoes` | `{ area, kind: "walk" \| "run", every, points: [[x, y], …], look }` | `201 { ok }` |
+| `GET /v1/echoes` | `?area=<region id or city:eternal / city:oldward>&kind=walk\|run&n=6` | `[{ id, kind, every, points, look }]` |
+
+- `points` are pixel positions, one every `every` ms (map walks: 200 ms, at most 40 s; platformer runs: 125 ms, whole run). 10 to 8000 points, at most 80 KB.
+- `look` is the walker's outfit (`currentLook` plus visible gear ids). Never a name or id.
+- The server keeps each player's newest 4 walks and 2 runs per area and drops anything older than 30 days.
+- `GET` returns random recordings by other players, at most one per player, never your own.
+
 ## How the server trusts claims
 
 The `ctx` fields of a `Claim` (`first`, `coins`, `slain`, `level`, `runs`, `from`/`to`) are what the browser computes today. The server must not trust them:

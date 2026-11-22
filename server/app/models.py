@@ -66,3 +66,16 @@ class CoopReward(Base):
     event: Mapped[str] = mapped_column(String(80))
     claimed: Mapped[bool] = mapped_column(Boolean, default=False)
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Echo(Base):
+    """A short stretch of someone's walk (or a whole platformer run), replayed as a faint ghost in other players' worlds.
+    Only positions and the walker's look are kept. Old ones are pruned on upload."""
+
+    __tablename__ = "echoes"
+    id: Mapped[int] = mapped_column(BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True)
+    player_id: Mapped[str] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"), index=True)
+    area: Mapped[str] = mapped_column(String(40), index=True)
+    kind: Mapped[str] = mapped_column(String(8))
+    data: Mapped[dict] = mapped_column(JsonType)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
