@@ -89,9 +89,45 @@ export const GEAR_ANGULAR: GearDef[] = [
   { id: 'golden-sword', name: 'Moonlit Blade of the Full Stack', slot: 'weapon', unlock: { region: 'the-end' }, how: 'Fell every great enemy of the city',
     effect: 'Your sword sweeps twice as wide and leaves a pale glow.', lore: 'Tempered in every question you answered under the red moon.' },
 ];
+/**
+ * The Neon Path's gear: the same ids (so every effect works unchanged), earned across three districts
+ * of the rain-soaked city. A Tracer's kit.
+ */
+export const GEAR_LLM: GearDef[] = [
+  { id: 'frontend-cape', name: 'Full-Stack Trenchcoat', slot: 'cape', unlock: 'start', how: 'Your origin',
+    effect: 'None. It reminds you where you came from.', lore: 'Frontend in one pocket, backend in the other. You can build anything. Now you want to build with minds that are not yours.' },
+  { id: 'try-shield', name: 'Grounding Shield', slot: 'offhand', unlock: { quest: 'nr-limits' }, how: 'Clear the camp of hallucinations and jagged intelligence',
+    effect: 'Catches the first wrong answer of every battle.', lore: 'Etched with a single rule: answer only from the source, and say when you do not know.' },
+  { id: 'satchel', name: 'Token Pouch', slot: 'belt', unlock: { boss: 'nr-hawker' }, how: 'Fell the Token Hawker (tokens, sampling, the API)',
+    effect: '+1 flask.', lore: 'Every coin inside is worth about four characters.' },
+  { id: 'py-hat', name: 'Tracer\'s Visor', slot: 'head', unlock: { boss: 'nr-boss' }, how: 'Fell Mirrorface (the Rainline)',
+    effect: '+10% embers from every correct answer. Also unlocks the visor in your wardrobe.', lore: 'A neon slit that shows confidence and correctness as two different colours.' },
+  { id: 'steed', name: 'Neon Courser', slot: 'companion', unlock: { boss: 'nr-boss' }, how: 'Fell Mirrorface (the Rainline)',
+    effect: 'A hover-bike. Press H to ride: almost twice as fast.', lore: 'It streams down the skyway one token at a time, and never waits for the full answer.' },
+  { id: 'dragon', name: 'Glidecar', slot: 'companion', unlock: { boss: 'nr-jagged' }, how: 'Find the hidden courtyard in the Rainline and fell the Jagged One',
+    effect: 'A flying car. Press F to fly: three times faster, over towers, water and walls.', lore: 'It was idling in the rain behind the Jagged One. Nobody has come back for it.' },
+  { id: 'decorator-cloak', name: 'Context Cloak', slot: 'body', unlock: { boss: 'mv-middle' }, how: 'Fell the Drowned Middle (context)',
+    effect: '+10% damage against bosses: it wraps every strike.', lore: 'Lined with exactly the tokens you need, and not one more.' },
+  { id: 'messenger-boots', name: 'Streaming Boots', slot: 'feet', unlock: { quest: 'mv-tools' }, how: 'Clear the camp of tool use',
+    effect: 'Walk 20% faster.', lore: 'Each step lands before the last one has finished echoing.' },
+  { id: 'fastapi-staff', name: 'Orchestrator\'s Baton', slot: 'weapon', unlock: { boss: 'mv-boss' }, how: 'Fell Mnemos (the Memory Vaults)',
+    effect: 'Critical hits after 2 correct answers in a row instead of 3.', lore: 'One flick and the workers fan out; another and their answers come back in order.' },
+  { id: 'pack-mule', name: 'Subagent Drone', slot: 'companion', unlock: { quest: 'mv-agents' }, how: 'Clear the camp of agent patterns',
+    effect: 'A companion that follows you and carries +2 flasks.', lore: 'It works in its own context and only tells you what matters.' },
+  { id: 'replica-amulet', name: 'Guardrail Charm', slot: 'body', unlock: { boss: 'zs-hacker' }, how: 'Fell the Reward Hacker (post-training, security)',
+    effect: 'Every battle starts with a Ward already active.', lore: 'Layer upon layer. No single one is perfect; together they hold.' },
+  { id: 'lantern', name: 'Interpretability Lamp', slot: 'offhand', unlock: { quest: 'zs-attn' }, how: 'Clear the camp of transformer internals',
+    effect: 'Hollow trees glitter so you can find hidden loot.', lore: 'Shine it on the weights and, for a moment, you can see which head is looking where.' },
+  { id: 'compass', name: 'Router\'s Compass', slot: 'offhand', unlock: { boss: 'zs-boss' }, how: 'Fell Paragon (the Maker\'s Ziggurat)',
+    effect: 'Resting at a campfire grants a Skip Flask II (up to 3).', lore: 'It always points to the cheapest model that can do the job.' },
+  { id: 'fullstack-armor', name: 'AI Engineer\'s Duster', slot: 'body', unlock: { boss: 'zs-boss' }, how: 'Fell Paragon (the Maker\'s Ziggurat)',
+    effect: 'Unlocks the AI Engineer\'s Duster look. You build with minds now.', lore: 'Long, dark and wet with neon rain. Every pocket holds an eval.' },
+  { id: 'golden-sword', name: 'Neon Blade of the Last Token', slot: 'weapon', unlock: { region: 'the-end' }, how: 'Fell every great enemy of the city',
+    effect: 'Your sword sweeps twice as wide and leaves a cyan glow.', lore: 'It ends every sequence it touches.' },
+];
 /** the gear of the path being played */
-export const gearList = (): GearDef[] => (activePath() === 'angular' ? GEAR_ANGULAR : GEAR);
-/** texture key for a gear layer on the path being played */
+export const gearList = (): GearDef[] => (activePath() === 'angular' ? GEAR_ANGULAR : activePath() === 'llm' ? GEAR_LLM : GEAR);
+/** texture key for a gear layer on the path being played (the Neon Path wears the Python path's layers) */
 export const gearTex = (id: string) => (activePath() === 'angular' ? 'gear-ng-' : 'gear-') + id;
 
 export const owned = (s: SaveState, id: string) => !!s.gear?.[id];
@@ -148,7 +184,7 @@ const vials = {
 };
 const LAYERS_NG: Record<string, { down: string[]; up: string[]; side: string[] }> = { 'try-shield': pistol, satchel: vials };
 
-export function makeGearStrip(id: string, path: 'python' | 'angular' = 'python'): HTMLCanvasElement | null {
+export function makeGearStrip(id: string, path: 'python' | 'angular' | 'llm' = 'python'): HTMLCanvasElement | null {
   const l = (path === 'angular' ? LAYERS_NG : LAYERS)[id];
   if (!l) return null;
   return strip([

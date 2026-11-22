@@ -5,6 +5,7 @@
 import type { Question } from './types';
 import { hard } from './dsl';
 import { ANGULAR_BRUTAL } from './angular/brutal';
+import { LLM_BRUTAL } from './llm/brutal';
 
 const B = (boss: string) => (n: number) => `brutal.${boss}.${n}`;
 
@@ -113,4 +114,4 @@ export const BRUTAL_VERIFY: Record<string, { code: string; out: string }> = {
   [tl(7)]: { code: 'from unittest.mock import Mock\nm = Mock()\nm(1)\ntry:\n    m.assert_called_once_with(2)\nexcept AssertionError:\n    print("ok")', out: 'ok' },
 };
 
-Object.assign(BRUTAL, ANGULAR_BRUTAL);
+Object.assign(BRUTAL, ANGULAR_BRUTAL, LLM_BRUTAL);

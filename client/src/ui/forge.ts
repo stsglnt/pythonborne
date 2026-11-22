@@ -77,7 +77,8 @@ export async function runCode(code: string, tests: string): Promise<{ status: st
 
 const WEAPON_NAMES = ['Rusty Iterator', 'Iterator', 'Honed Iterator', 'Tempered Blade', 'Serpent Fang', 'Pythonic Edge', 'Zen Greatsword'];
 const WEAPON_NAMES_NG = ['Rusty Cleaver', 'Serrated Cleaver', 'Honed Cleaver', 'Whip-Cane', 'Closure Blade', 'Moonlit Selector', 'Blade of the Zoneless'];
-export const weaponName = (lvl: number) => { const names = activePath() === 'angular' ? WEAPON_NAMES_NG : WEAPON_NAMES; return `${names[Math.min(lvl, names.length - 1)]}${lvl ? ` +${lvl}` : ''}`; };
+const WEAPON_NAMES_AI = ['Bent Rebar', 'Shock Baton', 'Tuned Baton', 'Arc Blade', 'Neon Edge', 'Attention Blade', 'Blade of the Last Token'];
+export const weaponName = (lvl: number) => { const names = activePath() === 'angular' ? WEAPON_NAMES_NG : activePath() === 'llm' ? WEAPON_NAMES_AI : WEAPON_NAMES; return `${names[Math.min(lvl, names.length - 1)]}${lvl ? ` +${lvl}` : ''}`; };
 
 export function openForge(forge: Forge, s: SaveState): Promise<void> {
   return new Promise(resolve => {

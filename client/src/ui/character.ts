@@ -29,7 +29,7 @@ export function openCharacter(s: SaveState, heroCanvas: () => HTMLCanvasElement,
 
     const el = layer(`<div class="panel char">
       <div class="row" style="justify-content:space-between;align-items:baseline">
-        <div><div class="title">Character</div><div class="subtitle" style="margin-bottom:6px">${esc(rankTitle(landsCleared(s), s.path))} · walking ${s.path === 'angular' ? 'the Angular Path' : 'the Python Path'} of the Full-Stack</div></div>
+        <div><div class="title">Character</div><div class="subtitle" style="margin-bottom:6px">${esc(rankTitle(landsCleared(s), s.path))} · walking ${s.path === 'llm' ? 'the Neon Path of the AI engineer' : s.path === 'angular' ? 'the Angular Path of the Full-Stack' : 'the Python Path of the Full-Stack'}</div></div>
         <button class="btn close"><span class="kbd">Esc</span>Close</button>
       </div>
       <div class="char-grid">

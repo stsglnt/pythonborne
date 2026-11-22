@@ -14,16 +14,18 @@ import { LEGACY_QS, LEGACY_HARD, LEGACY_WRITES } from './legacy';
 import { BRUTAL } from './brutal';
 import { SECRET_PLACES } from './secrets';
 import { ANGULAR_REGIONS } from './angular';
+import { LLM_REGIONS } from './llm';
 import { OW_QS, OW_HARD } from './angular/oldward';
 
 /**
  * Paths: separate worlds with their own lands and their own save progress (nothing carries over).
  * Each path's lands are in travel order: a land's east gate leads to the next one.
  */
-export type PathId = 'python' | 'angular';
+export type PathId = 'python' | 'angular' | 'llm';
 export const PATHS: Record<PathId, Region[]> = {
   python: [pythonCore, deepPython, webServices, fastapiRegion, rdbms, nosql, workshop, design, sky],
   angular: ANGULAR_REGIONS,
+  llm: LLM_REGIONS,
 };
 export const PATH_IDS = Object.keys(PATHS) as PathId[];
 /** every land of every path */
@@ -36,8 +38,8 @@ export function setActivePath(p: PathId | undefined) {
   if (next === active && regions[0] === PATHS[next][0]) return;
   active = next;
   regions.splice(0, regions.length, ...PATHS[next]);
-  // the Angular path wears its own gothic UI skin (see ui/overlay.ts)
-  if (typeof document !== 'undefined') document.body?.classList.toggle('path-angular', next === 'angular');
+  // the Angular path wears its own gothic UI skin, the Neon Path a neon one (see ui/overlay.ts)
+  if (typeof document !== 'undefined') { document.body?.classList.toggle('path-angular', next === 'angular'); document.body?.classList.toggle('path-llm', next === 'llm'); }
 }
 export const activePath = () => active;
 /** the starting land of the path being played */

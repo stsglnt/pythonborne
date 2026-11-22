@@ -29,7 +29,7 @@ export interface Row extends Entry { id: string; me: boolean }
 export type Published = Entry & { paths: Partial<Record<PathId, Omit<Entry, 'handle'>>> };
 
 const mainBosses = (p: PathId) => PATHS[p].flatMap(r => r.bosses.filter(b => !b.field && !b.hidden).map(b => b.id));
-const goldsMax = (p: PathId) => (p === 'angular' ? 16 : 18);
+const goldsMax = (p: PathId) => (p === 'angular' ? 16 : p === 'llm' ? 6 : 18);
 /** the save of one path: the one being played, or the one asleep in s.paths */
 const saveOf = (s: SaveState, p: PathId): SaveState | undefined => ((s.path ?? 'python') === p ? s : (s.paths?.[p] as SaveState | undefined));
 
@@ -44,8 +44,9 @@ function pathEntry(s: SaveState, p: PathId): Omit<Entry, 'handle'> {
     startedAt: s.startedAt ?? Date.now(),
     lands: felled.length,
     furthest,
-    wyrm: !!s.bosses?.[p === 'angular' ? 'js-leech' : 'pc-wyrm']?.defeated,
-    elderhorn: !!s.bosses?.[p === 'angular' ? 'ow-boss' : 'lg-boss']?.defeated,
+    wyrm: !!s.bosses?.[p === 'angular' ? 'js-leech' : p === 'llm' ? 'nr-jagged' : 'pc-wyrm']?.defeated,
+    // the Neon Path has no hidden city: its feat is the spirit at the top of the Ziggurat
+    elderhorn: !!s.bosses?.[p === 'angular' ? 'ow-boss' : p === 'llm' ? 'sx-ai-dream' : 'lg-boss']?.defeated,
     golds: Object.values(s.minis ?? {}).filter(m => m.medal >= 3).length,
     level: s.level,
     lastAt: Math.max(0, ...felled.map(id => s.bosses[id]?.at ?? 0)),

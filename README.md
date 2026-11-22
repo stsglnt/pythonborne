@@ -140,12 +140,16 @@ Add to a quest's `questions` array. Answers are shuffled at runtime, so `answer:
 Ids must be unique (phantoms are tracked by id). Run `npm run check` after editing.
 
 ## Paths (separate worlds)
-At a new game you pick a path; at any campfire (or the menu) "Walk another path" switches. Each path is its own world with its own save: level, embers, gear, lands and bosses. Nothing carries over except your looks. The other path's save sleeps inside the same save file (`SaveState.paths`).
+At a new game you pick a path; at any campfire (or the menu) "Walk another path" switches. Each path is its own world with its own save: level, embers, gear, lands and bosses. Nothing carries over except your looks. The other paths' saves sleep inside the same save file (`SaveState.paths`).
 
 - **The Python Path**: the nine lands described below.
 - **The Angular Path**: eight gothic, lamplit lands (Bloodborne-inspired art, same mechanics): JavaScript (the Lamplit Ward, the first land), TypeScript, HTML & CSS, Angular (the biggest land), Reactivity (RxJS + signals), the Network (HTTP, realtime, CORS, web security, auth, storage), Testing & Quality, and Architecture & Delivery (patterns, state, build tools, monorepos, CI/CD, Node, AI in daily work). Content lives in `client/src/content/angular/`; forges run JavaScript in a Web Worker (`ui/jsrun.ts`) instead of Pyodide.
   It has its own gear (a hunter's kit), looks, boss art, brutal sets, 16 shrines (mini-games in `minigames/games-ng.ts`), 8 wanderers, chest tips (the Lamplit Tome and lore of the web), a hidden city (the Old Ward, `content/angular/oldward.ts`, drawn by the same platformer with its own theme) and its own leaderboard.
-- **The Oracle's Path** (LLM engineering): coming soon.
+- **The Neon Path** (LLM engineering, `llm` in code): three districts of a rain-soaked, retro-future neon city (inspired by old neon-noir films; every name is original). You are a Tracer among synthetic people ("sims"). Skills matrix and design: `docs/llm-path.md`. Content lives in `client/src/content/llm/`; forges run Python (Pyodide) like the Python path.
+  - **The Rainline** (`ai-rain`): tokens, how an assistant is made, sampling, hallucinations and jagged intelligence, prompting, structured prompts, daily use, coding with AI, the API. Great enemy: Mirrorface, the Confident Liar.
+  - **The Memory Vaults** (`ai-vaults`): context engineering, embeddings, RAG, Karpathy's LLM Wiki pattern, tool use, MCP, agent patterns, evals. Great enemy: Mnemos, the Memory Forger.
+  - **The Maker's Ziggurat** (`ai-spire`): transformer internals, pretraining, post-training, inference, prompt vs RAG vs fine-tune, security, production, agentic engineering at scale. Great enemy: Paragon, the Last Model.
+  It has its own gear (a Tracer's kit, with the Neon Courser and the Glidecar as mounts), looks, boss art (`art/bosses-ai.ts`), brutal sets, 6 shrines (`minigames/games-ai.ts`), 3 wanderers, chest tips (the Tracer's Notebook and Archives of the Machine), a neon UI skin (`body.path-llm`), its own ranks (Analog Drifter → Prompt Tracer → Context Runner → Neon Engineer) and its own leaderboard. It has no hidden city: its first district hides a stairwell instead.
 
 ## The world: 9 regions
 

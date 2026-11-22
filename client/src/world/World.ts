@@ -1,3 +1,4 @@
+import { makeGlidecar } from '../art/bosses-ai';
 import Phaser from 'phaser';
 import { regions, questionById, regionById, regionOfQuestion, setActivePath, activePath, pathOfRegion, firstRegionId, PATHS, type PathId } from '../content';
 import type { Quest, Boss, Forge, Question, Region } from '../content/types';
@@ -18,8 +19,11 @@ const WIZARDS: Record<string, { camp: string; name: string; staff: string; now: 
   angular: { camp: 'js-vars', name: 'Vesper, the Lamplit Interpreter', staff: 'sets down a cane topped with a tiny gas flame',
     now: '"Hm. You check what a name is bound to before you call it. That is rare in this Ward. Take these, hunter: a lantern so others can find you, a glass so you can find them. The night is long, and bugs hunt in pairs."',
     late: '"I owed you these from our first meeting. The Ward is kinder with two lanterns lit."' },
+  llm: { camp: 'nr-tokens', name: 'Lumen, the Street Interpreter', staff: 'lowers a cane with a cyan light at its tip',
+    now: '"You know what the machine actually reads. Few in this city do. Take these, Tracer: a beacon so others can find you, a lens so you can find them. Two people checking one answer catch twice the lies."',
+    late: '"I owed you these since the night we met. The rain is easier with company."' },
 };
-const wizardFor = (path: string | undefined) => WIZARDS[path === 'angular' ? 'angular' : 'python'];
+const wizardFor = (path: string | undefined) => WIZARDS[path === 'angular' || path === 'llm' ? path : 'python'];
 const WIZARD_CAMP_IDS = Object.values(WIZARDS).map(w => w.camp);
 import { territories, territoryAt } from './map';
 import { buildMap, MAP_W, MAP_H, GATE, GATES, PROVING, isBlocked, key, biomeOf, BIOME_INFO, type WorldMap, type ChestDef } from './map';
@@ -83,10 +87,15 @@ const PARTICLES: Record<number, Fx> = {
   9: { chance: 1, colors: [0xf08030, 0xffb040, 0xe04a2a], w: 1, h: 1, dx: [-8, 16], dy: [-50, 20], alpha: 1, hold: 900, ms: 2000 },
   10: { chance: 0.7, colors: [0xf0a0c0, 0xffd0e0], w: 2, h: 1, dx: [10, 30], dy: [20, 20], alpha: 0.9, hold: 1400, ms: 3000 },
   11: { chance: 0.5, colors: [0xf8e8a0, 0xffffff], w: 1, h: 1, dx: [-3, 6], dy: [-6, 12], alpha: 1, hold: 300, ms: 1200 },
+  // the Neon Path: rain in the Rainline, cold motes in the Vaults, gold dust on the Ziggurat
+  20: { chance: 1, colors: [0xa0c8ff, 0xc0b0ff], w: 1, h: 3, dx: [-12, 4], dy: [44, 20], alpha: 0.6, hold: 300, ms: 700 },
+  21: { chance: 0.6, colors: [0x6af0ff, 0xd0f8ff], w: 1, h: 1, dx: [-4, 8], dy: [-20, 10], alpha: 0.9, hold: 1400, ms: 2800 },
+  22: { chance: 0.6, colors: [0xffc860, 0xfff0c0], w: 1, h: 1, dx: [-6, 12], dy: [-24, 10], alpha: 1, hold: 1200, ms: 2600 },
 };
 /** camp monsters in later regions take on their land's colours */
 const REGION_TINT: Record<number, number> = { 4: 0xb8c8ff, 5: 0xffe8a0, 6: 0xc0d0e8, 7: 0xa0d0b8, 8: 0xd8f0ff, 9: 0xffb890, 10: 0xffd0e0, 11: 0xe8e0c0,
-  12: 0xe8d0b0, 13: 0xf0e8d0, 14: 0xf0c8d0, 15: 0xc0d0ff, 16: 0xb8e8e0, 17: 0xd0d8e0, 18: 0xc8f0b8, 19: 0xffc0b0 };
+  12: 0xe8d0b0, 13: 0xf0e8d0, 14: 0xf0c8d0, 15: 0xc0d0ff, 16: 0xb8e8e0, 17: 0xd0d8e0, 18: 0xc8f0b8, 19: 0xffc0b0,
+  20: 0xd0b0ff, 21: 0xa8f0ff, 22: 0xffe0a0 };
 
 /** A stone stele with a carved map, 16x32, two frames: unread (gold glow) and read (dim). */
 function makeStele(): HTMLCanvasElement {
@@ -336,6 +345,7 @@ export class World extends Phaser.Scene {
     else if (this.observer) this.areaTitle('Observer', this.region.name);
     else if (!this.s.seenIntro) this.intro();
     else if (data?.pathOpening && (this.s.path ?? 'python') === 'angular') this.time.delayedCall(300, () => this.guard(() => this.angularOpening()));
+    else if (data?.pathOpening && this.s.path === 'llm') this.time.delayedCall(300, () => this.guard(() => this.llmOpening()));
     else if (this.region.id !== 'python-core' && data?.spawn) this.areaTitle(this.region.name, this.region.tagline ?? '');
   }
 
@@ -378,6 +388,7 @@ export class World extends Phaser.Scene {
     add('slash', A.makeSlash(), 16);
     for (const g of GEAR) { const c = makeGearStrip(g.id); if (c) add('gear-' + g.id, c, 16); const n = makeGearStrip(g.id, 'angular'); if (n) add('gear-ng-' + g.id, n, 16); }
     if (!this.textures.exists('dragon-ng')) add('dragon-ng', A.makeDragonMount(true), 32);
+    if (!this.textures.exists('dragon-ai')) add('dragon-ai', makeGlidecar(), 32);
     const p = (key: string, w: number, scale: number) => toDataUrl(this.canvases[key], 0, 0, w, w, scale);
     this.portraits = {
       hero: p('hero', 16, 4),
@@ -618,11 +629,11 @@ export class World extends Phaser.Scene {
       const blocker = this.physics.add.staticImage(p.x, p.y, 'sealed').setVisible(false);
       this.gateObjs.push(blocker);
       this.time.delayedCall(0, () => { if (!this.observer && blocker.active) this.gateObjs.push(this.physics.add.collider(this.player, blocker) as unknown as Phaser.GameObjects.GameObject); });
-      const ng = activePath() === 'angular';
-      const title = target ? target.name : g.dir < 0 ? (ng ? 'The Ward\'s Last Lamp' : 'The Cradle\'s Edge') : (ng ? 'The Waking Moon' : 'The Throne of the Full Stack');
+      const ng = activePath() === 'angular', ai = activePath() === 'llm';
+      const title = target ? target.name : g.dir < 0 ? (ai ? 'The Flooded Underpass' : ng ? 'The Ward\'s Last Lamp' : 'The Cradle\'s Edge') : (ai ? 'The Last Skyway' : ng ? 'The Waking Moon' : 'The Throne of the Full Stack');
       const text = target && main
         ? `<p>Fell <b class="gold">${esc(main.name)}</b> and this gate will open onto ${esc(target.name)}.</p>`
-        : g.dir < 0 ? (ng ? '<p>Beyond the last lamp there is only the night every hunter wakes from.</p>' : '<p>Nothing lies west of where every Pythonista begins.</p>')
+        : g.dir < 0 ? (ai ? '<p>The underpass is flooded to the ceiling. Every Tracer\'s first night began on this side of it.</p>' : ng ? '<p>Beyond the last lamp there is only the night every hunter wakes from.</p>' : '<p>Nothing lies west of where every Pythonista begins.</p>')
         : '<p>You stand at the edge of everything this world teaches. Beyond is real work: build something.</p>';
       this.interactables.push({ kind: 'sealed', data: 'gate', x: g.x, y: g.y, radius: 1.7, label: () => `Sealed: ${title}`,
         act: () => { dialog(`<div class="title">${esc(title)}</div><div class="subtitle">The way is sealed.</div>${text}`, [{ label: 'Leave', value: 'ok', primary: true, key: 'Enter' }]); } });
@@ -649,7 +660,7 @@ export class World extends Phaser.Scene {
   /** the mule follows you unless you left it at camp (Character screen) */
   syncMule() {
     const want = !!this.s.gear['pack-mule'] && !this.s.hiddenGear?.['pack-mule'];
-    if (want && !this.mule && this.player) { this.mule = this.add.sprite(this.player.x - 12, this.player.y, 'animals', '8'); if (activePath() === 'angular') this.mule.setTint(0x8a8296); this.muleTrail = []; }
+    if (want && !this.mule && this.player) { this.mule = this.add.sprite(this.player.x - 12, this.player.y, 'animals', '8'); if (activePath() === 'angular') this.mule.setTint(0x8a8296); else if (activePath() === 'llm') this.mule.setTint(0x8af0ff); this.muleTrail = []; }
     if (!want && this.mule) { this.mule.destroy(); this.mule = undefined; this.muleTrail = []; }
   }
 
@@ -658,7 +669,7 @@ export class World extends Phaser.Scene {
     this.riding = !this.riding;
     if (this.riding) {
       this.horse = this.add.sprite(this.player.x, this.player.y, 'horse', '0');
-      if (activePath() === 'angular') this.horse.setTint(0x6a6278);
+      if (activePath() === 'angular') this.horse.setTint(0x6a6278); else if (activePath() === 'llm') this.horse.setTint(0x9ae8ff);
       this.player.setOrigin(0.5, 0.5 + 6 / 16).setOffset(3, 9 + 6);
       toast(`${gearList().find(g => g.id === 'steed')!.name} answers your call. (H to dismount)`, 2000);
     } else {
@@ -746,7 +757,7 @@ export class World extends Phaser.Scene {
       if (won) await banner(`${MEDALS[medal].toUpperCase()} MEDAL`, 'felled', `${g.name} · ${won}`, 3500);
       else toast(`+${practice} embers for practice`);
       if (medal === 3) await this.grantAmulet('haste');
-      if (pathGames().every(x => (s.minis[x.id]?.medal ?? 0) >= 3) && medal === 3 && rec.medal < 3) toast(activePath() === 'angular' ? 'Gold at every shrine of the city! The Gilded Hunter\'s Coat is yours. Press C to wear it.' : 'Gold at every shrine! A golden raccoon has joined the heroes in your wardrobe. Press C.', 6000);
+      if (pathGames().every(x => (s.minis[x.id]?.medal ?? 0) >= 3) && medal === 3 && rec.medal < 3) toast(activePath() === 'llm' ? 'Gold at every shrine of the city! The Gilded Tracer\'s Coat is yours. Press C to wear it.' : activePath() === 'angular' ? 'Gold at every shrine of the city! The Gilded Hunter\'s Coat is yours. Press C to wear it.' : 'Gold at every shrine! A golden raccoon has joined the heroes in your wardrobe. Press C.', 6000);
       const npc = NPCS.find(n => n.mini === g.id);
       if (npc && medal >= 1 && rec.medal < 1 && s.npcs[npc.id] === 'met') toast(`${npc.name.split(',')[0]} would want to hear about this.`, 4000);
       this.refreshNpc();
@@ -1425,14 +1436,14 @@ export class World extends Phaser.Scene {
 
   // ---------- Ashwing: flight ----------
   toggleFly() {
-    if (!this.s.gear['dragon']) { toast(activePath() === 'angular' ? 'You have nothing that flies. Something pale is said to be chained in a hidden grove.' : 'You have no dragon. Some say one sleeps behind the trees.'); return; }
+    if (!this.s.gear['dragon']) { toast(activePath() === 'llm' ? 'You have nothing that flies. Some say a glidecar idles in a courtyard no map shows.' : activePath() === 'angular' ? 'You have nothing that flies. Something pale is said to be chained in a hidden grove.' : 'You have no dragon. Some say one sleeps behind the trees.'); return; }
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     if (!this.flying) {
       if (this.riding) this.toggleRide();
       this.flying = true;
       body.checkCollision.none = true;
       this.dragonShadow = this.add.ellipse(this.player.x, this.player.y + 6, 22, 7, 0x000000, 0.28);
-      this.dragon = this.add.sprite(this.player.x, this.player.y - 14, activePath() === 'angular' ? 'dragon-ng' : 'dragon', '0');
+      this.dragon = this.add.sprite(this.player.x, this.player.y - 14, activePath() === 'angular' ? 'dragon-ng' : activePath() === 'llm' ? 'dragon-ai' : 'dragon', '0');
       this.player.setOrigin(0.5, 0.5 + 20 / 16).setOffset(3, 9 + 20);
       this.cameras.main.shake(120, 0.003);
       toast(`${gearList().find(g => g.id === 'dragon')!.name} takes to the sky. (F to land)`, 2200);
@@ -1993,7 +2004,7 @@ export class World extends Phaser.Scene {
       const paths = [
         { id: 'python', name: 'The Python Path', sub: 'Full-stack, from an Angular developer\'s side of the road', text: 'Python from the first line to specialist depth, then FastAPI, SQL and NoSQL, testing, design, Docker and the cloud. Nine lands, one stack.', ready: true },
         { id: 'angular', name: 'The Angular Path', sub: 'Full-stack, from a Pythonista\'s side of the road', text: 'JavaScript to the bone, TypeScript, HTML and CSS, Angular, signals and RxJS, the network, testing and architecture. Eight lands of a lamplit, gothic city.', ready: true },
-        { id: 'llm', name: 'The Oracle\'s Path', sub: 'Becoming an LLM engineer', text: 'Tokens and prompts, embeddings and retrieval, tools and agents, evals, guardrails and running models in production.', ready: false },
+        { id: 'llm', name: 'The Neon Path', sub: 'Becoming an AI engineer', text: 'How LLMs think and lie, prompting and coding with AI, context and retrieval, tools, agents and evals, then the machine itself and running it in production. Three districts of a rain-soaked neon city.', ready: true },
       ];
       const state = (id: string) => mode === 'new' ? 'Begin' : id === cur ? 'You walk this path' : asleep(id) ? 'Resume where you left it' : 'Begin fresh';
       const el = layer(`<div class="panel" style="width:min(860px,95vw)">
@@ -2045,6 +2056,17 @@ export class World extends Phaser.Scene {
       <p style="line-height:1.6">At the top of the Ward, past the iron gate, <b class="gold">${esc(r.bosses.find(b => !b.field && !b.hidden)?.name ?? 'something')}</b> waits. Hunters who rush it rarely come back.</p>
       <p class="meta">${isTouch ? 'Drag on the left half to move · ⚔ sword · E interact · ☰ menu.' : 'WASD / arrows to move · E to interact · Esc for the menu.'} The figure by the lamp-fire will tell you what this place teaches.</p>`,
       [{ label: 'Rise, hunter', value: 'go', primary: true, key: 'Enter' }]);
+  }
+
+  /** the first night on the Neon Path */
+  async llmOpening() {
+    const r = regions[0];
+    await dialog(`<div class="title">${esc(r.name)}</div>
+      <div class="subtitle">Your rank: ${esc(rankTitle(0, 'llm'))}</div>
+      <p style="line-height:1.6">It has rained for eleven years. Neon bleeds into the puddles, glidecars hiss overhead, and among the people on the street walk sims: synthetic minds that answer anything, instantly, beautifully, and not always truly. You are a <b>Tracer</b>. Your job is to tell the difference.</p>
+      <p style="line-height:1.6">Each camp you clear earns you gear; every great enemy you fell raises your rank. On the roof of the tallest tower, <b class="gold">${esc(r.bosses.find(b => !b.field && !b.hidden)?.name ?? 'something')}</b> is waiting. Tracers who go up unprepared come down the fast way.</p>
+      <p class="meta">${isTouch ? 'Drag on the left half to move · ⚔ sword · E interact · ☰ menu.' : 'WASD / arrows to move · E to interact · Esc for the menu.'} The figure in the trenchcoat by the fire will tell you what this place teaches.</p>`,
+      [{ label: 'Step into the rain', value: 'go', primary: true, key: 'Enter' }]);
   }
 
   intro() {
@@ -2412,7 +2434,7 @@ export class World extends Phaser.Scene {
         const steed = b.id === 'pc-ouroboros' ? '<p style="line-height:1.6">A spectral steed steps out of the fading loop: <b class="gold">Yieldmane</b>. Press <span class="kbd">H</span> to ride.</p>' : b.id === 'js-boss' ? '<p style="line-height:1.6">The vicar\'s carriage stands abandoned at the foot of the tower, and its black horse turns to you: <b class="gold">Hollowhoof</b>. Press <span class="kbd">H</span> to ride.</p>' : '';
         const title = b.id === 'pc-ouroboros' ? 'The Loop is Broken' : `${b.name} has fallen`;
         await dialog(`<div class="title">${esc(title)}</div><p style="line-height:1.6">You've proven your command of ${esc(region.subject ?? region.name)}.</p>${steed}
-          <p class="meta">${next ? `The eastern gate now opens onto <b>${esc(next.name)}</b>.` : (activePath() === 'angular' ? 'You have hunted through the whole city. Phantoms will keep testing you.' : 'You have walked the whole Path of the Full-Stack. Phantoms will keep testing you.')} Keep fighting phantoms to keep this region fresh.</p>`, [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
+          <p class="meta">${next ? `The eastern gate now opens onto <b>${esc(next.name)}</b>.` : (activePath() === 'llm' ? 'You have traced every district of the city. Phantoms will keep testing you.' : activePath() === 'angular' ? 'You have hunted through the whole city. Phantoms will keep testing you.' : 'You have walked the whole Path of the Full-Stack. Phantoms will keep testing you.')} Keep fighting phantoms to keep this region fresh.</p>`, [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
         this.placeGates(); this.refreshNpc();
         const npc = NPCS.find(n => n.region === region.id);
         if (npc && this.s.npcs[npc.id] === 'dead') toast('Somewhere in this land, a voice has gone quiet.', 5000);
@@ -2530,7 +2552,9 @@ export class World extends Phaser.Scene {
     s.finale = true;
     await game.unlock(s, { kind: 'gear', id: 'golden-sword', source: 'finale' });
     await game.unlock(s, { kind: 'gear', id: 'fullstack-armor', source: 'finale' });
-    s.look = activePath() === 'angular'
+    s.look = activePath() === 'llm'
+      ? { ...currentLook(s), base: 'custom', head: 'ai-tracer-helm', chest: 'ai-duster', legs: 'ai-boots' }
+      : activePath() === 'angular'
       ? { ...currentLook(s), base: 'custom', head: 'ng-hunter-helm', chest: 'ng-garb', legs: 'ng-boots' }
       : { ...currentLook(s), base: 'custom', head: 'fullstack-helm', chest: 'fullstack', legs: 'fullstack-greaves' };
     this.updateLook();

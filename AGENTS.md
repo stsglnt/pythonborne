@@ -31,7 +31,7 @@ cd ../server
 python -m pytest -q
 ```
 
-Then play-test the changed feature in a browser (`npm run dev`) and check the console for errors. For co-op changes, test with two browsers. Always re-check that the other path (Python vs Angular) still starts and switching paths keeps both saves.
+Then play-test the changed feature in a browser (`npm run dev`) and check the console for errors. For co-op changes, test with two browsers. Always re-check that the other paths (Python, Angular, Neon) still start and switching paths keeps every save.
 
 ## Architecture rules
 
@@ -47,7 +47,7 @@ Then play-test the changed feature in a browser (`npm run dev`) and check the co
 ## Content rules
 
 - Question shape: see `client/src/content/types.ts`. Convention: `answer: 0` (first option correct); options are shuffled at runtime.
-- **Question ids are unique across both paths and never change. Never delete a question** (phantoms and saves reference ids). If one is broken, rewrite its content under the same id. Keep `answer` indexes correct after editing options.
+- **Question ids are unique across all paths and never change. Never delete a question** (phantoms and saves reference ids). If one is broken, rewrite its content under the same id. Keep `answer` indexes correct after editing options.
 - Distractors must be plausible and similar in length/style, and none may be accidentally correct. Explanations are short (shown after every answer) and must explain *that* question.
 - Levels: `entry` / `specialist` / `expert`. Stan's target is specialist; expert is mostly for bosses and brutal sets.
 - Every runnable snippet (brutal questions, write-it-yourself solutions, alternatives) must be executed by `npm run check` and print exactly the expected answer.

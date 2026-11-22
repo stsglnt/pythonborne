@@ -32,7 +32,22 @@ export const KEY_ITEMS_ANGULAR: KeyItem[] = [
     use: 'Raise it in a land: the lanterns other hunters lit there appear, and you can call one of them into your world.',
   },
 ];
-export const keyItemsFor = (path: string | undefined) => (path === 'angular' ? KEY_ITEMS_ANGULAR : KEY_ITEMS);
+/** the same two items on the Neon Path, as a Tracer would carry them */
+export const KEY_ITEMS_LLM: KeyItem[] = [
+  {
+    id: 'pyre',
+    name: 'Beacon of <|bos|>',
+    lore: 'A small cyan beacon shaped like the token that begins every sequence. Nothing is said until it is lit.',
+    use: 'Switch it on in a district you have reached. While it glows and you are idle, other Tracers can call you into their city as a phantom.',
+  },
+  {
+    id: 'mirror',
+    name: 'Lens of the Shared Context',
+    lore: 'A cracked visor lens. Through it, other people\'s beacons show up in the rain.',
+    use: 'Raise it in a district: the beacons other Tracers lit there appear, and you can call one of them into your city.',
+  },
+];
+export const keyItemsFor = (path: string | undefined) => (path === 'angular' ? KEY_ITEMS_ANGULAR : path === 'llm' ? KEY_ITEMS_LLM : KEY_ITEMS);
 export const keyItemById = (id: string, path?: string) => keyItemsFor(path).find(k => k.id === id);
 /** the name of a key item on the path being played */
 export const itemName = (id: 'pyre' | 'mirror') => keyItemById(id, activePath())?.name ?? id;

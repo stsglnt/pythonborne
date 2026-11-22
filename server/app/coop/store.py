@@ -3,7 +3,7 @@ from ..db import SessionLocal
 from ..models import CoopReward, Event, Player, Save
 
 
-FIRST_AREAS = {"python-core", "js-core"}  # each path's first land is open to everyone
+FIRST_AREAS = {"python-core", "js-core", "ai-rain"}  # each path's first land is open to everyone
 
 
 class DbStore:

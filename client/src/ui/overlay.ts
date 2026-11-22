@@ -153,6 +153,22 @@ body.path-angular .tile.on { border-color:#d8b878; box-shadow: inset 0 0 0 1px #
 body.path-angular .city-hud { color:#f0c8a8; }
 body.path-angular .city-prompt { border-color:#8a2a2a; background:rgba(20,8,10,.88); color:#ecd8c0; }
 body.path-angular .mini-stage canvas { box-shadow:0 0 0 1px #5a2a2a, 0 0 24px rgba(138,30,34,.25); }
+/* ── the Neon Path: a rain-soaked neon skin (body.path-llm) ── */
+body.path-llm { --gold:#4af0ff; --gold-d:#ff4ad0; --red:#ff3a6a; --panel:rgba(6,6,16,.94); --line:#2a2a4a; --text:#e4ecf6; --muted:#8a94b0; }
+body.path-llm .panel { border-color:#2a3a5a; outline:1px solid #000; box-shadow:0 0 0 1px #10142a, 0 0 0 4px rgba(74,240,255,.10), 0 0 30px rgba(255,74,208,.12), inset 0 0 40px rgba(20,30,70,.35), 0 24px 70px rgba(0,0,0,.75);
+  background-image:linear-gradient(180deg, rgba(40,20,70,.35), rgba(6,6,16,0) 120px); }
+body.path-llm .title { font-family:ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; font-size:19px; color:#e8f8ff; text-shadow:0 0 6px rgba(74,240,255,.8), 0 0 18px rgba(255,74,208,.45); }
+body.path-llm .title::after { content:''; display:block; height:1px; margin-top:6px; background:linear-gradient(90deg, #ff4ad0, #4af0ff 40%, rgba(74,240,255,0)); }
+body.path-llm .btn { background:#0c0c1c; border-color:#24284a; }
+body.path-llm .btn:hover:not(:disabled), body.path-llm .btn:focus-visible { background:#14163a; border-color:#4af0ff; box-shadow:0 0 10px rgba(74,240,255,.25); }
+body.path-llm .btn.primary { border-color:#ff4ad0; color:#ffd0f4; background:linear-gradient(180deg, #1e0c2a, #0e0818); }
+body.path-llm .kbd { border-color:#2a3a5a; color:#4af0ff; }
+body.path-llm .explain { border-left-color:#4af0ff; background:rgba(74,240,255,.06); }
+body.path-llm .banner.felled h1 { color:#e8f8ff; text-shadow:0 0 12px rgba(74,240,255,.9), 0 0 34px rgba(255,74,208,.6); letter-spacing:.2em; }
+body.path-llm #toast div { border-color:#ff4ad0; color:#e8f8ff; background:rgba(8,6,18,.92); }
+body.path-llm .sect h4 { border-bottom-color:#ff4ad0; }
+body.path-llm .tile.on { border-color:#4af0ff; box-shadow: inset 0 0 0 1px #ff4ad0; }
+body.path-llm .mini-stage canvas { box-shadow:0 0 0 1px #2a3a5a, 0 0 24px rgba(74,240,255,.2); }
 /* the Eternal City */
 #ui .city-layer { position:absolute; inset:0; background:#000; pointer-events:auto; }
 .city-root { position:absolute; inset:0; background:#000; }

@@ -5,6 +5,7 @@ import { pathOfRegion } from './index';
 export function studyPrompt(q: Quest, region?: Region): string {
   const study = q.study?.length ? q.study : q.covers;
   if (region && pathOfRegion(region.id) === 'angular') return frontendPrompt(q, region.subject ?? 'Angular', study);
+  if (region && pathOfRegion(region.id) === 'llm') return aiPrompt(q, region.subject ?? 'LLM engineering', study);
   const subject = region?.subject ?? 'Python';
   return `You are an expert ${subject} mentor. Teach me the topic below so that I understand it deeply and can use it in real backend code.
 
@@ -60,4 +61,32 @@ Structure your answer exactly like this:
 Rules:
 - Do NOT quiz me, and don't end with practice questions or exercises. I test myself separately.
 - Prefer code over prose, keep explanations concise, and use realistic names instead of foo/bar.`;
+}
+
+/** the Neon Path's version: aimed at a full-stack developer becoming an AI engineer */
+function aiPrompt(q: Quest, subject: string, study: string[]): string {
+  return `You are an expert AI engineer and mentor (${subject}). Teach me the topic below so that I understand it deeply and can apply it when building and using LLM-powered software.
+
+About me:
+- I'm a full-stack developer (TypeScript/Angular on the frontend, Python/FastAPI and SQL on the backend) becoming an AI engineer.
+- I use LLMs and coding agents daily; I want to understand how they work and the current best practices, not marketing.
+
+Topic: ${q.topic}
+Matrix items: ${q.covers.join('; ')}
+
+Key concepts to cover:
+${study.map(s => `- ${s}`).join('\n')}
+
+Structure your answer exactly like this:
+1. Big picture: what this is and why it matters for someone building with LLMs (3-4 sentences).
+2. Core concepts: for each key concept, a tight explanation, plus a minimal example (a prompt, a short Python snippet, or a diagram in text) where it helps.
+3. Best practices: what the official guidance (model providers' docs) and experienced practitioners recommend today, and why.
+4. Gotchas: common mistakes and misconceptions, each with a one-line fix.
+5. Real-world use: one short, realistic scenario (a feature, an agent, a pipeline) that combines several concepts.
+6. Go deeper: the original papers, talks or docs worth reading next.
+7. Cheat sheet: a compact summary I can save.
+
+Rules:
+- Do NOT quiz me, and don't end with practice questions or exercises. I test myself separately.
+- Be concrete and current; say clearly when something is uncertain or changes quickly.`;
 }

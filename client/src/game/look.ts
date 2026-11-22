@@ -48,7 +48,7 @@ export interface Cosmetic {
   /** null = always available */
   unlock?: { gear?: string; allCamps?: boolean; boss?: string; allGold?: boolean; tower?: boolean; hint: string };
   /** which path's save earns it (looks travel between paths; unlocks belong to the path that earned them) */
-  path?: 'python' | 'angular';
+  path?: 'python' | 'angular' | 'llm';
   /** head pieces that replace the head with a full helmet */
   helmet?: boolean;
   /** hairstyle rows (overrides on the base face, rows 0-8) */
@@ -176,6 +176,13 @@ export const HEAD: Cosmetic[] = [
     unlock: { gear: 'fullstack-armor', hint: 'Fell the Astral Architect' } },
   { id: 'ng-tide', name: 'Cantor\'s Veil', desc: 'Sea-green and always a little damp. Through it, every update arrives late but in order.', path: 'angular', pal: { h: '#2a5a5a', H: '#6aa8a0', d: '#163a3a' }, helmet: true,
     unlock: { boss: 'sx-ng-sync', hint: 'A secret of the Tidewatch Hamlet' } },
+  // ── the Neon Path: a Tracer's wardrobe from the rain-soaked city ──
+  { id: 'ai-visor', name: 'Tracer\'s Visor', desc: 'A dark helmet with a neon slit. Confidence shows cyan, correctness shows pink; they rarely match.', path: 'llm', pal: { h: '#1a1a2a', H: '#4af0ff', d: '#0a0a14' }, helmet: true,
+    unlock: { gear: 'py-hat', hint: 'Fell Mirrorface' } },
+  { id: 'ai-tracer-helm', name: 'Engineer\'s Hood', desc: 'A rain hood over a thin headset. Worn by those who build with minds, not only talk to them.', path: 'llm', pal: { h: '#2a2a3a', H: '#ff4ad0', d: '#14141e' }, helmet: true,
+    unlock: { gear: 'fullstack-armor', hint: 'Fell Paragon' } },
+  { id: 'ai-dreamveil', name: 'Dreamer\'s Veil', desc: 'White gauze that glows faintly, as if something behind it is still dreaming.', path: 'llm', pal: { h: '#e8e4f4', H: '#ffffff', d: '#a8a0c8' }, helmet: true,
+    unlock: { boss: 'sx-ai-dream', hint: 'A secret of the Maker\'s Ziggurat' } },
 ];
 
 export const CHEST: Cosmetic[] = [
@@ -208,6 +215,13 @@ export const CHEST: Cosmetic[] = [
   { id: 'ng-garb', name: 'Full-Stack Hunter\'s Garb', desc: 'Browser crimson over server grey, with a database-blue sash.', path: 'angular', pal: { c: '#8a2030', C: '#4a4a56', b: '#2a4a8a', y: '#e8d8b0', W: '#e8d8b0' }, unlock: { gear: 'fullstack-armor', hint: 'Fell the Astral Architect' } },
   { id: 'ng-gilded', name: 'Gilded Hunter\'s Coat', desc: 'Black and gold, for the hunter who won gold at every shrine of the city.', path: 'angular', pal: { c: '#2a2218', C: '#141008', b: '#c8a040', y: '#f8e070', W: '#f8e070' }, unlock: { allGold: true, hint: 'Win gold at all 16 shrines of the city' } },
   { id: 'ng-gascoat', name: 'Gaslighter\'s Coat', desc: 'Singed at the hem by the Coercer\'s twin flames.', path: 'angular', pal: { c: '#5a2a1a', C: '#341610', b: '#c06a2a', y: '#ffb050', W: '#ffb050' }, unlock: { boss: 'js-coercer', hint: 'Fell the Coercer' } },
+  // ── the Neon Path ──
+  { id: 'ai-coat', name: 'Rain-Slick Coat', desc: 'Clear vinyl over charcoal. Every Tracer wakes up in one.', path: 'llm', pal: { c: '#2a2e3a', C: '#16181e', b: '#4af0ff', y: '#a0f8ff', W: '#a0f8ff' } },
+  { id: 'ai-hawkcoat', name: 'Hawker\'s Apron', desc: 'Brass buttons and a ledger pocket. Smells of noodles and spent tokens.', path: 'llm', pal: { c: '#5a3a1a', C: '#341e0e', b: '#ffb040', y: '#ffe0a0', W: '#ffe0a0' }, unlock: { boss: 'nr-hawker', hint: 'Fell the Token Hawker' } },
+  { id: 'ai-neonjacket', name: 'Neon Tracer\'s Jacket', desc: 'Black leather with pink piping that never quite stops flickering.', path: 'llm', pal: { c: '#1a1420', C: '#0a080e', b: '#ff4ad0', y: '#ffa0e8', W: '#ffa0e8' }, unlock: { boss: 'sx-ai-ad', hint: 'A secret of the Rainline' } },
+  { id: 'ai-examcoat', name: 'Examiner\'s Longcoat', desc: 'Grey wool with a lamp-shaped pin. It has asked a thousand questions and believed few answers.', path: 'llm', pal: { c: '#4a4e58', C: '#2a2c34', b: '#6af0ff', y: '#d0f8ff', W: '#d0f8ff' }, unlock: { boss: 'sx-ai-exam', hint: 'A secret of the Memory Vaults' } },
+  { id: 'ai-gilded', name: 'Gilded Tracer\'s Coat', desc: 'Gold vinyl that throws the neon back at the city. For the Tracer who won gold at every shrine.', path: 'llm', pal: { c: '#c8a030', C: '#8a6a18', b: '#4af0ff', y: '#fff0a0', W: '#fff0a0' }, unlock: { allGold: true, hint: 'Win gold at every shrine of the Neon Path' } },
+  { id: 'ai-duster', name: 'AI Engineer\'s Duster', desc: 'Long, dark and wet with neon rain. Every pocket holds an eval.', path: 'llm', pal: { c: '#1e2230', C: '#0e1018', b: '#4af0ff', y: '#ff4ad0', W: '#ff4ad0' }, unlock: { gear: 'fullstack-armor', hint: 'Fell Paragon' } },
 ];
 
 export const LEGS: Cosmetic[] = [
@@ -225,6 +239,8 @@ export const LEGS: Cosmetic[] = [
   { id: 'ng-boots', name: 'Hunter\'s Boots', desc: 'Cobblestone-worn, laced to the knee.', path: 'angular', pal: { l: '#3a2a22' } },
   { id: 'ng-waders', name: 'Hamlet Waders', desc: 'Sea-stained rubber up to the thigh. The tide never quite completes.', path: 'angular', pal: { l: '#2a4a48' }, unlock: { boss: 'rx-boss', hint: 'Fell the Tide That Never Completes' } },
   { id: 'ng-greaves', name: 'Leechbane Greaves', desc: 'Copper-banded. Nothing feeds on your milliseconds while you wear them.', path: 'angular', pal: { l: '#8a5a3a' }, unlock: { boss: 'js-leech', hint: 'A hidden grove of the Lamplit Ward' } },
+  { id: 'ai-boots', name: 'Puddle Boots', desc: 'Black rubber with cyan soles. They have stepped in every puddle of the Rainline.', path: 'llm', pal: { l: '#1a1c24' } },
+  { id: 'ai-streamers', name: 'Streaming Boots', desc: 'Chrome-toed. Each step lands before the last one finishes echoing.', path: 'llm', pal: { l: '#4ab0c8' }, unlock: { gear: 'messenger-boots', hint: 'Clear the camp of tool use' } },
 ];
 
 // ---------- body: skin, hairstyle, hair colour ----------
@@ -314,7 +330,7 @@ export const SLOTS: { slot: Slot; label: string; items: Cosmetic[]; group: 'Body
 ];
 
 /** the save of one path: the one being played, or the one asleep in s.paths */
-function saveOf(s: SaveState, path: 'python' | 'angular'): SaveState | undefined {
+function saveOf(s: SaveState, path: 'python' | 'angular' | 'llm'): SaveState | undefined {
   return (s.path ?? 'python') === path ? s : (s.paths?.[path] as SaveState | undefined);
 }
 export function isUnlocked(s: SaveState, c: Cosmetic, _campIds?: string[]): boolean {

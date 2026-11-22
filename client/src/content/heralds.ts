@@ -167,4 +167,7 @@ export const HERALDS: Herald[] = [
   },
 ];
 
+import { HERALDS_LLM } from './llm/npcs';
+HERALDS.push(...HERALDS_LLM);
+
 export const heraldFor = (region: string) => HERALDS.find(h => h.region === region);

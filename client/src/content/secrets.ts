@@ -4,6 +4,7 @@
 import type { Question } from './types';
 import { mc, hard } from './dsl';
 import { ANGULAR_SECRETS } from './angular/secrets';
+import { LLM_SECRETS } from './llm/secrets';
 
 export type TrialMode = 'runner' | 'flyer' | 'climber' | 'platform';
 export interface SecretPlace {
@@ -266,7 +267,7 @@ export const SECRET_PLACES: SecretPlace[] = [
   },
 ];
 
-SECRET_PLACES.push(...ANGULAR_SECRETS);
+SECRET_PLACES.push(...ANGULAR_SECRETS, ...LLM_SECRETS);
 
 export const secretFor = (regionId: string) => SECRET_PLACES.find(p => p.region === regionId);
 export const SECRET_BOSS_IDS = SECRET_PLACES.map(p => p.boss.id);

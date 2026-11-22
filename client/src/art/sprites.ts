@@ -1,7 +1,9 @@
 import { canvas, drawRows, rng, shade, strip, type Palette } from './pixel';
 import { drawBespoke, registerBespoke } from './bosses';
 import { BESPOKE_NG } from './bosses-ng';
+import { BESPOKE_AI } from './bosses-ai';
 registerBespoke(BESPOKE_NG);
+registerBespoke(BESPOKE_AI);
 
 // ---------- Tiles ----------
 export const T = {
@@ -124,7 +126,9 @@ function drawTileset(ctx: CanvasRenderingContext2D, P: typeof C, ox0: number, fl
 // ---------- biomes ----------
 export const BIOMES = ['meadow', 'autumn', 'rot', 'ash', 'athenaeum', 'golden', 'storm', 'depths', 'frost', 'forge', 'bloomwood', 'cloudreach',
   // the Angular path: a gothic, lamplit city under a pale moon (12-19)
-  'lamplit', 'cathedral', 'painted', 'choir', 'hamlet', 'wharf', 'clinic', 'clocktower'] as const;
+  'lamplit', 'cathedral', 'painted', 'choir', 'hamlet', 'wharf', 'clinic', 'clocktower',
+  // the Neon Path: a rain-soaked retro-future city (20-22)
+  'rainline', 'vaults', 'ziggurat'] as const;
 export type Biome = typeof BIOMES[number];
 const BIOME_PAL: Record<Biome, { pal: typeof C; flowers: string[] }> = {
   meadow: { pal: C, flowers: ['#e8d36a', '#e07a9a', '#e8e8f0'] },
@@ -163,6 +167,12 @@ const BIOME_PAL: Record<Biome, { pal: typeof C; flowers: string[] }> = {
   clinic: { pal: { ...C, grass: '#3e4a3a', grassD: '#30392c', grassL: '#4e5c48', leaf: '#2a3426', leafD: '#1a2218', leafL: '#5a7a4a', dirt: '#a4a89a', dirtD: '#868a7c', dirtL: '#c0c4b6', water: '#2a4030', waterD: '#1c2e22', waterL: '#8ad0a0', rock: '#8a8a80', rockD: '#6a6a60', rockL: '#acaca2', stone: '#b4b8ac', stoneD: '#93978b', stoneL: '#d0d4c8' }, flowers: ['#b0f090', '#ffffff', '#c04a3a'] },
   // Celestial Clocktower: blood moon over brass and black iron
   clocktower: { pal: { ...C, grass: '#3e2428', grassD: '#2e1a1e', grassL: '#523036', leaf: '#2a1418', leafD: '#1a0a0e', leafL: '#5a2a30', dirt: '#5a4a3a', dirtD: '#463a2e', dirtL: '#76624c', water: '#4a1418', waterD: '#320c10', waterL: '#c04a4a', rock: '#5e5450', rockD: '#423a36', rockL: '#827672', stone: '#6a5a4a', stoneD: '#4e4236', stoneL: '#8a7660' }, flowers: ['#e0b050', '#ff5050', '#f0e0c0'] },
+  // the Rainline: wet black asphalt, neon puddles, dead trees wrapped in cables
+  rainline: { pal: { ...C, grass: '#24222e', grassD: '#18161f', grassL: '#302e3c', leaf: '#1e2a34', leafD: '#10161c', leafL: '#2a6a7a', dirt: '#3a3644', dirtD: '#2a2832', dirtL: '#4c4858', water: '#1a1036', waterD: '#100a24', waterL: '#ff4ad0', rock: '#3e4250', rockD: '#282a34', rockL: '#5a6070', stone: '#34323e', stoneD: '#24222c', stoneL: '#4a4858' }, flowers: ['#4af0ff', '#ff4ad0', '#ffb040'] },
+  // the Memory Vaults: cold concrete, cyan cable runs, frozen coolant pools
+  vaults: { pal: { ...C, grass: '#1e2a30', grassD: '#141e22', grassL: '#28383e', leaf: '#16303a', leafD: '#0c1e24', leafL: '#3a9aaa', dirt: '#3a4448', dirtD: '#2a3236', dirtL: '#4e5a5e', water: '#0e3a4a', waterD: '#082a36', waterL: '#6af0ff', rock: '#40505a', rockD: '#2a363e', rockL: '#5e7280', stone: '#3a464c', stoneD: '#2a3438', stoneL: '#506066' }, flowers: ['#6af0ff', '#d0f8ff', '#a07aff'] },
+  // the Maker's Ziggurat: gold-lit stone above the smog, amber haze
+  ziggurat: { pal: { ...C, grass: '#4a3e2a', grassD: '#382e1e', grassL: '#5e5036', leaf: '#3a2e1a', leafD: '#241c10', leafL: '#c89a40', dirt: '#8a7454', dirtD: '#6e5c42', dirtL: '#a68e6a', water: '#3a2a10', waterD: '#2a1e0a', waterL: '#ffc860', rock: '#9a8a6a', rockD: '#76684e', rockL: '#c0b08a', stone: '#a8946a', stoneD: '#86744e', stoneL: '#ccb68a' }, flowers: ['#ffc860', '#fff0c0', '#4af0ff'] },
   cloudreach: { pal: { ...C, grass: '#6a6070', grassD: '#564e5c', grassL: '#7e7484', leaf: '#5a4a6a', leafD: '#3e3250', leafL: '#8a7aa0', dirt: '#8a8478', dirtD: '#706a60', dirtL: '#a49e92', water: '#2a2440', waterD: '#1c1830', waterL: '#7a6ac0', rock: '#9a9488', rockD: '#76706a', rockL: '#c0bab0', stone: '#a8a296', stoneD: '#8a8478', stoneL: '#c4beb2' }, flowers: ['#b0a0ff', '#f0e0ff', '#e8c070'] },
 };
 

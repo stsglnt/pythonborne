@@ -18,7 +18,7 @@ describe('paths', () => {
     expect([...seen].filter(([, n]) => n > 1).map(([id]) => id)).toEqual([]);
   });
 
-  it('every land has a hidden place except each path\'s first land (it has the hidden city)', () => {
+  it('every land has a hidden place except the first land of the Python and Angular paths (they have a hidden city)', () => {
     for (const r of ALL_REGIONS) {
       const has = SECRET_PLACES.some(p => p.region === r.id);
       expect(has, r.id).toBe(r.id !== 'python-core' && r.id !== 'js-core');
@@ -48,5 +48,20 @@ describe('paths', () => {
     expect(back.level).toBe(5);
     expect(back.paths?.angular?.embers).toBe(42);
     expect(back.paths?.python).toBeUndefined();
+  });
+
+  it('the Neon Path has three districts and keeps both other saves asleep', () => {
+    expect(PATHS.llm.map(r => r.id)).toEqual(['ai-rain', 'ai-vaults', 'ai-spire']);
+    setActivePath('llm');
+    expect(regions[0].id).toBe('ai-rain');
+    expect(pathOfRegion('ai-spire')).toBe('llm');
+    const py = freshState('python'); py.embers = 10;
+    const ng = switchPath(py, 'angular'); ng.embers = 20;
+    const ai = switchPath(ng, 'llm');
+    expect(ai.region).toBe('ai-rain');
+    expect(ai.embers).toBe(0);
+    expect(ai.paths?.python?.embers).toBe(10);
+    expect(ai.paths?.angular?.embers).toBe(20);
+    expect(switchPath(ai, 'python').embers).toBe(10);
   });
 });

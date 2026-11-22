@@ -50,8 +50,8 @@ export interface SaveState {
   secrets?: Record<string, { trial?: boolean }>;
   /** key items (co-op: pyre, mirror) */
   keyItems?: Record<string, boolean>;
-  /** which learning path this save follows (only 'python' exists so far) */
-  path?: 'python' | 'angular';
+  /** which learning path this save follows */
+  path?: PathId;
   /** the other paths' progress, asleep while you walk this one (nothing carries over between paths) */
   paths?: Partial<Record<string, SaveState>>;
   /** found the Rootway: hidden roads between every land, under each land's hidden way */
@@ -121,11 +121,13 @@ export const RANKS = ['Frontend Wanderer', 'Squire of Syntax', 'Adept of the Dee
 /** the Angular path's ranks: a backend wanderer learning the other half */
 export const RANKS_ANGULAR = ['Backend Wanderer', 'Lamplighter of Scope', 'Acolyte of Types', 'Painter of the Quarter', 'Chorister of Components',
   'Watcher of the Tide', 'Wharfmaster of Requests', 'Surgeon of Tests', 'Keeper of the Clocktower', 'Full-Stack Hunter'];
+/** the Neon Path's ranks: a full-stack developer becoming an AI engineer */
+export const RANKS_LLM = ['Analog Drifter', 'Prompt Tracer', 'Context Runner', 'Neon Engineer'];
 /** the great enemies of the path being played */
 export const pathMainBosses = () => regions.flatMap(r => r.bosses.filter(b => !b.field && !b.hidden).map(b => b.id));
 export const landsCleared = (s: SaveState) => pathMainBosses().filter(id => s.bosses?.[id]?.defeated).length;
 export const rankTitle = (lands: number, path: string = 'python') => {
-  const list = path === 'angular' ? RANKS_ANGULAR : RANKS;
+  const list = path === 'angular' ? RANKS_ANGULAR : path === 'llm' ? RANKS_LLM : RANKS;
   return list[Math.max(0, Math.min(list.length - 1, lands))];
 };
 
@@ -254,7 +256,7 @@ function readLocal(): SaveState | null {
 }
 
 function migrate(s: any): SaveState {
-  const base = freshState(s?.path === 'angular' ? 'angular' : 'python');
+  const base = freshState(s?.path === 'angular' || s?.path === 'llm' ? s.path : 'python');
   const m: SaveState = { ...base, ...s, items: { ...base.items, ...(s?.items ?? {}) }, stats: { ...base.stats, ...(s?.stats ?? {}) }, skip: { ...base.skip, ...(s?.skip ?? {}) }, ember: { ...base.ember, ...(s?.ember ?? {}) }, amulets: { ...(s?.amulets ?? {}) } };
   // single-slot saves move into the worn lists
   if (!Array.isArray(s?.wornCharms)) m.wornCharms = [s?.charm, s?.charm2].filter((x: unknown): x is string => typeof x === 'string');

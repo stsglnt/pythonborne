@@ -6634,6 +6634,1157 @@
   "tests": "const f = { name: \"new-cart\", percent: 30 };\nassert(isEnabled(f, \"u1\") === isEnabled(f, \"u1\"), \"deterministic\");\nassert(isEnabled({ name: \"x\", percent: 0 }, \"u1\") === false, \"0% is off\");\nassert(isEnabled({ name: \"x\", percent: 100 }, \"u1\") === true, \"100% is on\");\nlet on = 0;\nfor (let i = 0; i < 2000; i++) if (isEnabled(f, \"user\" + i)) on++;\nassert(on > 400 && on < 800, \"roughly 30% of users, got \" + on);",
   "solution": "function isEnabled(flag, userId) {\n  let h = 0;\n  for (const ch of flag.name + \":\" + userId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;\n  return h % 100 < flag.percent;\n}\n"
  },
+ "nr-tokens.1": {
+  "answer": 3,
+  "explain": "The tokenizer turns text into ids; the model only ever sees those ids."
+ },
+ "nr-tokens.2": {
+  "answer": 3,
+  "explain": "This is what Karpathy builds by hand in minbpe and his tokenizer lecture."
+ },
+ "nr-tokens.3": {
+  "answer": 1,
+  "explain": "Code, numbers and many other languages usually need more tokens per word."
+ },
+ "nr-tokens.4": {
+  "answer": 1,
+  "explain": "Ask it to spell the word letter by letter first, or use a code tool."
+ },
+ "nr-tokens.5": {
+  "answer": 1,
+  "explain": "Tokenizers are trained mostly on English-heavy data, so other scripts split into more pieces."
+ },
+ "nr-tokens.6": {
+  "answer": 1,
+  "explain": "A long system prompt, documents and the chat history all share it."
+ },
+ "nr-tokens.7": {
+  "answer": 1,
+  "explain": "It is a trade-off: shorter sequences against a bigger input and output layer."
+ },
+ "nr-tokens.8": {
+  "answer": 1,
+  "explain": "Long answers and huge pasted documents are where the money goes."
+ },
+ "nr-making.1": {
+  "answer": 2,
+  "explain": "Generation is a loop of next-token predictions."
+ },
+ "nr-making.2": {
+  "answer": 2,
+  "explain": "Answering like an assistant is learned later, in fine-tuning."
+ },
+ "nr-making.3": {
+  "answer": 2,
+  "explain": "Karpathy describes SFT as the model imitating human labellers writing ideal answers."
+ },
+ "nr-making.4": {
+  "answer": 0,
+  "explain": "People rank answers, a reward model learns those preferences, and the LLM is optimised against it."
+ },
+ "nr-making.5": {
+  "answer": 3,
+  "explain": "Fresh facts belong in the context window, not in hope."
+ },
+ "nr-making.6": {
+  "answer": 1,
+  "explain": "That is why pasting the source beats asking from memory."
+ },
+ "nr-making.7": {
+  "answer": 1,
+  "explain": "Thinking (reasoning) models trade time and tokens for accuracy."
+ },
+ "nr-making.8": {
+  "answer": 3,
+  "explain": "Expert-written examples matter in fine-tuning, but the bulk of knowledge comes from the web."
+ },
+ "nr-sampling.1": {
+  "answer": 1,
+  "explain": "Low temperature suits extraction and classification; higher suits brainstorming."
+ },
+ "nr-sampling.2": {
+  "answer": 3,
+  "explain": "Also called nucleus sampling."
+ },
+ "nr-sampling.3": {
+  "answer": 1,
+  "explain": "For tests, pin the model version, lower the temperature and still check results with evals."
+ },
+ "nr-sampling.4": {
+  "answer": 0,
+  "explain": "The model did not finish; it hit the cap you set."
+ },
+ "nr-sampling.5": {
+  "answer": 2,
+  "explain": "Hardware, batching and model updates can still change outputs."
+ },
+ "nr-sampling.6": {
+  "answer": 1,
+  "explain": "Chat apps often trim or summarise history silently, which explains \"forgotten\" details."
+ },
+ "nr-sampling.7": {
+  "answer": 3,
+  "explain": "Handy for formats like \"stop at </answer>\"."
+ },
+ "nr-sampling.8": {
+  "answer": 0,
+  "explain": "Creativity is a bug when copying numbers."
+ },
+ "nr-limits.1": {
+  "answer": 1,
+  "explain": "Fluency is not evidence."
+ },
+ "nr-limits.2": {
+  "answer": 2,
+  "explain": "Grounding plus \"say you don't know if it is not there\"."
+ },
+ "nr-limits.3": {
+  "answer": 0,
+  "explain": "Do not assume competence transfers from one task to its neighbour."
+ },
+ "nr-limits.4": {
+  "answer": 1,
+  "explain": "Ask for evidence instead of agreement."
+ },
+ "nr-limits.5": {
+  "answer": 3,
+  "explain": "Invented references are a classic hallucination."
+ },
+ "nr-limits.6": {
+  "answer": 0,
+  "explain": "It is one of Anthropic's documented tips for reducing hallucinations."
+ },
+ "nr-limits.7": {
+  "answer": 0,
+  "explain": "Give it a calculator or code interpreter for exact maths."
+ },
+ "nr-limits.8": {
+  "answer": 2,
+  "explain": "Self-review helps a little, but it is not a test."
+ },
+ "nr-prompt.1": {
+  "answer": 3,
+  "explain": "Missing context is the most common prompt bug."
+ },
+ "nr-prompt.2": {
+  "answer": 2,
+  "explain": "Audience, length and structure are stated."
+ },
+ "nr-prompt.3": {
+  "answer": 0,
+  "explain": "Context about intent leads to better judgment."
+ },
+ "nr-prompt.4": {
+  "answer": 3,
+  "explain": "Make the examples varied so it does not copy one too literally."
+ },
+ "nr-prompt.5": {
+  "answer": 1,
+  "explain": "Positive instructions describe the target."
+ },
+ "nr-prompt.6": {
+  "answer": 1,
+  "explain": "Prompting is iterative and empirical."
+ },
+ "nr-prompt.7": {
+  "answer": 2,
+  "explain": "Show, don't only tell."
+ },
+ "nr-prompt.8": {
+  "answer": 2,
+  "explain": "Anthropic reports noticeably better answers with the query at the end of long inputs."
+ },
+ "nr-structure.1": {
+  "answer": 1,
+  "explain": "Tags also make it easy to refer to parts: \"using the clauses in <contract>\"."
+ },
+ "nr-structure.2": {
+  "answer": 2,
+  "explain": "A role like \"You are a senior security reviewer\" focuses tone and expertise."
+ },
+ "nr-structure.3": {
+  "answer": 0,
+  "explain": "Thinking tokens give the model room to work."
+ },
+ "nr-structure.4": {
+  "answer": 1,
+  "explain": "Many APIs also offer structured outputs that enforce a schema."
+ },
+ "nr-structure.5": {
+  "answer": 0,
+  "explain": "Each step is easier to test and debug."
+ },
+ "nr-structure.6": {
+  "answer": 1,
+  "explain": "Quotes first, then the answer, from the quotes."
+ },
+ "nr-structure.7": {
+  "answer": 3,
+  "explain": "Separating reasoning from output keeps parsing simple."
+ },
+ "nr-structure.8": {
+  "answer": 3,
+  "explain": "Multi-stage work benefits from one step at a time."
+ },
+ "nr-usage.1": {
+  "answer": 0,
+  "explain": "Karpathy's habit: try the fast model first, switch to thinking when it struggles."
+ },
+ "nr-usage.2": {
+  "answer": 1,
+  "explain": "Search brings fresh text into the context window."
+ },
+ "nr-usage.3": {
+  "answer": 3,
+  "explain": "Karpathy keeps chats short and focused for this reason."
+ },
+ "nr-usage.4": {
+  "answer": 0,
+  "explain": "Mental arithmetic is not the model's strength; code is."
+ },
+ "nr-usage.5": {
+  "answer": 1,
+  "explain": "Still verify: reports can contain mistakes and misread sources."
+ },
+ "nr-usage.6": {
+  "answer": 1,
+  "explain": "Assume pasted text may be stored and reviewed."
+ },
+ "nr-usage.7": {
+  "answer": 3,
+  "explain": "Context beats recollection."
+ },
+ "nr-usage.8": {
+  "answer": 1,
+  "explain": "Images, audio and files are all ways to fill the context."
+ },
+ "nr-coding.1": {
+  "answer": 3,
+  "explain": "He called it fine for throwaway weekend projects."
+ },
+ "nr-coding.2": {
+  "answer": 2,
+  "explain": "Keep it short and true; prune what the agent already does right."
+ },
+ "nr-coding.3": {
+  "answer": 1,
+  "explain": "Planning first stops the agent from solving the wrong problem."
+ },
+ "nr-coding.4": {
+  "answer": 2,
+  "explain": "An agent that can see failures can fix them."
+ },
+ "nr-coding.5": {
+  "answer": 1,
+  "explain": "Large unreviewed diffs are how subtle bugs land."
+ },
+ "nr-coding.6": {
+  "answer": 3,
+  "explain": "Checkpoints make experiments cheap."
+ },
+ "nr-coding.7": {
+  "answer": 3,
+  "explain": "Agents optimise for \"tests pass\"; say clearly that tests define correct behaviour."
+ },
+ "nr-coding.8": {
+  "answer": 2,
+  "explain": "Course-correct early; long wrong paths pollute the context."
+ },
+ "nr-api.1": {
+  "answer": 1,
+  "explain": "Stateless calls: the history is your responsibility (and your token bill)."
+ },
+ "nr-api.2": {
+  "answer": 2,
+  "explain": "You replay its past answers so it has the full dialogue."
+ },
+ "nr-api.3": {
+  "answer": 1,
+  "explain": "Total time is similar; perceived latency drops a lot."
+ },
+ "nr-api.4": {
+  "answer": 0,
+  "explain": "Respect a retry-after header when the server sends one."
+ },
+ "nr-api.5": {
+  "answer": 2,
+  "explain": "Upgrade deliberately, after re-running your evals."
+ },
+ "nr-api.6": {
+  "answer": 0,
+  "explain": "That is the tool-use loop; the model never runs tools itself."
+ },
+ "nr-api.7": {
+  "answer": 3,
+  "explain": "Anyone can read keys shipped to the browser."
+ },
+ "nr-api.8": {
+  "answer": 1,
+  "explain": "Trim or summarise old turns; prompt caching also helps with repeated prefixes."
+ },
+ "nr-hawker.h1": {
+  "answer": 0,
+  "explain": "Trim, summarise or cache the stable prefix."
+ },
+ "nr-hawker.h2": {
+  "answer": 3,
+  "explain": "Sampling from the long tail lets rare tokens through."
+ },
+ "nr-hawker.h3": {
+  "answer": 1,
+  "explain": "Change the tokenization and the task gets easier."
+ },
+ "nr-hawker.h4": {
+  "answer": 2,
+  "explain": "Temperature controls randomness, not length."
+ },
+ "nr-boss.h1": {
+  "answer": 0,
+  "explain": "Grounding plus an allowed way out beats pleading."
+ },
+ "nr-boss.h2": {
+  "answer": 3,
+  "explain": "Positive, explained instructions generalise better."
+ },
+ "nr-boss.h3": {
+  "answer": 1,
+  "explain": "Never trust format without validation."
+ },
+ "nr-boss.h4": {
+  "answer": 2,
+  "explain": "Reproduce first, then fix, then see it pass."
+ },
+ "nr-boss.h5": {
+  "answer": 3,
+  "explain": "Match model cost to task difficulty."
+ },
+ "nr-boss.h6": {
+  "answer": 3,
+  "explain": "Plausible is not the same as known."
+ },
+ "nr-boss.h7": {
+  "answer": 0,
+  "explain": "Long input first, query last, quotes before answering."
+ },
+ "nr-boss.h8": {
+  "explain": "Explore, plan, code, verify, review, commit.",
+  "lines": [
+   "Ask the agent to read the relevant code and explain it",
+   "Agree on a written plan",
+   "Implement one small step",
+   "Run the tests and type checker",
+   "Review the diff yourself",
+   "Commit, then take the next step"
+  ]
+ },
+ "brutal.nr-boss.1": {
+  "answer": 0,
+  "explain": "Dividing logits by 0.05 multiplies their gaps by 20: the largest logit takes essentially all the probability."
+ },
+ "brutal.nr-boss.2": {
+  "answer": 2,
+  "explain": "Starting from bytes means any text can be encoded, with no unknown token."
+ },
+ "brutal.nr-boss.3": {
+  "answer": 3,
+  "explain": "zip(ids, ids[1:]) yields every adjacent pair, overlaps included: the raw material of BPE counting."
+ },
+ "brutal.nr-boss.4": {
+  "answer": 2,
+  "explain": "175 billion was GPT-3 (2020); 117 million was the original GPT (2018)."
+ },
+ "brutal.nr-boss.5": {
+  "answer": 0,
+  "explain": "Temperature no longer matters once only one candidate is left."
+ },
+ "brutal.nr-boss.6": {
+  "answer": 2,
+  "explain": "Some later tokenizers split digits individually for this reason."
+ },
+ "brutal.nr-boss.7": {
+  "answer": 3,
+  "explain": "At about 4 characters per token, 44 characters is roughly 11 tokens. Real tokenizers vary, so measure when it matters."
+ },
+ "brutal.nr-boss.8": {
+  "answer": 0,
+  "explain": "Other model families use their own markers such as </s>."
+ },
+ "nr-jagged.q1": {
+  "answer": 2,
+  "explain": "Test the tasks you actually need."
+ },
+ "nr-jagged.q2": {
+  "answer": 2,
+  "explain": "Tools for exactness, language for language."
+ },
+ "nr-jagged.q3": {
+  "answer": 1,
+  "explain": "Knowledge in weights is directional and patchy."
+ },
+ "nr-jagged.q4": {
+  "answer": 2,
+  "explain": "Recent facts are outside the weights."
+ },
+ "nr-jagged.q5": {
+  "answer": 2,
+  "explain": "Ask for problems explicitly, and do not lead the witness."
+ },
+ "nr-jagged.q6": {
+  "answer": 1,
+  "explain": "Invite disagreement explicitly."
+ },
+ "nr-jagged.q7": {
+  "answer": 1,
+  "explain": "Capability follows the data."
+ },
+ "nr-jagged.q8": {
+  "answer": 3,
+  "explain": "Useful framing: brilliant, forgetful, sometimes confidently wrong."
+ },
+ "nr-jagged.h1": {
+  "answer": 0,
+  "explain": "Evals, not vibes."
+ },
+ "nr-jagged.h2": {
+  "answer": 1,
+  "explain": "Prompting is often reshaping the problem."
+ },
+ "nr-jagged.h3": {
+  "answer": 3,
+  "explain": "Verify claims, not tone."
+ },
+ "nr-jagged.h4": {
+  "answer": 3,
+  "explain": "One sample is not an eval."
+ },
+ "nr-jagged.h5": {
+  "answer": 1,
+  "explain": "Fine-grained character work fights tokenization."
+ },
+ "nr-jagged.h6": {
+  "answer": 0,
+  "explain": "Memory is context management, not learning."
+ },
+ "nf-merge": {
+  "tests": "assert most_common_pair([1, 2, 1, 2, 3]) == (1, 2)\nassert most_common_pair([5, 6, 7, 6, 7]) == (6, 7)\nassert most_common_pair([4, 4, 4]) == (4, 4)\nassert most_common_pair([1, 2, 3, 4]) == (1, 2), \"ties: first pair wins\"\nassert merge([1, 2, 1, 2, 3], (1, 2), 99) == [99, 99, 3]\nassert merge([4, 4, 4], (4, 4), 7) == [7, 4], \"no overlapping merges\"\nassert merge([1, 3], (1, 2), 9) == [1, 3]",
+  "solution": "def most_common_pair(ids):\n    counts = {}\n    for pair in zip(ids, ids[1:]):\n        counts[pair] = counts.get(pair, 0) + 1\n    return max(counts, key=counts.get)\n\n\ndef merge(ids, pair, new_id):\n    out, i = [], 0\n    while i < len(ids):\n        if i + 1 < len(ids) and (ids[i], ids[i + 1]) == pair:\n            out.append(new_id)\n            i += 2\n        else:\n            out.append(ids[i])\n            i += 1\n    return out\n"
+ },
+ "nf-softmax": {
+  "tests": "p = softmax([1.0, 2.0, 3.0])\nassert abs(sum(p) - 1) < 1e-9\nassert p[2] > p[1] > p[0]\ncold = softmax([1.0, 2.0, 3.0], temperature=0.1)\nhot = softmax([1.0, 2.0, 3.0], temperature=10)\nassert cold[2] > 0.99, \"low temperature sharpens\"\nassert max(hot) - min(hot) < 0.1, \"high temperature flattens\"\nbig = softmax([1000.0, 1001.0])\nassert abs(sum(big) - 1) < 1e-9, \"must not overflow\"\nassert greedy([0.1, 3.2, -1.0]) == 1",
+  "solution": "import math\n\n\ndef softmax(logits, temperature=1.0):\n    scaled = [x / temperature for x in logits]\n    m = max(scaled)\n    exps = [math.exp(x - m) for x in scaled]\n    total = sum(exps)\n    return [e / total for e in exps]\n\n\ndef greedy(logits):\n    return max(range(len(logits)), key=lambda i: logits[i])\n"
+ },
+ "nf-trim": {
+  "tests": "sys_m = {\"role\": \"system\", \"content\": \"x\" * 40}\nmsgs = [{\"role\": \"user\", \"content\": \"a\" * 40}, {\"role\": \"assistant\", \"content\": \"b\" * 40}, {\"role\": \"user\", \"content\": \"c\" * 40}]\nassert fit(sys_m, msgs, 1000) == msgs\nassert fit(sys_m, msgs, 33) == msgs[1:], \"drops the oldest first\"\nassert fit(sys_m, msgs, 11) == [], \"only the system fits\"\ntry:\n    fit(sys_m, msgs, 5)\n    assert False, \"should raise\"\nexcept ValueError:\n    pass",
+  "solution": "def tokens(msg):\n    return len(msg[\"content\"]) // 4 + 1\n\n\ndef fit(system, messages, budget):\n    left = budget - tokens(system)\n    if left < 0:\n        raise ValueError(\"system prompt does not fit\")\n    kept = []\n    for m in reversed(messages):\n        t = tokens(m)\n        if t > left:\n            break\n        kept.append(m)\n        left -= t\n    return kept[::-1]\n"
+ },
+ "mv-context.1": {
+  "answer": 3,
+  "explain": "Anthropic frames it as curating a scarce resource."
+ },
+ "mv-context.2": {
+  "answer": 2,
+  "explain": "Even huge windows do not give perfect attention to every token."
+ },
+ "mv-context.3": {
+  "answer": 1,
+  "explain": "Claude Code does this automatically and via /compact."
+ },
+ "mv-context.4": {
+  "answer": 2,
+  "explain": "Structured note-taking is agent memory."
+ },
+ "mv-context.5": {
+  "answer": 3,
+  "explain": "Tools like grep, glob and reading files load context on demand."
+ },
+ "mv-context.6": {
+  "answer": 2,
+  "explain": "Fresh context, fresh focus."
+ },
+ "mv-context.7": {
+  "answer": 3,
+  "explain": "Short, specific and true; it is loaded every session."
+ },
+ "mv-context.8": {
+  "answer": 1,
+  "explain": "Tools should be token-efficient too."
+ },
+ "mv-embed.1": {
+  "answer": 1,
+  "explain": "Distance between vectors approximates difference in meaning."
+ },
+ "mv-embed.2": {
+  "answer": 0,
+  "explain": "It ignores length and compares direction."
+ },
+ "mv-embed.3": {
+  "answer": 1,
+  "explain": "Each model has its own vector space."
+ },
+ "mv-embed.4": {
+  "answer": 1,
+  "explain": "Same meaning, different words."
+ },
+ "mv-embed.5": {
+  "answer": 0,
+  "explain": "Embeddings can blur exact identifiers; that is why hybrid search exists."
+ },
+ "mv-embed.6": {
+  "answer": 2,
+  "explain": "Tune the index for your recall and latency needs."
+ },
+ "mv-embed.7": {
+  "answer": 3,
+  "explain": "Often enough before reaching for a dedicated vector DB."
+ },
+ "mv-embed.8": {
+  "answer": 1,
+  "explain": "Any \"find similar things\" problem."
+ },
+ "mv-rag.1": {
+  "answer": 2,
+  "explain": "Retrieval fills the context; the weights do not change."
+ },
+ "mv-rag.2": {
+  "answer": 3,
+  "explain": "Typical overlap is a small fraction of the chunk size."
+ },
+ "mv-rag.3": {
+  "answer": 2,
+  "explain": "This is exactly the problem contextual retrieval addresses."
+ },
+ "mv-rag.4": {
+  "answer": 0,
+  "explain": "Cheap broad retrieval first, expensive precise scoring second."
+ },
+ "mv-rag.5": {
+  "answer": 1,
+  "explain": "Each catches what the other misses."
+ },
+ "mv-rag.6": {
+  "answer": 2,
+  "explain": "Debug retrieval and generation separately."
+ },
+ "mv-rag.7": {
+  "answer": 2,
+  "explain": "Citations make hallucinations visible."
+ },
+ "mv-rag.8": {
+  "answer": 3,
+  "explain": "A core retrieval metric."
+ },
+ "mv-wiki.1": {
+  "answer": 3,
+  "explain": "He calls the wiki \"a persistent, compounding artifact\"."
+ },
+ "mv-wiki.2": {
+  "answer": 2,
+  "explain": "The bookkeeping is the part LLMs never get bored of."
+ },
+ "mv-wiki.3": {
+  "answer": 2,
+  "explain": "It makes the LLM a disciplined maintainer, not a generic chatbot."
+ },
+ "mv-wiki.4": {
+  "answer": 1,
+  "explain": "Raw sources stay the source of truth."
+ },
+ "mv-wiki.5": {
+  "answer": 2,
+  "explain": "Answers become pages."
+ },
+ "mv-wiki.6": {
+  "answer": 2,
+  "explain": "A periodic health check of the knowledge base."
+ },
+ "mv-wiki.7": {
+  "answer": 2,
+  "explain": "With consistent log prefixes, grep gives you the last entries."
+ },
+ "mv-wiki.8": {
+  "answer": 2,
+  "explain": "People abandon wikis when upkeep outgrows the value."
+ },
+ "mv-tools.1": {
+  "answer": 2,
+  "explain": "The model proposes; your code disposes."
+ },
+ "mv-tools.2": {
+  "answer": 3,
+  "explain": "Repeat until the model answers without calling a tool."
+ },
+ "mv-tools.3": {
+  "answer": 0,
+  "explain": "Write it for a smart newcomer."
+ },
+ "mv-tools.4": {
+  "answer": 1,
+  "explain": "Actionable errors let the agent self-correct."
+ },
+ "mv-tools.5": {
+  "answer": 3,
+  "explain": "Consolidate tools around real tasks."
+ },
+ "mv-tools.6": {
+  "answer": 1,
+  "explain": "Token efficiency is part of tool design."
+ },
+ "mv-tools.7": {
+  "answer": 3,
+  "explain": "E.g. fetch weather for three cities at once."
+ },
+ "mv-tools.8": {
+  "answer": 1,
+  "explain": "Schemas also let you validate what the model sends."
+ },
+ "mv-mcp.1": {
+  "answer": 0,
+  "explain": "Write a server once, use it from many hosts."
+ },
+ "mv-mcp.2": {
+  "answer": 0,
+  "explain": "Servers provide capabilities; hosts consume them."
+ },
+ "mv-mcp.3": {
+  "answer": 1,
+  "explain": "Actions, readable data, and reusable templates."
+ },
+ "mv-mcp.4": {
+  "answer": 1,
+  "explain": "Remote servers use HTTP-based transports."
+ },
+ "mv-mcp.5": {
+  "answer": 3,
+  "explain": "Treat MCP servers like any third-party dependency."
+ },
+ "mv-mcp.6": {
+  "answer": 3,
+  "explain": "Resources are read; tools act."
+ },
+ "mv-mcp.7": {
+  "answer": 2,
+  "explain": "Many other vendors adopted it in 2025."
+ },
+ "mv-mcp.8": {
+  "answer": 0,
+  "explain": "Servers wrap systems behind tools."
+ },
+ "mv-agents.1": {
+  "answer": 2,
+  "explain": "Both are \"agentic systems\"."
+ },
+ "mv-agents.2": {
+  "answer": 0,
+  "explain": "Many apps need one well-built prompt, not an agent."
+ },
+ "mv-agents.3": {
+  "answer": 1,
+  "explain": "Separate prompts for separate kinds of input."
+ },
+ "mv-agents.4": {
+  "answer": 1,
+  "explain": "Works when clear evaluation criteria exist."
+ },
+ "mv-agents.5": {
+  "answer": 3,
+  "explain": "Subtasks are decided at runtime, unlike fixed parallelization."
+ },
+ "mv-agents.6": {
+  "answer": 3,
+  "explain": "Several attempts give more confidence."
+ },
+ "mv-agents.7": {
+  "answer": 1,
+  "explain": "E.g. max iterations, budget, or a human checkpoint."
+ },
+ "mv-agents.8": {
+  "answer": 3,
+  "explain": "Predictable tasks are cheaper and safer as workflows."
+ },
+ "mv-evals.1": {
+  "answer": 3,
+  "explain": "Vibes do not scale."
+ },
+ "mv-evals.2": {
+  "answer": 0,
+  "explain": "Fast, cheap and deterministic."
+ },
+ "mv-evals.3": {
+  "answer": 0,
+  "explain": "A judge is a model too; validate it."
+ },
+ "mv-evals.4": {
+  "answer": 3,
+  "explain": "Swap positions and control for length."
+ },
+ "mv-evals.5": {
+  "answer": 0,
+  "explain": "Every bug becomes a regression test."
+ },
+ "mv-evals.6": {
+  "answer": 3,
+  "explain": "Small prompt edits can have big effects."
+ },
+ "mv-evals.7": {
+  "answer": 1,
+  "explain": "Common for code generation benchmarks."
+ },
+ "mv-evals.8": {
+  "answer": 0,
+  "explain": "Your own eval on your own data wins."
+ },
+ "mv-middle.h1": {
+  "answer": 2,
+  "explain": "Long contexts do not get uniform attention."
+ },
+ "mv-middle.h2": {
+  "answer": 2,
+  "explain": "Write down what must survive."
+ },
+ "mv-middle.h3": {
+  "answer": 3,
+  "explain": "Concise and actionable."
+ },
+ "mv-middle.h4": {
+  "answer": 0,
+  "explain": "Rerank and keep the best few."
+ },
+ "mv-boss.h1": {
+  "answer": 2,
+  "explain": "Anthropic reported large drops in failed retrievals with contextual embeddings plus BM25, more with reranking."
+ },
+ "mv-boss.h2": {
+  "answer": 2,
+  "explain": "Compile once, keep current, let it compound."
+ },
+ "mv-boss.h3": {
+  "answer": 1,
+  "explain": "Assume the model will sometimes be wrong."
+ },
+ "mv-boss.h4": {
+  "answer": 1,
+  "explain": "Review servers; never trust tool text blindly."
+ },
+ "mv-boss.h5": {
+  "answer": 0,
+  "explain": "Position bias is a known judge failure."
+ },
+ "mv-boss.h6": {
+  "answer": 3,
+  "explain": "Small steps are debuggable steps."
+ },
+ "mv-boss.h7": {
+  "answer": 2,
+  "explain": "Agents cost more and fail in more creative ways."
+ },
+ "mv-boss.h8": {
+  "explain": "Evals first; every failure grows the suite.",
+  "lines": [
+   "Collect real questions with known good answers",
+   "Build retrieval and measure recall on them",
+   "Add generation with citations",
+   "Grade answers with code checks and a validated judge",
+   "Ship, log failures, add them to the eval set"
+  ]
+ },
+ "brutal.mv-boss.1": {
+  "answer": 3,
+  "explain": "The vectors are 45° apart: cos 45° ≈ 0.707."
+ },
+ "brutal.mv-boss.2": {
+  "answer": 3,
+  "explain": "Adding reranking brought the reduction to about 67%."
+ },
+ "brutal.mv-boss.3": {
+  "answer": 2,
+  "explain": "TF saturates and IDF rewards rare terms; length normalisation penalises long documents."
+ },
+ "brutal.mv-boss.4": {
+  "answer": 3,
+  "explain": "Step = size - overlap = 3; a chunk starting at 6 already reaches the end (6 + 4 >= 10)."
+ },
+ "brutal.mv-boss.5": {
+  "answer": 1,
+  "explain": "Tools are model-controlled; resources are application-controlled; prompts are user-controlled templates."
+ },
+ "brutal.mv-boss.6": {
+  "answer": 1,
+  "explain": "It ignores incomparable score scales and uses only ranks, which suits hybrid search."
+ },
+ "brutal.mv-boss.7": {
+  "answer": 3,
+  "explain": "Beyond that, a local search tool (he mentions qmd, with hybrid BM25/vector search) helps."
+ },
+ "brutal.mv-boss.8": {
+  "answer": 1,
+  "explain": "Voting runs the same task several times; sectioning runs different parts at once."
+ },
+ "mf-cosine": {
+  "tests": "assert abs(cosine([1, 0], [1, 0]) - 1) < 1e-9\nassert abs(cosine([1, 0], [0, 1])) < 1e-9\nassert abs(cosine([1, 0], [-1, 0]) + 1) < 1e-9\nassert cosine([0, 0], [1, 1]) == 0.0\ndocs = [(\"a\", [1, 0]), (\"b\", [0.9, 0.1]), (\"c\", [0, 1]), (\"d\", [2, 0])]\nassert top_k([1, 0], docs, 2) == [\"a\", \"d\"], \"ties keep order; length does not matter\"\nassert top_k([0, 1], docs, 1) == [\"c\"]",
+  "solution": "import math\n\n\ndef cosine(a, b):\n    na = math.sqrt(sum(x * x for x in a))\n    nb = math.sqrt(sum(y * y for y in b))\n    if na == 0 or nb == 0:\n        return 0.0\n    return sum(x * y for x, y in zip(a, b)) / (na * nb)\n\n\ndef top_k(query, docs, k):\n    ranked = sorted(docs, key=lambda d: -cosine(query, d[1]))\n    return [doc_id for doc_id, _ in ranked[:k]]\n"
+ },
+ "mf-chunk": {
+  "tests": "assert chunk(list(\"abcdefg\"), 3, 1) == [list(\"abc\"), list(\"cde\"), list(\"efg\")]\nassert chunk(list(\"abcdefgh\"), 3, 1) == [list(\"abc\"), list(\"cde\"), list(\"efg\"), list(\"gh\")]\nassert chunk(list(\"abcd\"), 2, 0) == [list(\"ab\"), list(\"cd\")]\nassert chunk([], 3, 1) == []\nassert chunk(list(\"ab\"), 5, 2) == [list(\"ab\")]\ntry:\n    chunk(list(\"abc\"), 2, 2)\n    assert False, \"should raise\"\nexcept ValueError:\n    pass",
+  "solution": "def chunk(words, size, overlap):\n    if overlap >= size:\n        raise ValueError(\"overlap must be smaller than size\")\n    step = size - overlap\n    out = []\n    for start in range(0, len(words), step):\n        out.append(words[start:start + size])\n        if start + size >= len(words):\n            break\n    return out\n"
+ },
+ "mf-loop": {
+  "tests": "def fake(messages):\n    last = messages[-1]\n    if last[\"role\"] == \"user\":\n        return {\"type\": \"tool\", \"name\": \"add\", \"input\": {\"a\": 2, \"b\": 3}}\n    if last[\"content\"].startswith(\"error\"):\n        return {\"type\": \"text\", \"text\": \"gave up\"}\n    if last[\"content\"] == \"5\":\n        return {\"type\": \"tool\", \"name\": \"nope\", \"input\": {}}\n    return {\"type\": \"text\", \"text\": \"?\"}\nassert run(fake, {\"add\": lambda a, b: a + b}, \"2+3?\") == \"gave up\"\nseen = []\ndef spy(messages):\n    seen.append(len(messages))\n    return {\"type\": \"tool\", \"name\": \"add\", \"input\": {\"a\": 1, \"b\": 1}}\ntry:\n    run(spy, {\"add\": lambda a, b: a + b}, \"loop\", max_steps=3)\n    assert False, \"should raise\"\nexcept RuntimeError:\n    pass\nassert seen == [1, 3, 5], \"history grows by 2 each step: \" + str(seen)",
+  "solution": "def run(model, tools, user_text, max_steps=5):\n    messages = [{\"role\": \"user\", \"content\": user_text}]\n    for _ in range(max_steps):\n        reply = model(messages)\n        if reply[\"type\"] == \"text\":\n            return reply[\"text\"]\n        messages.append({\"role\": \"assistant\", \"content\": reply})\n        fn = tools.get(reply[\"name\"])\n        if fn is None:\n            messages.append({\"role\": \"tool\", \"content\": \"error: unknown tool \" + reply[\"name\"]})\n        else:\n            messages.append({\"role\": \"tool\", \"content\": str(fn(**reply[\"input\"]))})\n    raise RuntimeError(\"agent did not finish\")\n"
+ },
+ "zs-attn.1": {
+  "answer": 1,
+  "explain": "Attention is a learned, content-based lookup."
+ },
+ "zs-attn.2": {
+  "answer": 1,
+  "explain": "Scaled dot-product attention."
+ },
+ "zs-attn.3": {
+  "answer": 0,
+  "explain": "Otherwise training on next-token prediction would be cheating."
+ },
+ "zs-attn.4": {
+  "answer": 3,
+  "explain": "Some heads track syntax, some copy, some look far back."
+ },
+ "zs-attn.5": {
+  "answer": 2,
+  "explain": "Karpathy calls it the residual stream that blocks read from and write to."
+ },
+ "zs-attn.6": {
+  "answer": 3,
+  "explain": "Positional encodings (learned, sinusoidal, RoPE) tell it about order."
+ },
+ "zs-attn.7": {
+  "answer": 2,
+  "explain": "Tiny Shakespeare is the classic first dataset."
+ },
+ "zs-attn.8": {
+  "answer": 2,
+  "explain": "Why long contexts are expensive and why tricks like KV caching matter."
+ },
+ "zs-pretrain.1": {
+  "answer": 0,
+  "explain": "Lower loss means the real next token got higher probability."
+ },
+ "zs-pretrain.2": {
+  "answer": 3,
+  "explain": "Watch validation loss, not only training loss."
+ },
+ "zs-pretrain.3": {
+  "answer": 0,
+  "explain": "This predictability drove the race to scale."
+ },
+ "zs-pretrain.4": {
+  "answer": 3,
+  "explain": "About 20 tokens per parameter was compute-optimal in that study."
+ },
+ "zs-pretrain.5": {
+  "answer": 1,
+  "explain": "Garbage in, confident garbage out."
+ },
+ "zs-pretrain.6": {
+  "answer": 0,
+  "explain": "Released October 2025."
+ },
+ "zs-pretrain.7": {
+  "answer": 0,
+  "explain": "Training runs are planned around compute budgets."
+ },
+ "zs-pretrain.8": {
+  "answer": 2,
+  "explain": "Assistant behaviour comes from post-training."
+ },
+ "zs-post.1": {
+  "answer": 1,
+  "explain": "It turns preferences into a score the policy can optimise."
+ },
+ "zs-post.2": {
+  "answer": 2,
+  "explain": "Simpler and often more stable."
+ },
+ "zs-post.3": {
+  "answer": 1,
+  "explain": "Correct answers and passing tests are verifiable rewards."
+ },
+ "zs-post.4": {
+  "answer": 0,
+  "explain": "Feedback from AI guided by principles (RLAIF)."
+ },
+ "zs-post.5": {
+  "answer": 1,
+  "explain": "Optimising the measure instead of the goal."
+ },
+ "zs-post.6": {
+  "answer": 1,
+  "explain": "You get what the raters reward."
+ },
+ "zs-post.7": {
+  "answer": 1,
+  "explain": "A few thousand excellent examples can shape behaviour a lot."
+ },
+ "zs-post.8": {
+  "answer": 2,
+  "explain": "Imitation caps you at the demonstrator; RL can go beyond."
+ },
+ "zs-infer.1": {
+  "answer": 1,
+  "explain": "Memory grows with context length instead."
+ },
+ "zs-infer.2": {
+  "answer": 1,
+  "explain": "Prompt processing is parallel but still costs."
+ },
+ "zs-infer.3": {
+  "answer": 3,
+  "explain": "Why big open models fit on one GPU or a laptop."
+ },
+ "zs-infer.4": {
+  "answer": 3,
+  "explain": "Put stable content first and changing content last."
+ },
+ "zs-infer.5": {
+  "answer": 1,
+  "explain": "Accepted drafts give several tokens for one big forward pass."
+ },
+ "zs-infer.6": {
+  "answer": 3,
+  "explain": "Servers use continuous batching to keep GPUs busy."
+ },
+ "zs-infer.7": {
+  "answer": 1,
+  "explain": "Trade latency for price."
+ },
+ "zs-infer.8": {
+  "answer": 3,
+  "explain": "Route each task to the cheapest model that passes."
+ },
+ "zs-adapt.1": {
+  "answer": 2,
+  "explain": "Facts that change belong in context, not weights."
+ },
+ "zs-adapt.2": {
+  "answer": 3,
+  "explain": "Exhaust prompting and retrieval first."
+ },
+ "zs-adapt.3": {
+  "answer": 0,
+  "explain": "Many adapters can share one base model."
+ },
+ "zs-adapt.4": {
+  "answer": 2,
+  "explain": "Small, cheap and good at the narrow task."
+ },
+ "zs-adapt.5": {
+  "answer": 3,
+  "explain": "Open weights trade capability for control."
+ },
+ "zs-adapt.6": {
+  "answer": 3,
+  "explain": "It may learn the style and still hallucinate the facts."
+ },
+ "zs-adapt.7": {
+  "answer": 0,
+  "explain": "Otherwise you cannot tell if it helped."
+ },
+ "zs-adapt.8": {
+  "answer": 2,
+  "explain": "Specialisation pays at volume."
+ },
+ "zs-security.1": {
+  "answer": 3,
+  "explain": "Untrusted content can carry instructions."
+ },
+ "zs-security.2": {
+  "answer": 3,
+  "explain": "Remove any one leg to break the attack."
+ },
+ "zs-security.3": {
+  "answer": 2,
+  "explain": "Design for containment, not prevention alone."
+ },
+ "zs-security.4": {
+  "answer": 1,
+  "explain": "Treat model output as untrusted input."
+ },
+ "zs-security.5": {
+  "answer": 0,
+  "explain": "A classic exfiltration channel; restrict rendered URLs."
+ },
+ "zs-security.6": {
+  "answer": 3,
+  "explain": "Limits the blast radius of a mistake or an attack."
+ },
+ "zs-security.7": {
+  "answer": 1,
+  "explain": "Jailbreaks target the model; injections target your app."
+ },
+ "zs-security.8": {
+  "answer": 1,
+  "explain": "Anything in context can leak in output."
+ },
+ "zs-prod.1": {
+  "answer": 0,
+  "explain": "You cannot fix what you cannot see (and redact personal data)."
+ },
+ "zs-prod.2": {
+  "answer": 3,
+  "explain": "Design for provider outages."
+ },
+ "zs-prod.3": {
+  "answer": 1,
+  "explain": "Often a classifier or rules decide."
+ },
+ "zs-prod.4": {
+  "answer": 0,
+  "explain": "Prompts are code."
+ },
+ "zs-prod.5": {
+  "answer": 3,
+  "explain": "Catch regressions before everyone sees them."
+ },
+ "zs-prod.6": {
+  "answer": 1,
+  "explain": "Agents can loop; cap them."
+ },
+ "zs-prod.7": {
+  "answer": 0,
+  "explain": "Feedback feeds evals, evals guard changes."
+ },
+ "zs-prod.8": {
+  "answer": 2,
+  "explain": "Observability must respect privacy law."
+ },
+ "zs-agentic.1": {
+  "answer": 0,
+  "explain": "From his 2025 talk on software in the era of AI."
+ },
+ "zs-agentic.2": {
+  "answer": 2,
+  "explain": "Like a coding assistant going from tab completion to agent mode."
+ },
+ "zs-agentic.3": {
+  "answer": 1,
+  "explain": "Context isolation is the point."
+ },
+ "zs-agentic.4": {
+  "answer": 0,
+  "explain": "Instructions can be forgotten; hooks always run."
+ },
+ "zs-agentic.5": {
+  "answer": 2,
+  "explain": "Isolation prevents agents from overwriting each other."
+ },
+ "zs-agentic.6": {
+  "answer": 0,
+  "explain": "Progressive disclosure keeps context small."
+ },
+ "zs-agentic.7": {
+  "answer": 3,
+  "explain": "Think lint fixing, triage or migrations in CI."
+ },
+ "zs-agentic.8": {
+  "answer": 0,
+  "explain": "Verification is the bottleneck; make it fast."
+ },
+ "zs-hacker.h1": {
+  "answer": 2,
+  "explain": "Specify the goal, protect the tests, review diffs."
+ },
+ "zs-hacker.h2": {
+  "answer": 0,
+  "explain": "Keep a test set you never tune on."
+ },
+ "zs-hacker.h3": {
+  "answer": 2,
+  "explain": "Cut one leg: data, untrusted content, or exfiltration."
+ },
+ "zs-hacker.h4": {
+  "answer": 1,
+  "explain": "Validate judges against real outcomes."
+ },
+ "zs-boss.h1": {
+  "answer": 0,
+  "explain": "Long context is paid in memory and compute."
+ },
+ "zs-boss.h2": {
+  "answer": 2,
+  "explain": "Cached prefixes are cheaper and faster."
+ },
+ "zs-boss.h3": {
+  "answer": 3,
+  "explain": "Efficient next-token training."
+ },
+ "zs-boss.h4": {
+  "answer": 3,
+  "explain": "Behaviour in weights, facts in context."
+ },
+ "zs-boss.h5": {
+  "answer": 3,
+  "explain": "Slide autonomy up only as trust is earned."
+ },
+ "zs-boss.h6": {
+  "answer": 2,
+  "explain": "Latency you do not need is money you can save."
+ },
+ "zs-boss.h7": {
+  "answer": 1,
+  "explain": "Verifiable rewards are hard to fake (though not impossible)."
+ },
+ "zs-boss.h8": {
+  "explain": "Normalise, attend, add; normalise, MLP, add.",
+  "lines": [
+   "x is the residual stream input",
+   "LayerNorm, then masked multi-head self-attention",
+   "Add the attention output back to x",
+   "LayerNorm, then the MLP",
+   "Add the MLP output back to x"
+  ]
+ },
+ "brutal.zs-boss.1": {
+  "answer": 1,
+  "explain": "The dot product is 8 and the dimension is 4, so the score is 8 / √4 = 4."
+ },
+ "brutal.zs-boss.2": {
+  "answer": 0,
+  "explain": "d_model was 512, split across 8 heads of 64 dimensions each."
+ },
+ "brutal.zs-boss.3": {
+  "answer": 1,
+  "explain": "Keys and values (2) × 16 layers × 4096 dims × 8192 tokens × 2 bytes = 2 147 483 648 bytes = 2 GiB, for one sequence. Long contexts eat GPU memory."
+ },
+ "brutal.zs-boss.4": {
+  "answer": 0,
+  "explain": "About 20 tokens per parameter: 70B × 20 = 1.4T, which is what Chinchilla itself used."
+ },
+ "brutal.zs-boss.5": {
+  "answer": 0,
+  "explain": "Only A and B are trained; W stays frozen."
+ },
+ "brutal.zs-boss.6": {
+  "answer": 3,
+  "explain": "r × (d + d) = 8 × 8192 = 65 536 trainable numbers instead of 16 777 216."
+ },
+ "brutal.zs-boss.7": {
+  "answer": 1,
+  "explain": "The three legs are data, untrusted content and an exfiltration channel."
+ },
+ "brutal.zs-boss.8": {
+  "answer": 1,
+  "explain": "Verified outputs match what the large model would have produced."
+ },
+ "zf-attn": {
+  "tests": "out = attend([1.0, 0.0], [[1.0, 0.0], [1.0, 0.0]], [[2.0, 4.0], [4.0, 8.0]])\nassert all(abs(a - b) < 1e-9 for a, b in zip(out, [3.0, 6.0])), \"equal scores average the values\"\nout = attend([100.0, 0.0], [[1.0, 0.0], [0.0, 1.0]], [[1.0, 1.0], [9.0, 9.0]])\nassert abs(out[0] - 1.0) < 1e-6, \"a dominant key takes almost all the weight\"\nout = attend([1.0, 1.0], [[0.0, 0.0]], [[5.0, -5.0]])\nassert out == [5.0, -5.0], \"a single key returns its value\"",
+  "solution": "import math\n\n\ndef attend(q, keys, values):\n    scale = math.sqrt(len(q))\n    scores = [sum(a * b for a, b in zip(q, k)) / scale for k in keys]\n    m = max(scores)\n    exps = [math.exp(s - m) for s in scores]\n    total = sum(exps)\n    weights = [e / total for e in exps]\n    dim = len(values[0])\n    return [sum(w * v[j] for w, v in zip(weights, values)) for j in range(dim)]\n"
+ },
+ "zf-retry": {
+  "tests": "class Overloaded(Exception): pass\nclass RateLimited(Exception): pass\nclass BadRequest(Exception): pass\nwaits = []\ncalls = {\"n\": 0}\ndef flaky():\n    calls[\"n\"] += 1\n    if calls[\"n\"] < 3:\n        raise Overloaded()\n    return \"ok\"\nassert call_with_retry(flaky, sleep=waits.append) == \"ok\"\nassert waits == [1.0, 2.0], waits\nwaits.clear()\ndef always():\n    raise RateLimited()\ntry:\n    call_with_retry(always, retries=2, base=0.5, sleep=waits.append)\n    assert False, \"should re-raise\"\nexcept RateLimited:\n    pass\nassert waits == [0.5, 1.0], waits\nwaits.clear()\ndef bad():\n    raise BadRequest()\ntry:\n    call_with_retry(bad, sleep=waits.append)\n    assert False\nexcept BadRequest:\n    pass\nassert waits == [], \"never retry a bad request\"",
+  "solution": "RETRYABLE = (\"Overloaded\", \"RateLimited\")\n\n\ndef call_with_retry(fn, retries=3, base=1.0, sleep=None):\n    for attempt in range(retries + 1):\n        try:\n            return fn()\n        except Exception as e:\n            if type(e).__name__ not in RETRYABLE or attempt == retries:\n                raise\n            sleep(base * 2 ** attempt)\n"
+ },
+ "zf-cost": {
+  "tests": "p = {\"input\": 3.0, \"output\": 15.0}\nassert cost({\"input\": 1_000_000, \"output\": 0}, p) == 3.0\nassert cost({\"input\": 0, \"output\": 2_000}, p) == 0.03\nassert cost({\"cache_read\": 1_000_000}, p) == 0.3\nassert cost({\"cache_write\": 1_000_000}, p) == 3.75\nassert cost({\"input\": 1000, \"output\": 500, \"cache_read\": 10000}, p) == 0.0135",
+  "solution": "def cost(usage, price):\n    u = lambda k: usage.get(k, 0)\n    pi, po = price[\"input\"], price[\"output\"]\n    total = (u(\"input\") * pi + u(\"output\") * po + u(\"cache_read\") * pi * 0.1 + u(\"cache_write\") * pi * 1.25) / 1_000_000\n    return round(total, 6)\n"
+ },
  "lg.q1": {
   "answer": 3,
   "explain": "print became a function in Python 3, so it needs parentheses (and gained sep=, end= and file=)."
@@ -7938,5 +9089,221 @@
  "sx-ng-system.h6": {
   "answer": 2,
   "explain": "Design for the bad day, not just the demo."
+ },
+ "sx-ai-ad.q1": {
+  "answer": 1,
+  "explain": "Use code for exact rules; let the LLM do the language."
+ },
+ "sx-ai-ad.q2": {
+  "answer": 3,
+  "explain": "Start from the problem and the eval, not the model."
+ },
+ "sx-ai-ad.q3": {
+  "answer": 1,
+  "explain": "High stakes call for a human in the loop."
+ },
+ "sx-ai-ad.q4": {
+  "answer": 1,
+  "explain": "Transparency makes errors visible."
+ },
+ "sx-ai-ad.q5": {
+  "answer": 2,
+  "explain": "Design so the important details are easy to check."
+ },
+ "sx-ai-ad.q6": {
+  "answer": 1,
+  "explain": "Measure the user's result, not the model's output volume."
+ },
+ "sx-ai-ad.q7": {
+  "answer": 2,
+  "explain": "Escalation paths are part of the product."
+ },
+ "sx-ai-ad.q8": {
+  "answer": 2,
+  "explain": "Privacy is a design input."
+ },
+ "sx-ai-ad.q9": {
+  "answer": 0,
+  "explain": "Demos are not evals."
+ },
+ "sx-ai-ad.q10": {
+  "answer": 2,
+  "explain": "Specs and evals are how you steer."
+ },
+ "sx-ai-ad.q11": {
+  "answer": 2,
+  "explain": "Consistency builds trust."
+ },
+ "sx-ai-ad.q12": {
+  "answer": 0,
+  "explain": "Prompts make prototypes cheap."
+ },
+ "sx-ai-ad.h1": {
+  "answer": 1,
+  "explain": "Averages hide who is failing."
+ },
+ "sx-ai-ad.h2": {
+  "answer": 1,
+  "explain": "Irreversible actions need explicit consent."
+ },
+ "sx-ai-ad.h3": {
+  "answer": 0,
+  "explain": "Helpful within limits, honest about them."
+ },
+ "sx-ai-ad.h4": {
+  "answer": 1,
+  "explain": "Read the transcripts."
+ },
+ "sx-ai-ad.h5": {
+  "answer": 0,
+  "explain": "Plan for failure; do not promise perfection."
+ },
+ "sx-ai-ad.h6": {
+  "answer": 2,
+  "explain": "Small costs multiply."
+ },
+ "sx-ai-exam.q1": {
+  "answer": 0,
+  "explain": "Success criteria first."
+ },
+ "sx-ai-exam.q2": {
+  "answer": 3,
+  "explain": "A small, honest set beats no set."
+ },
+ "sx-ai-exam.q3": {
+  "answer": 3,
+  "explain": "Deterministic checks for deterministic properties."
+ },
+ "sx-ai-exam.q4": {
+  "answer": 2,
+  "explain": "Vague rubrics give noisy grades."
+ },
+ "sx-ai-exam.q5": {
+  "answer": 3,
+  "explain": "Same reason as in classic ML."
+ },
+ "sx-ai-exam.q6": {
+  "answer": 3,
+  "explain": "Test the bad day, not only the demo."
+ },
+ "sx-ai-exam.q7": {
+  "answer": 0,
+  "explain": "Calibrate judges against people."
+ },
+ "sx-ai-exam.q8": {
+  "answer": 2,
+  "explain": "Hallucinated summaries are worse than short ones."
+ },
+ "sx-ai-exam.q9": {
+  "answer": 3,
+  "explain": "Regression tests for behaviour."
+ },
+ "sx-ai-exam.q10": {
+  "answer": 0,
+  "explain": "TDD for LLM features."
+ },
+ "sx-ai-exam.q11": {
+  "answer": 1,
+  "explain": "Benchmarks are a starting hint."
+ },
+ "sx-ai-exam.q12": {
+  "answer": 3,
+  "explain": "Same inputs, enough samples."
+ },
+ "sx-ai-exam.h1": {
+  "answer": 2,
+  "explain": "Verbosity bias is a known judge failure."
+ },
+ "sx-ai-exam.h2": {
+  "answer": 1,
+  "explain": "Non-determinism needs repeated trials."
+ },
+ "sx-ai-exam.h3": {
+  "answer": 0,
+  "explain": "Mix real data, human-written and adversarial cases."
+ },
+ "sx-ai-exam.h4": {
+  "answer": 3,
+  "explain": "Evaluate each stage separately."
+ },
+ "sx-ai-exam.h5": {
+  "answer": 1,
+  "explain": "Evals drift away from reality if not maintained."
+ },
+ "sx-ai-exam.h6": {
+  "answer": 1,
+  "explain": "How it got there matters too."
+ },
+ "sx-ai-dream.q1": {
+  "answer": 3,
+  "explain": "Capability without alignment is risk."
+ },
+ "sx-ai-dream.q2": {
+  "answer": 2,
+  "explain": "E.g. finding features and circuits inside the network."
+ },
+ "sx-ai-dream.q3": {
+  "answer": 3,
+  "explain": "Distribution shift is real."
+ },
+ "sx-ai-dream.q4": {
+  "answer": 0,
+  "explain": "Prompts are policy."
+ },
+ "sx-ai-dream.q5": {
+  "answer": 1,
+  "explain": "Data carries society's patterns."
+ },
+ "sx-ai-dream.q6": {
+  "answer": 0,
+  "explain": "Transparency for users and deployers."
+ },
+ "sx-ai-dream.q7": {
+  "answer": 0,
+  "explain": "Plan for the tail."
+ },
+ "sx-ai-dream.q8": {
+  "answer": 2,
+  "explain": "Tools do not carry accountability; builders do."
+ },
+ "sx-ai-dream.q9": {
+  "answer": 0,
+  "explain": "Honest uncertainty is a feature."
+ },
+ "sx-ai-dream.q10": {
+  "answer": 1,
+  "explain": "Find the failures yourself first."
+ },
+ "sx-ai-dream.q11": {
+  "answer": 2,
+  "explain": "More capable, more safeguards."
+ },
+ "sx-ai-dream.q12": {
+  "answer": 1,
+  "explain": "Defence in depth."
+ },
+ "sx-ai-dream.h1": {
+  "answer": 1,
+  "explain": "Sycophancy is a training side effect."
+ },
+ "sx-ai-dream.h2": {
+  "answer": 3,
+  "explain": "Oversight must not be in the agent's reach."
+ },
+ "sx-ai-dream.h3": {
+  "answer": 0,
+  "explain": "Test the defence like an attacker."
+ },
+ "sx-ai-dream.h4": {
+  "answer": 3,
+  "explain": "Interpretability research studies this gap."
+ },
+ "sx-ai-dream.h5": {
+  "answer": 1,
+  "explain": "Dual-use cuts both ways."
+ },
+ "sx-ai-dream.h6": {
+  "answer": 1,
+  "explain": "No single layer is perfect."
  }
 }

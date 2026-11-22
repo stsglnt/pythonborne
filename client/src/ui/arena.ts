@@ -5,7 +5,8 @@
 import { rng } from '../art/pixel';
 
 export type SceneKind = 'forest' | 'autumn' | 'rot' | 'colosseum' | 'mist' | 'vault' | 'athenaeum' | 'golden' | 'storm' | 'depths' | 'frost' | 'forge' | 'bloomwood' | 'cloudreach' | 'eternal'
-  | 'lamplit' | 'cathedral' | 'painted' | 'choir' | 'hamlet' | 'wharf' | 'clinic' | 'clocktower' | 'oldward';
+  | 'lamplit' | 'cathedral' | 'painted' | 'choir' | 'hamlet' | 'wharf' | 'clinic' | 'clocktower' | 'oldward'
+  | 'rainline' | 'vaults' | 'ziggurat';
 export interface SpriteArt { img: HTMLCanvasElement; sx: number; sy: number; w: number; h: number }
 
 interface Theme {
@@ -57,6 +58,12 @@ const THEMES: Record<SceneKind, Theme> = {
   clinic: { sky: ['#060a06', '#0c140c', '#142014', '#1e2e1c', '#2a3e26'], far: '#101a10', mid: '#0a120a', floor: '#3e4a3a', floorLine: '#30392c', floorFar: '#2a3226', particle: 'wisps', props: 'braziers', outdoor: false, sil: 'castle', moon: '#d0ffc0' },
   clocktower: { sky: ['#140406', '#2a080c', '#481014', '#6a1a1c', '#8e2a24'], far: '#24080a', mid: '#1a0608', floor: '#3e2428', floorLine: '#2e1a1e', floorFar: '#28161a', particle: 'embers', props: 'braziers', outdoor: true,
     tree: ['#1a0a0e', '#2a1418', '#5a2a30'], moon: '#ff6a5a', tufts: ['#523036', '#2e1a1e'], sil: 'castle', bigMoon: 3.2, lightning: '#ffb0a0' },
+  // ---------- the Neon Path: a rain-soaked city of neon, cold vaults and a golden ziggurat ----------
+  rainline: { sky: ['#05030c', '#0e0620', '#1e0a34', '#3a0e4a', '#6a1a5a'], far: '#120a22', mid: '#0a0614', floor: '#24222e', floorLine: '#3a1a4a', floorFar: '#1a1622', particle: 'rain', props: 'torches', outdoor: true,
+    tree: ['#10101a', '#1e2a34', '#2a6a7a'], moon: '#ff4ad0', tufts: ['#302e3c', '#18161f'], sil: 'city', bigMoon: 1.4, lightning: '#4af0ff' },
+  vaults: { sky: ['#01060a', '#031018', '#061a24', '#0a2632', '#0e3442'], far: '#06141a', mid: '#040c10', floor: '#1e2a30', floorLine: '#2a4a56', floorFar: '#141e22', particle: 'motes', props: 'ruins', outdoor: false, sil: 'cavern', moon: '#6af0ff' },
+  ziggurat: { sky: ['#140c02', '#2a1804', '#4a2a08', '#7a440e', '#b06a18'], far: '#2a1a08', mid: '#1e1206', floor: '#4a3e2a', floorLine: '#6a5430', floorFar: '#382e1e', particle: 'gold', props: 'braziers', outdoor: true,
+    tree: ['#241c10', '#3a2e1a', '#c89a40'], moon: '#ffc860', tufts: ['#5e5036', '#382e1e'], sil: 'castle', bigMoon: 2.6 },
   // scarlet rot: red sky, crimson ground, withered trees, rising spores
   rot: { sky: ['#1a0606', '#3a0a0a', '#6a1410', '#9a2a14', '#c0461c'], far: '#2a0808', mid: '#3a0c0c', floor: '#5a1e1a', floorLine: '#3e1210', floorFar: '#3a1210', particle: 'spores', props: 'trees', outdoor: true,
     tree: ['#1e0a08', '#521010', '#8a2424'], moon: '#ff9a60', tufts: ['#86352a', '#4a1614'] },

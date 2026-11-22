@@ -58,3 +58,15 @@ The Angular path's Eternal City: the same platforming on its own burned rooftops
 A ring of ordinary trees with one breakable trunk hides a grove. The Leech inside asks about browser runtime performance; beating it frees **Lampwing**, the Angular path's flying mount (F), and unlocks Leechbane Greaves.
 
 The Angular path's rewards are its own looks; looks you have earned on either path can be worn on both.
+
+## The Neon Path's hidden places
+Same rules as above. Every district has a spirit, the first one included: the Neon Path has no hidden city (so no Rootway either). The heralds' last lines point at each door.
+
+| District | Door | Trial | Kind | Spirit | Asks about | Reward |
+|---|---|---|---|---|---|---|
+| The Rainline | a flickering billboard | The Neon Overpass | lane runner | The Ad That Answers | when (not) to use AI, product judgment | Neon Tracer's Jacket |
+| The Memory Vaults | a door marked Interview | The Cooling Ducts | flyer | The Lantern Examiner | evals and how to test LLM features | Examiner's Longcoat |
+| The Maker's Ziggurat | a floor with no number | The Pyramid Face | climber | Elegy, the Synth Who Dreamed | alignment, interpretability, responsible use | Dreamer's Veil |
+
+## The Jagged One (hidden courtyard, the Rainline)
+A ring of ordinary trees with one breakable trunk hides a flooded courtyard. The Jagged One inside asks about jagged intelligence and the limits of LLMs; beating it wins the **Glidecar**, the Neon Path's flying mount (F). On the leaderboard it counts as the "dragon" feat; Elegy counts as the "hidden city" feat.

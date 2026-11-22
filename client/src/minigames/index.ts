@@ -3,9 +3,10 @@ import { GAMES_A } from './games-a';
 import { GAMES_B } from './games-b';
 import { GAMES_C } from './games-c';
 import { GAMES_NG } from './games-ng';
+import { GAMES_AI } from './games-ai';
 
-/** every mini-game, two per land: 18 on the Python path, 16 on the Angular path */
-export const MINIGAMES: MiniGame[] = [...GAMES_A, ...GAMES_B, ...GAMES_C, ...GAMES_NG];
+/** every mini-game, two per land: 18 on the Python path, 16 on the Angular path, 6 on the Neon Path */
+export const MINIGAMES: MiniGame[] = [...GAMES_A, ...GAMES_B, ...GAMES_C, ...GAMES_NG, ...GAMES_AI];
 import { regions } from '../content';
 /** the mini-games of the path being played */
 export const pathGames = () => MINIGAMES.filter(g => regions.some(r => r.id === g.region));
