@@ -274,7 +274,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
           if (!total) return '';
           const roman = ['', 'I', 'II', 'III'][l || 1];
           const out = skipsUsed >= MAX_SKIPS;
-          return `<button class="btn" data-act="skip" title="${out ? `No more skips in this fight (${MAX_SKIPS} at most)` : `Skip this question: it counts as a hit, but earns no embers (${MAX_SKIPS - skipsUsed} of ${MAX_SKIPS} left this fight)`}" ${!done && l ? '' : 'disabled'}><span class="kbd">K</span>${out ? `Skip Flask · ${MAX_SKIPS}/${MAX_SKIPS} used` : `Skip Flask ${roman} ×${l ? s.skip[l] : 0}`}</button>`;
+          return `<button class="btn" data-act="skip" title="${out ? `No more skips in this fight (${MAX_SKIPS} at most)` : `Skip this question: it counts as a hit, but earns no embers (${MAX_SKIPS - skipsUsed} of ${MAX_SKIPS} left this fight)`}" ${!done && !grading && l ? '' : 'disabled'}><span class="kbd">K</span>${out ? `Skip Flask · ${MAX_SKIPS}/${MAX_SKIPS} used` : `Skip Flask ${roman} ×${l ? s.skip[l] : 0}`}</button>`;
         })() +
         (wager ? `<span class="stance"><button class="btn ${stance === 'heavy' ? 'primary' : ''}" data-act="heavy" ${answered ? 'disabled' : ''} title="×2 dealt, ×2 taken"><span class="kbd">H</span>Heavy</button><button class="btn ${stance === 'guard' ? 'primary' : ''}" data-act="guard" ${answered ? 'disabled' : ''} title="×0.5 dealt, ×0.5 taken"><span class="kbd">J</span>Guarded</button></span>` : '') +
         (admin.on ? `<button class="btn" data-act="oneshot" title="Owner-only testing tool: defeats the current enemy" ${answered || reading ? 'disabled' : ''} style="border-color:#c070ff;color:#e0b0ff">⚡ One-shot (testing only)</button>` : '') +
@@ -302,7 +302,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
           picked.push(next); linePool = linePool.filter(i => i !== next);
           renderQuestion(false);
         } else toast('The scroll only works when your placed lines are all correct.');
-      } else if (act === 'skip' && !answered && current) {
+      } else if (act === 'skip' && !answered && !grading && current) {
         const l = skipLevel();
         if (!l) return;
         void game.useSkip(s, l); skipsUsed++;
@@ -435,7 +435,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
       const g = await grade(q, code);
       grading = false;
       lastTick = performance.now();
-      if (finishing || current !== q) return;
+      if (finishing || current !== q || answered) return;
       const sol = `<div class="meta" style="margin-top:8px">${g.ok ? 'One way to write it:' : 'A working answer:'}</div><pre class="code">${highlight(q.solution)}</pre>`;
       if (g.unavailable) {
         // the runtime could not load (offline?): count it as skipped rather than punish the player
