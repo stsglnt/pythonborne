@@ -68,3 +68,22 @@ async def test_a_replaced_socket_can_no_longer_act_for_the_player(fast):
     assert not h.of("peer_locked")
     await hub.handle("ph", {"t": "answer", "n": ph["n"], "option": a}, ws=p2)
     assert h.last("peer_locked")
+
+
+async def test_a_host_who_joined_a_session_cannot_also_become_a_phantom(fast):
+    hub = Hub(FakeStore())
+    a, b, c = FakeWs(), FakeWs(), FakeWs()
+    for pid, ws in (("a", a), ("b", b), ("c", c)):
+        await hub.connect(pid, ws)
+    await hub.handle("a", {"t": "presence", "on": True, "area": "python-core", "pyre": True})
+    await hub.handle("c", {"t": "presence", "on": True, "area": "python-core", "pyre": True})
+    await hub.handle("b", {"t": "plant", "area": "python-core", "handle": "Bee"})
+    await hub.handle("c", {"t": "mirror", "area": "python-core"})
+    await hub.handle("c", {"t": "summon", "target": "b"})  # c summons b ...
+    await hub.handle("a", {"t": "call", "target": "c"})  # ... while a calls c
+    await hub.handle("b", {"t": "summon_reply", "from": "c", "accept": True})
+    first = hub.sessions["c"]
+    assert first.host == "c" and first.phantom == "b"
+    await hub.handle("c", {"t": "summon_reply", "from": "a", "accept": True})
+    assert hub.sessions["c"] is first and "a" not in hub.sessions
+    assert a.last("summon_fail")["target"] == "c"

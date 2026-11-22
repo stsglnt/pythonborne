@@ -390,7 +390,8 @@ class Hub:
         if p.via == "call" and target in self.online:
             pr = self.online[target]
             flame = Flame(target, p.area, pr.handle, pr.look, pr.level, pr.max_hp)
-        if not flame or p.host not in self.conns or target not in self.conns or p.host in self.sessions:
+        # either of them may have joined another session meanwhile (the target can be hosting one of its own)
+        if not flame or p.host not in self.conns or target not in self.conns or p.host in self.sessions or target in self.sessions:
             if p.host in self.conns:
                 await self.conns[p.host].send({"t": "summon_fail", "target": target, "reason": "gone"})
             return
