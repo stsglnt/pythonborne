@@ -149,7 +149,7 @@ At a new game you pick a path; at any campfire (or the menu) "Walk another path"
   - **The Rainline** (`ai-rain`): tokens, how an assistant is made, sampling, hallucinations and jagged intelligence, prompting, structured prompts, daily use, coding with AI, the API. Great enemy: Mirrorface, the Confident Liar.
   - **The Memory Vaults** (`ai-vaults`): context engineering, embeddings, RAG, Karpathy's LLM Wiki pattern, tool use, MCP, agent patterns, evals. Great enemy: Mnemos, the Memory Forger.
   - **The Maker's Ziggurat** (`ai-spire`): transformer internals, pretraining, post-training, inference, prompt vs RAG vs fine-tune, security, production, agentic engineering at scale. Great enemy: Paragon, the Last Model.
-  It has its own gear (a Tracer's kit, with the Neon Courser and the Glidecar as mounts), looks, boss art (`art/bosses-ai.ts`), brutal sets, 6 shrines (`minigames/games-ai.ts`), 3 wanderers, chest tips (the Tracer's Notebook and Archives of the Machine), a neon UI skin (`body.path-llm`), its own ranks (Analog Drifter → Prompt Tracer → Context Runner → Neon Engineer) and its own leaderboard. It has no hidden city: its first district hides a stairwell instead.
+  It has its own gear (a Tracer's kit, with the Neon Courser and the Glidecar as mounts), looks, boss art (`art/bosses-ai.ts`), brutal sets, 6 shrines (`minigames/games-ai.ts`), 3 wanderers, chest tips (the Tracer's Notebook and Laws of the Machine), a neon UI skin (`body.path-llm`), its own ranks (Analog Drifter → Prompt Tracer → Context Runner → Neon Engineer) and its own leaderboard. It has no hidden city: its first district hides a stairwell instead.
 
 ## The world: 9 regions
 

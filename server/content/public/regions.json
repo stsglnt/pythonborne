@@ -22564,7 +22564,7 @@
      {
       "id": "nr-making.5",
       "type": "mcq",
-      "q": "A model with a training cutoff in early 2025 is asked about last week's news. Without tools it…",
+      "q": "A model whose training data ends a year ago is asked about last week's news. Without tools it…",
       "options": [
        "Knows it from its weights",
        "Downloads it silently",
@@ -22575,7 +22575,7 @@
      {
       "id": "nr-making.6",
       "type": "mcq",
-      "q": "Karpathy compares knowledge in the weights to…",
+      "q": "Knowledge stored in a model's weights is best thought of as…",
       "options": [
        "A database with exact rows",
        "A vague recollection of something read long ago, while the context window is working memory",
@@ -22747,7 +22747,7 @@
     "sprite": "snake",
     "study": [
      "Hallucination: fluent, confident text that is wrong; the model generates what is plausible, not what is checked",
-     "Jagged intelligence (Karpathy): superhuman at some tasks, oddly bad at simple ones right next to them",
+     "Jagged intelligence: superhuman at some tasks, oddly bad at simple ones right next to them",
      "Sycophancy: a tendency to agree with the user or flip an answer under pressure",
      "Reduce hallucinations with sources in the context, permission to say \"I don't know\", quotes and citations",
      "Verify anything that matters: run the code, check the citation, test the claim"
@@ -22872,12 +22872,12 @@
      {
       "id": "nr-prompt.1",
       "type": "mcq",
-      "q": "Anthropic's \"golden rule\" for clear prompts is…",
+      "q": "A simple test for whether a prompt is clear:",
       "options": [
        "Always write in capital letters",
        "Never explain the task",
        "Use as few words as possible",
-       "Show the prompt to a colleague with no context: if they would be confused, so will the model"
+       "Show it to a colleague with no context: if they would be confused, so will the model"
       ]
      },
      {
@@ -23216,7 +23216,7 @@
     ],
     "sprite": "snake",
     "study": [
-     "Vibe coding (Karpathy, 2025): accept whatever the AI writes without reading it; fine for throwaway toys, risky for real systems",
+     "Vibe coding: accept whatever the AI writes without reading it; fine for throwaway toys, risky for real systems",
      "For real work: explore, plan, then code, then verify and commit in small steps",
      "Project memory files (CLAUDE.md for Claude Code, AGENTS.md for Codex and others) hold commands, conventions and rules",
      "The single most useful thing: a way for the agent to check its work (tests, a type checker, a screenshot)",
@@ -23228,12 +23228,12 @@
      {
       "id": "nr-coding.1",
       "type": "mcq",
-      "q": "Karpathy coined \"vibe coding\" for…",
+      "q": "\"Vibe coding\" means…",
       "options": [
        "Test-driven development",
        "Pair programming with a colleague",
        "Writing code to music",
-       "Giving in to the AI, accepting its code without really reading it"
+       "Giving in to the AI and accepting its code without really reading it"
       ]
      },
      {
@@ -23453,7 +23453,7 @@
      {
       "id": "nf-merge",
       "title": "One Merge of the Tokenizer",
-      "prompt": "Byte Pair Encoding, one step at a time (as in Karpathy's minbpe).\n\nWrite `most_common_pair(ids)` returning the most frequent adjacent pair (a tuple). On a tie, the pair that appears first wins.\n\nWrite `merge(ids, pair, new_id)` returning a new list where every occurrence of `pair` (left to right, no overlaps) is replaced by `new_id`.\n\nmost_common_pair([1, 2, 1, 2, 3]) → (1, 2)\nmerge([1, 2, 1, 2, 3], (1, 2), 99) → [99, 99, 3]",
+      "prompt": "Byte Pair Encoding, one step at a time.\n\nWrite `most_common_pair(ids)` returning the most frequent adjacent pair (a tuple). On a tie, the pair that appears first wins.\n\nWrite `merge(ids, pair, new_id)` returning a new list where every occurrence of `pair` (left to right, no overlaps) is replaced by `new_id`.\n\nmost_common_pair([1, 2, 1, 2, 3]) → (1, 2)\nmerge([1, 2, 1, 2, 3], (1, 2), 99) → [99, 99, 3]",
       "starter": "def most_common_pair(ids):\n    pass\n\n\ndef merge(ids, pair, new_id):\n    pass\n",
       "hint": "Count pairs with zip(ids, ids[1:]) into a dict (dicts keep insertion order, so ties keep the first). For merge, walk with an index i: if ids[i], ids[i+1] is the pair, append new_id and jump 2, else append ids[i] and step 1."
      },
@@ -23690,7 +23690,7 @@
      {
       "id": "brutal.nr-boss.2",
       "type": "mcq",
-      "q": "In GPT-2's byte-level BPE, how many base tokens exist before any merge?",
+      "q": "In byte-level BPE, how many base tokens exist before any merge?",
       "options": [
        "26, one per letter",
        "128, one per ASCII character",
@@ -23717,12 +23717,12 @@
      {
       "id": "brutal.nr-boss.4",
       "type": "mcq",
-      "q": "GPT-2 was released in stages during 2019. How many parameters did the largest version have?",
+      "q": "To most tokenizers, \"hello\" at the start of a text and \" hello\" after a space are…",
       "options": [
-       "About 1 trillion",
-       "About 175 billion",
-       "About 1.5 billion",
-       "About 117 million"
+       "Ignored as stop words",
+       "The same token",
+       "Different tokens, learned separately by the model",
+       "Both split into five letters"
       ],
       "level": "expert",
       "tier": "hard"
@@ -23743,12 +23743,12 @@
      {
       "id": "brutal.nr-boss.6",
       "type": "mcq",
-      "q": "Why did early GPT models handle arithmetic on numbers like 127+677 inconsistently?",
+      "q": "Why can a model without tools stumble on arithmetic with long numbers like 48213 + 7795?",
       "options": [
-       "The context window was one token",
+       "The context window is one token",
        "GPUs cannot add",
-       "Numbers were split into irregular multi-digit tokens, so digits did not line up",
-       "Arithmetic was removed from training data"
+       "Numbers are split into irregular multi-digit tokens, so the digits do not line up",
+       "Arithmetic is removed from training data"
       ],
       "level": "expert",
       "tier": "hard"
@@ -23770,12 +23770,12 @@
      {
       "id": "brutal.nr-boss.8",
       "type": "mcq",
-      "q": "Which special-token pattern marks the end of a document in GPT-2's training data?",
+      "q": "Chat models know where each message starts and ends because of…",
       "options": [
-       "<|endoftext|>",
-       "<eos>",
-       "[SEP]",
-       "</s>"
+       "Special tokens from the chat template, which text from users or documents must never be able to forge",
+       "Line breaks only",
+       "Markdown headings",
+       "HTML tags"
       ],
       "level": "expert",
       "tier": "hard"
@@ -23895,12 +23895,12 @@
      {
       "id": "nr-jagged.q8",
       "type": "mcq",
-      "q": "Karpathy describes LLMs as \"people spirits\". He means…",
+      "q": "Which mental model of an LLM leads to the best habits?",
       "options": [
-       "A database of real people",
-       "Literal ghosts in the GPU",
-       "A marketing slogan",
-       "A stochastic simulation of people, with superhuman memory in some ways and odd deficits in others"
+       "A search engine that looks things up",
+       "An oracle that is always right",
+       "A database of verified facts",
+       "A brilliant, well-read colleague with no memory between chats who is sometimes confidently wrong"
       ],
       "tier": "hard",
       "level": "expert"
@@ -24014,7 +24014,7 @@
     ],
     "sprite": "golem",
     "study": [
-     "Context engineering: deciding exactly which tokens the model sees at each step (Karpathy and Anthropic both use the term)",
+     "Context engineering: deciding exactly which tokens the model sees at each step ",
      "The window is finite and attention gets spread thin: more is not always better (\"context rot\")",
      "Compaction: summarise a long history and continue from the summary",
      "Agents can keep notes in files (a to-do list, NOTES.md, CLAUDE.md) and read them back later",
@@ -24263,7 +24263,7 @@
      "RAG: retrieve relevant chunks for the question and put them in the prompt before generating",
      "Chunk documents into pieces with some overlap so ideas are not cut in half",
      "Hybrid retrieval combines embeddings and BM25; a reranker then reorders the top candidates",
-     "Contextual retrieval (Anthropic, 2024): prepend a short chunk-specific context to each chunk before embedding and indexing it",
+     "Contextual retrieval: prepend a short chunk-specific context to each chunk before embedding and indexing it",
      "Ask for citations, and evaluate retrieval separately (did the right chunk come back?) from generation"
     ],
     "x": 13,
@@ -24383,7 +24383,7 @@
     ],
     "sprite": "wizard",
     "study": [
-     "Karpathy's LLM Wiki (2026): the LLM builds and maintains a persistent markdown wiki between you and your raw sources",
+     "The LLM Wiki pattern (Karpathy): the LLM builds and maintains a persistent markdown wiki between you and your raw sources",
      "Plain RAG re-derives knowledge from raw chunks on every question; a wiki is compiled once and kept current",
      "Three layers: raw sources (immutable), the wiki (written by the LLM), the schema (CLAUDE.md / AGENTS.md conventions)",
      "Operations: ingest a source (update summaries, entity pages, cross-links, log), query (answer with citations), lint (find contradictions, orphans, stale claims)",
@@ -24627,7 +24627,7 @@
     ],
     "sprite": "snake",
     "study": [
-     "MCP (Anthropic, November 2024) is an open protocol for connecting AI apps to tools and data, \"like a USB-C port for AI\"",
+     "MCP is an open protocol for connecting AI apps to tools and data, \"like a USB-C port for AI\"",
      "A host (e.g. Claude Code, an IDE) runs MCP clients that connect to MCP servers",
      "Servers expose tools (actions), resources (data to read) and prompts (reusable templates)",
      "Local servers usually speak over stdio; remote ones over streamable HTTP",
@@ -24711,12 +24711,12 @@
      {
       "id": "mv-mcp.7",
       "type": "mcq",
-      "q": "Who announced and open-sourced MCP?",
+      "q": "Your agent has five MCP servers connected (80 tools) and keeps picking the wrong one. Best fix?",
       "options": [
-       "Apple, in 2019",
-       "No one: it is proprietary",
-       "Anthropic, in November 2024",
-       "The W3C, in 2010"
+       "Raise the temperature",
+       "Rename every tool to a number",
+       "Connect only the servers the task needs, so fewer, clearer tool definitions fill the context",
+       "Add ten more servers"
       ],
       "level": "specialist"
      },
@@ -24751,7 +24751,7 @@
     ],
     "sprite": "golem",
     "study": [
-     "Anthropic's \"Building effective agents\" (Dec 2024): workflows follow predefined code paths; agents let the model direct its own process and tools",
+     "Workflows vs agents: workflows follow predefined code paths; agents let the model direct its own process and tools",
      "Start with the simplest thing (one good prompt with retrieval and examples) and add complexity only when it pays off",
      "Workflow patterns: prompt chaining, routing, parallelization (sectioning or voting), orchestrator-workers, evaluator-optimizer",
      "Agents: an LLM using tools in a loop based on environment feedback, with stopping conditions and checkpoints for humans",
@@ -24763,7 +24763,7 @@
      {
       "id": "mv-agents.1",
       "type": "mcq",
-      "q": "Anthropic distinguishes workflows from agents by…",
+      "q": "The difference between a workflow and an agent:",
       "options": [
        "There is no difference",
        "Agents never use tools",
@@ -25231,12 +25231,12 @@
      {
       "id": "brutal.mv-boss.2",
       "type": "mcq",
-      "q": "In Anthropic's Contextual Retrieval study, contextual embeddings plus contextual BM25 cut failed retrievals (top 20) by roughly…",
+      "q": "Contextual retrieval improves on embedding raw chunks by…",
       "options": [
-       "0%",
-       "99%",
-       "5%",
-       "49%"
+       "Embedding the question twice",
+       "Removing all numbers from documents",
+       "Using bigger chunks only",
+       "Prepending a short, model-written note about the whole document to each chunk before embedding and BM25 indexing"
       ],
       "level": "expert",
       "tier": "hard"
@@ -25297,12 +25297,12 @@
      {
       "id": "brutal.mv-boss.7",
       "type": "mcq",
-      "q": "In Karpathy's LLM Wiki gist, at roughly what scale does a plain index.md still work without embedding-based search?",
+      "q": "In an LLM-maintained wiki, why does the agent read index.md before answering a question?",
       "options": [
-       "About 10 pages",
-       "Millions of documents",
-       "It never works without embeddings",
-       "About 100 sources and hundreds of pages"
+       "It contains the full text of all sources",
+       "It is the append-only log of changes",
+       "Markdown files cannot be searched otherwise",
+       "It catalogs every page with a one-line summary, so the agent knows which pages to open without a vector search"
       ],
       "level": "expert",
       "tier": "hard"
@@ -25310,7 +25310,7 @@
      {
       "id": "brutal.mv-boss.8",
       "type": "mcq",
-      "q": "In Anthropic's \"Building effective agents\", splitting a task into independent subtasks run in parallel is called…",
+      "q": "Splitting one task into independent parts that run in parallel, then combining them, is called…",
       "options": [
        "Routing",
        "Sectioning (a form of parallelization)",
@@ -25350,7 +25350,7 @@
     ],
     "sprite": "wizard",
     "study": [
-     "The transformer (\"Attention Is All You Need\", 2017) is the architecture behind GPT-style models",
+     "The transformer is the architecture behind GPT-style models",
      "Self-attention: each token builds a query, compares it with every earlier token's key, and mixes their values by those weights (softmax(QKᵀ/√d)·V)",
      "A causal mask stops tokens from attending to the future, so the model can be trained to predict the next token",
      "Multi-head attention runs several attention patterns in parallel; MLP blocks follow each attention layer",
@@ -25434,12 +25434,12 @@
      {
       "id": "zs-attn.7",
       "type": "mcq",
-      "q": "In \"Let's build GPT\", Karpathy trains a small transformer on…",
+      "q": "Why does a GPT-style model write its answer one token at a time?",
       "options": [
-       "All of Wikipedia",
-       "Python repositories",
-       "The works of Shakespeare, character by character",
-       "Chess games"
+       "To save bandwidth",
+       "Because GPUs can only output one number",
+       "Each new token is predicted from all the tokens before it, including the ones it just wrote",
+       "It writes everything at once and only displays it slowly"
       ],
       "level": "specialist"
      },
@@ -25467,17 +25467,17 @@
      "Next-token loss (cross-entropy)",
      "Pretraining data",
      "Scaling laws",
-     "Compute-optimal training",
-     "GPUs and training cost",
-     "nanoGPT, llm.c, nanochat"
+     "Compute-optimal vs inference-optimal training",
+     "Synthetic data",
+     "GPUs and training cost"
     ],
     "sprite": "golem",
     "study": [
      "Pretraining minimises cross-entropy loss: how surprised the model is by the actual next token",
      "Data quality and deduplication matter as much as quantity",
      "Scaling laws: loss falls predictably as parameters, data and compute grow",
-     "Chinchilla (2022): compute-optimal training uses roughly 20 tokens per parameter",
-     "Karpathy's repos show the whole pipeline small enough to read: nanoGPT, llm.c (in C/CUDA), nanochat (a full chat model for about $100 of GPU time)"
+     "Compute-optimal training balances model size and data; many models are now trained far longer than that, because small models are cheaper to run",
+     "Synthetic (model-written) training data: useful when verified, harmful when it amplifies errors"
     ],
     "x": 42,
     "y": 36,
@@ -25521,12 +25521,12 @@
      {
       "id": "zs-pretrain.4",
       "type": "mcq",
-      "q": "The Chinchilla result suggested many earlier models were…",
+      "q": "Why are many current models trained on far more tokens than \"compute-optimal\" would suggest?",
       "options": [
-       "Too small to be useful",
-       "Trained on too much data",
-       "Perfectly balanced",
-       "Too big for the amount of data they were trained on"
+       "It makes the tokenizer smaller",
+       "Data is free, so more is always better",
+       "Larger models cannot be trained",
+       "A smaller model trained longer is nearly as good and much cheaper to run for every user afterwards"
       ],
       "level": "expert"
      },
@@ -25545,12 +25545,12 @@
      {
       "id": "zs-pretrain.6",
       "type": "mcq",
-      "q": "nanochat is Karpathy's project that…",
+      "q": "Training data written by other models (synthetic data) is now common. The main risk?",
       "options": [
-       "Trains a small ChatGPT-like model end to end (tokenizer to chat UI) for about $100 of GPU time",
-       "Benchmarks GPUs only",
-       "Replaces PyTorch",
-       "Is a chat app for nanobots"
+       "Errors and blind spots get copied and amplified, and variety shrinks, unless it is filtered and verified",
+       "None: it is always better than human data",
+       "It is illegal everywhere",
+       "It cannot be tokenized"
       ],
       "level": "expert"
      },
@@ -25601,7 +25601,7 @@
      "RLHF: a reward model learns human preferences; the LLM is optimised against it",
      "DPO optimises directly on preference pairs without a separate reward model",
      "RL with verifiable rewards (maths answers, passing tests) taught models to reason in long chains of thought",
-     "Constitutional AI (Anthropic, 2022): the model critiques and revises its own outputs against written principles",
+     "Constitutional AI: the model critiques and revises its own outputs against written principles",
      "Reward hacking: the model finds ways to score well without doing what you meant"
     ],
     "x": 13,
@@ -25694,12 +25694,12 @@
      {
       "id": "zs-post.8",
       "type": "mcq",
-      "q": "Karpathy points out that RL can make models discover strategies…",
+      "q": "Why can reinforcement learning take a model beyond imitating its examples?",
       "options": [
-       "That are always written by labellers",
-       "Only in board games",
-       "Humans did not explicitly demonstrate, like backtracking and re-checking in their reasoning",
-       "That reduce accuracy"
+       "It copies human answers more exactly",
+       "It only works in board games",
+       "It rewards outcomes, so the model can discover strategies nobody demonstrated, like backtracking and re-checking",
+       "It reduces accuracy on purpose"
       ],
       "level": "expert"
      }
@@ -26220,7 +26220,7 @@
     ],
     "sprite": "wizard",
     "study": [
-     "Karpathy's Software 3.0: prompts in English are programs; LLMs are a new kind of computer",
+     "Software 3.0: prompts in English are programs; LLMs are a new kind of computer",
      "Partial autonomy apps with an \"autonomy slider\": the human decides how much the AI may do alone",
      "Speed up the loop of AI generation and human verification; keep the AI on a short leash with small, checkable chunks",
      "Subagents work in their own context and return a summary; parallel agents can work in separate git worktrees",
@@ -26233,9 +26233,9 @@
      {
       "id": "zs-agentic.1",
       "type": "mcq",
-      "q": "Karpathy's \"Software 3.0\" means…",
+      "q": "\"Software 3.0\" refers to…",
       "options": [
-       "Programming computers with natural-language prompts to LLMs, alongside code (1.0) and neural network weights (2.0)",
+       "Programming computers with natural-language prompts to LLMs, alongside code (1.0) and learned neural network weights (2.0)",
        "The third version of an operating system",
        "Writing everything in assembly",
        "Software made only by robots"
@@ -26317,12 +26317,12 @@
      {
       "id": "zs-agentic.8",
       "type": "mcq",
-      "q": "Karpathy's advice on AI-written code in his Software 3.0 talk is to…",
+      "q": "What keeps AI-written code both fast and safe?",
       "options": [
-       "Keep the AI on a leash: small increments you can verify quickly, rather than huge diffs",
-       "Never use AI for code",
-       "Accept 10 000-line diffs unread",
-       "Let agents push to production unsupervised"
+       "Small increments you can verify quickly, rather than huge diffs",
+       "Never using AI for code",
+       "Accepting 10 000-line diffs unread",
+       "Letting agents push to production unsupervised"
       ],
       "level": "expert"
      }
@@ -26576,12 +26576,12 @@
      {
       "id": "brutal.zs-boss.2",
       "type": "mcq",
-      "q": "In the original \"Attention Is All You Need\" base model, how many attention heads did each layer have?",
+      "q": "A model has d_model = 512 and 8 attention heads. How many dimensions does each head work in?",
       "options": [
+       "64",
        "8",
-       "96",
-       "12",
-       "1"
+       "512",
+       "4096"
       ],
       "level": "expert",
       "tier": "hard"
@@ -26603,12 +26603,12 @@
      {
       "id": "brutal.zs-boss.4",
       "type": "mcq",
-      "q": "Chinchilla-optimal training for a 70-billion-parameter model uses roughly how many tokens?",
+      "q": "Why are small open models often trained on many trillions of tokens, far past \"compute-optimal\"?",
       "options": [
-       "1.4 trillion",
-       "70 trillion",
-       "300 billion",
-       "70 billion"
+       "Training longer keeps improving a small model, and a small model is far cheaper to serve to every user afterwards",
+       "It shrinks the context window",
+       "Tokens are free",
+       "Big models cannot be trained"
       ],
       "level": "expert",
       "tier": "hard"

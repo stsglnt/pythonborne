@@ -34,8 +34,8 @@ const making = camp('nr-making', 'The Autocomplete Oracle', 'How an assistant is
   mc('2', 'A base model (pretrained only) given "What is the capital of France?" may…', ['Continue it like a document, e.g. with more quiz questions, instead of answering', 'Always answer "Paris" politely', 'Refuse to respond', 'Ask for your API key'], 'Answering like an assistant is learned later, in fine-tuning.'),
   mc('3', 'What turns a base model into a helpful assistant?', ['Fine-tuning on example conversations, then reinforcement learning on preferences', 'A longer context window', 'A bigger tokenizer', 'Running it on a faster GPU'], 'Karpathy describes SFT as the model imitating human labellers writing ideal answers.'),
   mc('4', 'RLHF stands for…', ['Reinforcement Learning from Human Feedback', 'Recursive Language Hierarchy Framework', 'Retrieval-Linked Hidden Features', 'Rapid Learning with High Frequency'], 'People rank answers, a reward model learns those preferences, and the LLM is optimised against it.'),
-  mc('5', 'A model with a training cutoff in early 2025 is asked about last week\'s news. Without tools it…', ['Cannot know it and may guess plausibly, so give it search or the article', 'Knows it from its weights', 'Downloads it silently', 'Always says it cannot answer'], 'Fresh facts belong in the context window, not in hope.'),
-  mc('6', 'Karpathy compares knowledge in the weights to…', ['A vague recollection of something read long ago, while the context window is working memory', 'A perfect photographic archive', 'A database with exact rows', 'A search engine index'], 'That is why pasting the source beats asking from memory.'),
+  mc('5', 'A model whose training data ends a year ago is asked about last week\'s news. Without tools it…', ['Cannot know it and may guess plausibly, so give it search or the article', 'Knows it from its weights', 'Downloads it silently', 'Always says it cannot answer'], 'Fresh facts belong in the context window, not in hope.'),
+  mc('6', 'Knowledge stored in a model\'s weights is best thought of as…', ['A vague recollection of something read long ago, while the context window is working memory', 'A perfect photographic archive', 'A database with exact rows', 'A search engine index'], 'That is why pasting the source beats asking from memory.'),
   mc('7', 'Why do many models now spend tokens "thinking" before answering?', ['Reinforcement learning taught them that reasoning step by step improves results on hard problems', 'To slow down on purpose', 'Because tokens are free', 'To hide the answer from users'], 'Thinking (reasoning) models trade time and tokens for accuracy.'),
   mc('8', 'Pretraining data for a frontier model is mostly…', ['Huge amounts of filtered web text, books and code', 'Only Wikipedia', 'Only chat logs from users', 'Hand-written answers from experts'], 'Expert-written examples matter in fine-tuning, but the bulk of knowledge comes from the web.'),
 ]);
@@ -59,7 +59,7 @@ const sampling = camp('nr-sampling', 'The Dice-Eyed Croupier', 'Sampling, random
 
 const limits = camp('nr-limits', 'The Echo Who Lies', 'Hallucinations and jagged intelligence', ['Hallucination', 'Jagged intelligence', 'Sycophancy', 'Verifying outputs', 'Knowing when not to use an LLM'], 'snake', [
   'Hallucination: fluent, confident text that is wrong; the model generates what is plausible, not what is checked',
-  'Jagged intelligence (Karpathy): superhuman at some tasks, oddly bad at simple ones right next to them',
+  'Jagged intelligence: superhuman at some tasks, oddly bad at simple ones right next to them',
   'Sycophancy: a tendency to agree with the user or flip an answer under pressure',
   'Reduce hallucinations with sources in the context, permission to say "I don\'t know", quotes and citations',
   'Verify anything that matters: run the code, check the citation, test the claim',
@@ -81,7 +81,7 @@ const prompting = camp('nr-prompt', 'The Neon Scribe', 'Prompting fundamentals',
   'Examples are powerful: a few varied, relevant examples beat long descriptions',
   'Tell it what to do rather than only what not to do; then test and iterate',
 ], [
-  mc('1', 'Anthropic\'s "golden rule" for clear prompts is…', ['Show the prompt to a colleague with no context: if they would be confused, so will the model', 'Use as few words as possible', 'Always write in capital letters', 'Never explain the task'], 'Missing context is the most common prompt bug.'),
+  mc('1', 'A simple test for whether a prompt is clear:', ['Show it to a colleague with no context: if they would be confused, so will the model', 'Use as few words as possible', 'Always write in capital letters', 'Never explain the task'], 'Missing context is the most common prompt bug.'),
   mc('2', 'Which prompt is better?', ['"Write a 3-sentence summary of this incident for non-technical managers, ending with the next step."', '"Summarise."', '"Make it good."', '"Do not write a bad summary."'], 'Audience, length and structure are stated.'),
   mc('3', 'Why add the reason behind an instruction ("never use ellipses, because a text-to-speech engine reads this")?', ['The model can generalise the rule to cases you did not list', 'It makes the prompt longer, which is always better', 'Reasons are ignored', 'It lowers the price'], 'Context about intent leads to better judgment.'),
   mc('4', 'Few-shot prompting means…', ['Including a few examples of input and desired output in the prompt', 'Calling the model a few times and averaging', 'Using a small model', 'Limiting the answer to a few words'], 'Make the examples varied so it does not copy one too literally.'),
@@ -127,13 +127,13 @@ const usage = camp('nr-usage', 'The Street Augur', 'Using LLMs day to day', ['Ch
 ]);
 
 const coding = camp('nr-coding', 'The Vibe-Coder\'s Ghost', 'Coding with AI without losing control', ['Vibe coding vs AI-assisted engineering', 'CLAUDE.md and AGENTS.md', 'Plan before code', 'Give the agent a way to verify', 'Small steps and git checkpoints', 'Review every diff'], 'snake', [
-  'Vibe coding (Karpathy, 2025): accept whatever the AI writes without reading it; fine for throwaway toys, risky for real systems',
+  'Vibe coding: accept whatever the AI writes without reading it; fine for throwaway toys, risky for real systems',
   'For real work: explore, plan, then code, then verify and commit in small steps',
   'Project memory files (CLAUDE.md for Claude Code, AGENTS.md for Codex and others) hold commands, conventions and rules',
   'The single most useful thing: a way for the agent to check its work (tests, a type checker, a screenshot)',
   'Keep the AI "on a leash": small diffs you actually read, git commits as checkpoints',
 ], [
-  mc('1', 'Karpathy coined "vibe coding" for…', ['Giving in to the AI, accepting its code without really reading it', 'Writing code to music', 'Pair programming with a colleague', 'Test-driven development'], 'He called it fine for throwaway weekend projects.'),
+  mc('1', '"Vibe coding" means…', ['Giving in to the AI and accepting its code without really reading it', 'Writing code to music', 'Pair programming with a colleague', 'Test-driven development'], 'Fine for throwaway prototypes; risky for anything you must maintain or trust.'),
   mc('2', 'What is CLAUDE.md (or AGENTS.md) for?', ['A file the coding agent reads every session: build commands, conventions, project rules', 'A licence file', 'A list of bugs', 'The agent\'s chat history'], 'Keep it short and true; prune what the agent already does right.'),
   mc('3', 'The recommended workflow for a non-trivial change is…', ['Explore the code, make a plan, implement, verify, then commit', 'Ask for the whole feature in one prompt and merge it', 'Write code first, read the codebase later', 'Commit first, test never'], 'Planning first stops the agent from solving the wrong problem.'),
   mc('4', 'What most improves an agent\'s results on a coding task?', ['A way to verify its work: tests to run, a type checker, an expected output', 'A longer and angrier prompt', 'A higher temperature', 'Disabling git'], 'An agent that can see failures can fix them.'),
@@ -173,7 +173,7 @@ export const rainline: Region = {
   forges: [{
     id: 'nr-forge', name: 'The Neon Anvil', x: 0, y: 0,
     challenges: [
-      { id: 'nf-merge', title: 'One Merge of the Tokenizer', prompt: 'Byte Pair Encoding, one step at a time (as in Karpathy\'s minbpe).\n\nWrite `most_common_pair(ids)` returning the most frequent adjacent pair (a tuple). On a tie, the pair that appears first wins.\n\nWrite `merge(ids, pair, new_id)` returning a new list where every occurrence of `pair` (left to right, no overlaps) is replaced by `new_id`.\n\nmost_common_pair([1, 2, 1, 2, 3]) → (1, 2)\nmerge([1, 2, 1, 2, 3], (1, 2), 99) → [99, 99, 3]',
+      { id: 'nf-merge', title: 'One Merge of the Tokenizer', prompt: 'Byte Pair Encoding, one step at a time.\n\nWrite `most_common_pair(ids)` returning the most frequent adjacent pair (a tuple). On a tie, the pair that appears first wins.\n\nWrite `merge(ids, pair, new_id)` returning a new list where every occurrence of `pair` (left to right, no overlaps) is replaced by `new_id`.\n\nmost_common_pair([1, 2, 1, 2, 3]) → (1, 2)\nmerge([1, 2, 1, 2, 3], (1, 2), 99) → [99, 99, 3]',
         starter: 'def most_common_pair(ids):\n    pass\n\n\ndef merge(ids, pair, new_id):\n    pass\n',
         tests: 'assert most_common_pair([1, 2, 1, 2, 3]) == (1, 2)\nassert most_common_pair([5, 6, 7, 6, 7]) == (6, 7)\nassert most_common_pair([4, 4, 4]) == (4, 4)\nassert most_common_pair([1, 2, 3, 4]) == (1, 2), "ties: first pair wins"\nassert merge([1, 2, 1, 2, 3], (1, 2), 99) == [99, 99, 3]\nassert merge([4, 4, 4], (4, 4), 7) == [7, 4], "no overlapping merges"\nassert merge([1, 3], (1, 2), 9) == [1, 3]',
         hint: 'Count pairs with zip(ids, ids[1:]) into a dict (dicts keep insertion order, so ties keep the first). For merge, walk with an index i: if ids[i], ids[i+1] is the pair, append new_id and jump 2, else append ids[i] and step 1.',
@@ -225,7 +225,7 @@ export const rainline: Region = {
         hard('q5', 'Why can sycophancy be dangerous in code review by an AI?', ['It may approve flawed code because you sounded confident it was fine', 'It makes reviews slower', 'It always rejects code', 'It deletes comments'], 'Ask for problems explicitly, and do not lead the witness.'),
         hard('q6', 'Which phrase best reduces sycophantic flipping?', ['"If my objection is wrong, say so and explain why."', '"Agree with me."', '"Are you sure?" repeated', '"Be nice."'], 'Invite disagreement explicitly.'),
         hard('q7', 'A model writes working code in Python but stumbles in an obscure language. Why?', ['Far less training data exists for the obscure language', 'Obscure languages are banned', 'The tokenizer cannot read them at all', 'It is a rate limit'], 'Capability follows the data.'),
-        hard('q8', 'Karpathy describes LLMs as "people spirits". He means…', ['A stochastic simulation of people, with superhuman memory in some ways and odd deficits in others', 'Literal ghosts in the GPU', 'A database of real people', 'A marketing slogan'], 'Useful framing: brilliant, forgetful, sometimes confidently wrong.'),
+        hard('q8', 'Which mental model of an LLM leads to the best habits?', ['A brilliant, well-read colleague with no memory between chats who is sometimes confidently wrong', 'An oracle that is always right', 'A search engine that looks things up', 'A database of verified facts'], 'Give it context, check its work, and expect uneven skills.'),
         hard('h1', 'What is the most honest summary of "will the model get this right?"', ['Measure it on examples of your real task; capability is uneven', 'Yes if the model is big', 'No, LLMs are always wrong', 'Ask the model to rate itself'], 'Evals, not vibes.'),
         hard('h2', 'Letter-counting fails, but spelling first then counting works. The general lesson?', ['Restructure the task into steps the model handles well', 'Use capitals', 'Use a different API key', 'Never ask about letters'], 'Prompting is often reshaping the problem.'),
         hard('h3', 'A model\'s confidence in its tone tells you…', ['Little about correctness: fluent text sounds confident either way', 'Exactly how correct it is', 'Its temperature', 'Its training date'], 'Verify claims, not tone.'),

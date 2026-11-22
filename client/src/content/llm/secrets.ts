@@ -86,7 +86,7 @@ export const LLM_SECRETS: SecretPlace[] = [
       mc('q8', 'Who is responsible for harm caused by an AI feature you shipped?', ['The people and organisation who built and deployed it', 'The model', 'Nobody', 'Only the user'], 'Tools do not carry accountability; builders do.'),
       mc('q9', 'Why is it useful when a model expresses uncertainty?', ['Users can calibrate how much to trust the answer', 'It sounds smarter', 'It shortens answers', 'It is never useful'], 'Honest uncertainty is a feature.'),
       mc('q10', 'Red-teaming a model means…', ['Deliberately trying to make it fail or misbehave, to find problems before others do', 'Painting it red', 'Training it on red text', 'Deploying it at night'], 'Find the failures yourself first.'),
-      mc('q11', 'Anthropic\'s Responsible Scaling Policy ties model deployment to…', ['Safety and security measures that must scale with the model\'s capabilities', 'Stock prices', 'The number of users only', 'Nothing'], 'More capable, more safeguards.'),
+      mc('q11', 'Before giving an AI feature a more powerful tool (say, sending payments), you should…', ['Assess what could go wrong and add safeguards in proportion: limits, approvals, monitoring', 'Just turn it on: the model is careful', 'Remove the logs to save space', 'Raise the temperature'], 'More capability calls for more safeguards.'),
       mc('q12', 'The most practical safety habit for an engineer shipping LLM features is…', ['Assume the model will sometimes be wrong or manipulated, and design limits and checks around it', 'Trust the model fully', 'Avoid all logging', 'Ship without evals'], 'Defence in depth.'),
     ]),
     hard: Q('sx-ai-dream', [

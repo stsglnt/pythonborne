@@ -6860,7 +6860,7 @@
  },
  "nr-coding.1": {
   "answer": 3,
-  "explain": "He called it fine for throwaway weekend projects."
+  "explain": "Fine for throwaway prototypes; risky for anything you must maintain or trust."
  },
  "nr-coding.2": {
   "answer": 2,
@@ -6991,7 +6991,7 @@
  },
  "brutal.nr-boss.4": {
   "answer": 2,
-  "explain": "175 billion was GPT-3 (2020); 117 million was the original GPT (2018)."
+  "explain": "Leading spaces usually belong to the token, which is one reason trailing spaces in prompts can change outputs."
  },
  "brutal.nr-boss.5": {
   "answer": 0,
@@ -6999,7 +6999,7 @@
  },
  "brutal.nr-boss.6": {
   "answer": 2,
-  "explain": "Some later tokenizers split digits individually for this reason."
+  "explain": "Give it a code tool for exact maths; some tokenizers split digits one by one for this reason."
  },
  "brutal.nr-boss.7": {
   "answer": 3,
@@ -7007,7 +7007,7 @@
  },
  "brutal.nr-boss.8": {
   "answer": 0,
-  "explain": "Other model families use their own markers such as </s>."
+  "explain": "If untrusted text could produce those markers, it could pretend to be the system or the assistant."
  },
  "nr-jagged.q1": {
   "answer": 2,
@@ -7039,7 +7039,7 @@
  },
  "nr-jagged.q8": {
   "answer": 3,
-  "explain": "Useful framing: brilliant, forgetful, sometimes confidently wrong."
+  "explain": "Give it context, check its work, and expect uneven skills."
  },
  "nr-jagged.h1": {
   "answer": 0,
@@ -7263,7 +7263,7 @@
  },
  "mv-mcp.7": {
   "answer": 2,
-  "explain": "Many other vendors adopted it in 2025."
+  "explain": "Every connected tool costs context and adds a choice the model can get wrong."
  },
  "mv-mcp.8": {
   "answer": 0,
@@ -7271,7 +7271,7 @@
  },
  "mv-agents.1": {
   "answer": 2,
-  "explain": "Both are \"agentic systems\"."
+  "explain": "Both are \"agentic systems\"; workflows are cheaper and more predictable."
  },
  "mv-agents.2": {
   "answer": 0,
@@ -7351,7 +7351,7 @@
  },
  "mv-boss.h1": {
   "answer": 2,
-  "explain": "Anthropic reported large drops in failed retrievals with contextual embeddings plus BM25, more with reranking."
+  "explain": "Add reranking on top for the best results."
  },
  "mv-boss.h2": {
   "answer": 2,
@@ -7393,7 +7393,7 @@
  },
  "brutal.mv-boss.2": {
   "answer": 3,
-  "explain": "Adding reranking brought the reduction to about 67%."
+  "explain": "A chunk that says \"revenue grew 3%\" now also says which company and which quarter."
  },
  "brutal.mv-boss.3": {
   "answer": 2,
@@ -7413,7 +7413,7 @@
  },
  "brutal.mv-boss.7": {
   "answer": 3,
-  "explain": "Beyond that, a local search tool (he mentions qmd, with hybrid BM25/vector search) helps."
+  "explain": "Past a few hundred pages, a local search tool (keyword plus vector) helps."
  },
  "brutal.mv-boss.8": {
   "answer": 1,
@@ -7457,7 +7457,7 @@
  },
  "zs-attn.7": {
   "answer": 2,
-  "explain": "Tiny Shakespeare is the classic first dataset."
+  "explain": "Autoregressive generation; it is also why long outputs take longer."
  },
  "zs-attn.8": {
   "answer": 2,
@@ -7477,7 +7477,7 @@
  },
  "zs-pretrain.4": {
   "answer": 3,
-  "explain": "About 20 tokens per parameter was compute-optimal in that study."
+  "explain": "At scale, inference cost dominates training cost."
  },
  "zs-pretrain.5": {
   "answer": 1,
@@ -7485,7 +7485,7 @@
  },
  "zs-pretrain.6": {
   "answer": 0,
-  "explain": "Released October 2025."
+  "explain": "Verified synthetic data (e.g. code that passes tests) is the safe kind."
  },
  "zs-pretrain.7": {
   "answer": 0,
@@ -7525,7 +7525,7 @@
  },
  "zs-post.8": {
   "answer": 2,
-  "explain": "Imitation caps you at the demonstrator; RL can go beyond."
+  "explain": "Imitation caps you at the demonstrator; reward on results can go further."
  },
  "zs-infer.1": {
   "answer": 1,
@@ -7657,7 +7657,7 @@
  },
  "zs-agentic.1": {
   "answer": 0,
-  "explain": "From his 2025 talk on software in the era of AI."
+  "explain": "Prompts are programs now: version, test and review them like code."
  },
  "zs-agentic.2": {
   "answer": 2,
@@ -7685,7 +7685,7 @@
  },
  "zs-agentic.8": {
   "answer": 0,
-  "explain": "Verification is the bottleneck; make it fast."
+  "explain": "Verification is the bottleneck; make each step easy to check."
  },
  "zs-hacker.h1": {
   "answer": 2,
@@ -7747,7 +7747,7 @@
  },
  "brutal.zs-boss.2": {
   "answer": 0,
-  "explain": "d_model was 512, split across 8 heads of 64 dimensions each."
+  "explain": "The model dimension is split evenly across heads: 512 / 8 = 64."
  },
  "brutal.zs-boss.3": {
   "answer": 1,
@@ -7755,7 +7755,7 @@
  },
  "brutal.zs-boss.4": {
   "answer": 0,
-  "explain": "About 20 tokens per parameter: 70B × 20 = 1.4T, which is what Chinchilla itself used."
+  "explain": "Training is paid once; inference is paid on every request."
  },
  "brutal.zs-boss.5": {
   "answer": 0,
@@ -9276,7 +9276,7 @@
  },
  "sx-ai-dream.q11": {
   "answer": 2,
-  "explain": "More capable, more safeguards."
+  "explain": "More capability calls for more safeguards."
  },
  "sx-ai-dream.q12": {
   "answer": 1,

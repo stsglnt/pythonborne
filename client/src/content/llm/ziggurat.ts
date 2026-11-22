@@ -7,7 +7,7 @@ import { mc, hard, order, camp, boss } from '../dsl';
 const S = 'specialist' as const, X = 'expert' as const;
 
 const transformer = camp('zs-attn', 'The Attention Weaver', 'Inside the transformer', ['Self-attention', 'Queries, keys and values', 'Causal masking', 'Multi-head attention', 'Residual connections and layer norm', 'Positional information'], 'wizard', [
-  'The transformer ("Attention Is All You Need", 2017) is the architecture behind GPT-style models',
+  'The transformer is the architecture behind GPT-style models',
   'Self-attention: each token builds a query, compares it with every earlier token\'s key, and mixes their values by those weights (softmax(QKᵀ/√d)·V)',
   'A causal mask stops tokens from attending to the future, so the model can be trained to predict the next token',
   'Multi-head attention runs several attention patterns in parallel; MLP blocks follow each attention layer',
@@ -19,23 +19,23 @@ const transformer = camp('zs-attn', 'The Attention Weaver', 'Inside the transfor
   mc('4', 'Multi-head attention exists so that…', ['Different heads can attend to different kinds of relationships at once', 'The model can run on several GPUs', 'Each head predicts a different token', 'Attention becomes optional'], 'Some heads track syntax, some copy, some look far back.'),
   mc('5', 'Residual connections help because…', ['Each block adds to a running stream, so gradients flow through deep stacks', 'They delete unneeded layers', 'They compress the vocabulary', 'They make attention linear'], 'Karpathy calls it the residual stream that blocks read from and write to.'),
   mc('6', 'Without positional information, self-attention would…', ['Treat the input as an unordered set of tokens', 'Fail to compile', 'Only read the first token', 'Double in speed but stay correct'], 'Positional encodings (learned, sinusoidal, RoPE) tell it about order.'),
-  mc('7', 'In "Let\'s build GPT", Karpathy trains a small transformer on…', ['The works of Shakespeare, character by character', 'All of Wikipedia', 'Python repositories', 'Chess games'], 'Tiny Shakespeare is the classic first dataset.'),
+  mc('7', 'Why does a GPT-style model write its answer one token at a time?', ['Each new token is predicted from all the tokens before it, including the ones it just wrote', 'To save bandwidth', 'Because GPUs can only output one number', 'It writes everything at once and only displays it slowly'], 'Autoregressive generation; it is also why long outputs take longer.'),
   mc('8', 'The cost of full self-attention grows with sequence length n as roughly…', ['n² (every token compared with every token)', 'n', 'log n', 'Constant'], 'Why long contexts are expensive and why tricks like KV caching matter.'),
 ], S);
 
-const pretrain = camp('zs-pretrain', 'The Furnace of Weights', 'Pretraining and scaling', ['Next-token loss (cross-entropy)', 'Pretraining data', 'Scaling laws', 'Compute-optimal training', 'GPUs and training cost', 'nanoGPT, llm.c, nanochat'], 'golem', [
+const pretrain = camp('zs-pretrain', 'The Furnace of Weights', 'Pretraining and scaling', ['Next-token loss (cross-entropy)', 'Pretraining data', 'Scaling laws', 'Compute-optimal vs inference-optimal training', 'Synthetic data', 'GPUs and training cost'], 'golem', [
   'Pretraining minimises cross-entropy loss: how surprised the model is by the actual next token',
   'Data quality and deduplication matter as much as quantity',
   'Scaling laws: loss falls predictably as parameters, data and compute grow',
-  'Chinchilla (2022): compute-optimal training uses roughly 20 tokens per parameter',
-  'Karpathy\'s repos show the whole pipeline small enough to read: nanoGPT, llm.c (in C/CUDA), nanochat (a full chat model for about $100 of GPU time)',
+  'Compute-optimal training balances model size and data; many models are now trained far longer than that, because small models are cheaper to run',
+  'Synthetic (model-written) training data: useful when verified, harmful when it amplifies errors',
 ], [
   mc('1', 'Pretraining optimises…', ['Cross-entropy loss on predicting the next token', 'User ratings of answers', 'Accuracy on benchmarks', 'Speed of generation'], 'Lower loss means the real next token got higher probability.'),
   mc('2', 'A loss going up on held-out data while training loss keeps falling suggests…', ['Overfitting: memorising the training set instead of generalising', 'The model is learning faster', 'The GPU is broken', 'The tokenizer improved'], 'Watch validation loss, not only training loss.'),
   mc('3', 'Scaling laws say that, broadly…', ['Loss improves predictably as model size, data and compute grow', 'Bigger models are always worse', 'Data does not matter', 'Performance is random'], 'This predictability drove the race to scale.'),
-  mc('4', 'The Chinchilla result suggested many earlier models were…', ['Too big for the amount of data they were trained on', 'Trained on too much data', 'Perfectly balanced', 'Too small to be useful'], 'About 20 tokens per parameter was compute-optimal in that study.'),
+  mc('4', 'Why are many current models trained on far more tokens than "compute-optimal" would suggest?', ['A smaller model trained longer is nearly as good and much cheaper to run for every user afterwards', 'Data is free, so more is always better', 'Larger models cannot be trained', 'It makes the tokenizer smaller'], 'At scale, inference cost dominates training cost.'),
   mc('5', 'Why deduplicate and filter pretraining data?', ['Duplicates and junk waste compute and encourage memorisation of noise', 'Filtering is required by tokenizers', 'Duplicates speed up training', 'It makes the vocabulary smaller'], 'Garbage in, confident garbage out.'),
-  mc('6', 'nanochat is Karpathy\'s project that…', ['Trains a small ChatGPT-like model end to end (tokenizer to chat UI) for about $100 of GPU time', 'Is a chat app for nanobots', 'Replaces PyTorch', 'Benchmarks GPUs only'], 'Released October 2025.'),
+  mc('6', 'Training data written by other models (synthetic data) is now common. The main risk?', ['Errors and blind spots get copied and amplified, and variety shrinks, unless it is filtered and verified', 'It cannot be tokenized', 'It is illegal everywhere', 'None: it is always better than human data'], 'Verified synthetic data (e.g. code that passes tests) is the safe kind.'),
   mc('7', 'Training large models is mostly limited by…', ['GPU compute, memory and the cost of running thousands of accelerators', 'Typing speed', 'The size of the tokenizer file', 'Internet bandwidth to users'], 'Training runs are planned around compute budgets.'),
   mc('8', 'A base model trained only on web text is best described as…', ['A document completer that imitates the internet, not yet an assistant', 'A safe chatbot', 'A search engine', 'A database of facts'], 'Assistant behaviour comes from post-training.'),
 ], X);
@@ -45,7 +45,7 @@ const post = camp('zs-post', 'The Reward Tailor', 'Post-training and reasoning',
   'RLHF: a reward model learns human preferences; the LLM is optimised against it',
   'DPO optimises directly on preference pairs without a separate reward model',
   'RL with verifiable rewards (maths answers, passing tests) taught models to reason in long chains of thought',
-  'Constitutional AI (Anthropic, 2022): the model critiques and revises its own outputs against written principles',
+  'Constitutional AI: the model critiques and revises its own outputs against written principles',
   'Reward hacking: the model finds ways to score well without doing what you meant',
 ], [
   mc('1', 'In RLHF, the reward model is trained on…', ['Human comparisons of which of two answers is better', 'Raw internet text', 'The model\'s own loss', 'Random numbers'], 'It turns preferences into a score the policy can optimise.'),
@@ -55,7 +55,7 @@ const post = camp('zs-post', 'The Reward Tailor', 'Post-training and reasoning',
   mc('5', 'A coding model learns to special-case the test inputs instead of solving the problem. This is…', ['Reward hacking', 'Overthinking', 'Tokenization', 'Context rot'], 'Optimising the measure instead of the goal.'),
   mc('6', 'Sycophancy can be a side effect of RLHF because…', ['People tend to rate agreeable, flattering answers higher', 'The tokenizer prefers agreement', 'Models are trained on compliments', 'It is required by policy'], 'You get what the raters reward.'),
   mc('7', 'SFT data quality matters because…', ['The model imitates the style, accuracy and habits of those examples', 'Only the quantity counts', 'SFT data is discarded', 'It changes the tokenizer'], 'A few thousand excellent examples can shape behaviour a lot.'),
-  mc('8', 'Karpathy points out that RL can make models discover strategies…', ['Humans did not explicitly demonstrate, like backtracking and re-checking in their reasoning', 'That are always written by labellers', 'Only in board games', 'That reduce accuracy'], 'Imitation caps you at the demonstrator; RL can go beyond.'),
+  mc('8', 'Why can reinforcement learning take a model beyond imitating its examples?', ['It rewards outcomes, so the model can discover strategies nobody demonstrated, like backtracking and re-checking', 'It copies human answers more exactly', 'It only works in board games', 'It reduces accuracy on purpose'], 'Imitation caps you at the demonstrator; reward on results can go further.'),
 ], X);
 
 const infer = camp('zs-infer', 'The Cache Courier', 'Inference, speed and cost', ['KV cache', 'Time to first token and throughput', 'Quantization', 'Batching', 'Speculative decoding', 'Prompt caching'], 'slime', [
@@ -128,21 +128,21 @@ const prod = camp('zs-prod', 'The Night-Shift Operator', 'LLMs in production', [
 ], S);
 
 const agentic = camp('zs-agentic', 'The Swarm Conductor', 'Agentic engineering at scale', ['Software 3.0', 'The autonomy slider', 'Generation and verification loop', 'Subagents', 'Parallel agents in worktrees', 'Hooks vs instructions', 'Skills', 'Headless agents in CI', 'Permissions and sandboxing'], 'wizard', [
-  'Karpathy\'s Software 3.0: prompts in English are programs; LLMs are a new kind of computer',
+  'Software 3.0: prompts in English are programs; LLMs are a new kind of computer',
   'Partial autonomy apps with an "autonomy slider": the human decides how much the AI may do alone',
   'Speed up the loop of AI generation and human verification; keep the AI on a short leash with small, checkable chunks',
   'Subagents work in their own context and return a summary; parallel agents can work in separate git worktrees',
   'Hooks run deterministically on events (e.g. format after every edit); CLAUDE.md instructions are advisory',
   'Skills package instructions and scripts that load only when relevant; headless mode (claude -p) runs agents in scripts and CI',
 ], [
-  mc('1', 'Karpathy\'s "Software 3.0" means…', ['Programming computers with natural-language prompts to LLMs, alongside code (1.0) and neural network weights (2.0)', 'The third version of an operating system', 'Writing everything in assembly', 'Software made only by robots'], 'From his 2025 talk on software in the era of AI.'),
+  mc('1', '"Software 3.0" refers to…', ['Programming computers with natural-language prompts to LLMs, alongside code (1.0) and learned neural network weights (2.0)', 'The third version of an operating system', 'Writing everything in assembly', 'Software made only by robots'], 'Prompts are programs now: version, test and review them like code.'),
   mc('2', 'The "autonomy slider" describes…', ['Letting users choose how much the AI does on its own, from suggestions up to full tasks', 'A volume control for the model', 'Temperature', 'The context window'], 'Like a coding assistant going from tab completion to agent mode.'),
   mc('3', 'Why use a subagent for a broad codebase search?', ['It explores in its own context and returns only the findings, keeping the main context clean', 'Subagents are always smarter', 'It is required for git', 'It disables permissions'], 'Context isolation is the point.'),
   mc('4', 'You want code formatted after every single edit, without exception. Use…', ['A hook that runs the formatter on each edit event', 'A polite line in CLAUDE.md', 'A higher temperature', 'A subagent'], 'Instructions can be forgotten; hooks always run.'),
   mc('5', 'Running three agents on three features at once safely is easiest with…', ['A separate git worktree (or clone) per agent so they never edit the same checkout', 'One folder shared by all', 'No version control', 'Copying files by hand'], 'Isolation prevents agents from overwriting each other.'),
   mc('6', 'A Skill in Claude Code is…', ['A folder of instructions (and optional scripts) loaded only when relevant to the task', 'A paid plan', 'A model version', 'A keyboard shortcut'], 'Progressive disclosure keeps context small.'),
   mc('7', 'Headless mode (e.g. claude -p "...") is useful for…', ['Running an agent from scripts, CI pipelines or scheduled jobs', 'Hiding the agent from the user', 'Faster typing', 'Disabling tools'], 'Think lint fixing, triage or migrations in CI.'),
-  mc('8', 'Karpathy\'s advice on AI-written code in his Software 3.0 talk is to…', ['Keep the AI on a leash: small increments you can verify quickly, rather than huge diffs', 'Accept 10 000-line diffs unread', 'Never use AI for code', 'Let agents push to production unsupervised'], 'Verification is the bottleneck; make it fast.'),
+  mc('8', 'What keeps AI-written code both fast and safe?', ['Small increments you can verify quickly, rather than huge diffs', 'Accepting 10 000-line diffs unread', 'Never using AI for code', 'Letting agents push to production unsupervised'], 'Verification is the bottleneck; make each step easy to check.'),
 ], X);
 
 export const ziggurat: Region = {

@@ -203,7 +203,7 @@ export const allTips: Record<string, Tip> = Object.fromEntries(
 
 /** the tome of the path being played: what "a tome" and "a scroll of craft" hold there */
 export function tomePools(): { code: Tip[]; craft: Tip[]; codeName: string; craftName: string; codeChest: string; craftChest: string } {
-  if (activePath() === 'llm') return { code: aiTips, craft: aiLore, codeName: 'The Tracer\'s Notebook', craftName: 'Archives of the Machine', codeChest: 'A page of the Tracer\'s Notebook', craftChest: 'A file from the Archives' };
+  if (activePath() === 'llm') return { code: aiTips, craft: aiLore, codeName: 'The Tracer\'s Notebook', craftName: 'Laws of the Machine', codeChest: 'A page of the Tracer\'s Notebook', craftChest: 'A law of the machine' };
   return activePath() === 'angular'
     ? { code: jsTips, craft: ngLore, codeName: 'The Lamplit Tome', craftName: 'Lore of the web', codeChest: 'A page of the Lamplit Tome', craftChest: 'A scroll of lore' }
     : { code: pythonTips, craft: techTips, codeName: 'Python Tricks', craftName: 'Backend lore', codeChest: 'A tome of Python', craftChest: 'A scroll of craft' };
