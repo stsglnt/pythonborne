@@ -28,7 +28,11 @@ async def get_save(player: Player = Depends(current_player), session: AsyncSessi
 
 @router.put("/save", response_model=SaveOut)
 async def put_save(body: SaveIn, player: Player = Depends(current_player), session: AsyncSession = Depends(get_session)) -> SaveOut:
-    if len(json.dumps(body.state)) > MAX_SAVE_BYTES:
+    try:
+        size = len(json.dumps(body.state, allow_nan=False))
+    except ValueError:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "save has NaN or Infinity") from None
+    if size > MAX_SAVE_BYTES:
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "save too large")
     save = await session.get(Save, player.id)
     if save is None:
