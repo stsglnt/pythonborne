@@ -201,7 +201,7 @@ export const angularRegion: Region = {
         solution: 'function matchRoute(pattern, url) {\n  const p = pattern.split("/"), u = url.split("/");\n  if (p.length !== u.length) return null;\n  const params = {};\n  for (let i = 0; i < p.length; i++) {\n    if (p[i].startsWith(":")) params[p[i].slice(1)] = u[i];\n    else if (p[i] !== u[i]) return null;\n  }\n  return params;\n}\n' },
     ],
   }],
-  bosses: [boss('ng-boss', 'Saint Zoneward', 'the Detector of All Changes', 'mage',
+  bosses: [boss('ng-boss', 'Saint Zoneward', 'the Detector of All Changes', 'ng-saint',
     'Beneath the cathedral\'s dome a pale saint watches every clock, click and promise in the city, and re-reads the whole choir each time one of them ticks.',
     ['ng-comp', 'ng-flow', 'ng-life', 'ng-di', 'ng-router', 'ng-forms', 'ng-http', 'ng-cd', 'ng-arch', 'ng-perf'], [
       hard('h1', 'An OnPush child receives `[items]="items"`. The parent does `this.items.push(newItem)`. What does the child show?', ['The old list: the array reference didn\'t change', 'The new list immediately', 'An error', 'An empty list'], 'OnPush compares input references. Use this.items = [...this.items, newItem] or a signal.', undefined, X),

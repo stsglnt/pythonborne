@@ -13429,7 +13429,7 @@
     "id": "js-coercer",
     "name": "The Coercer",
     "title": "Who Makes Truthy Things Lie",
-    "sprite": "twins",
+    "sprite": "ng-coercer",
     "intro": "Two faces on one body, forever arguing whether [] == ![]. It hunts the careless near the old fountain.",
     "pools": [
      "js-types",
@@ -13501,7 +13501,7 @@
     "id": "js-boss",
     "name": "Vicar Hoistwell",
     "title": "the Lamp That Moves Before It Is Lit",
-    "sprite": "knight-red",
+    "sprite": "ng-vicar",
     "intro": "In the bell tower above the Ward stands a vicar who declares everything before it exists. His lamp is already burning when you arrive; it was burning before you were born.",
     "pools": [
      "js-vars",
@@ -13635,6 +13635,341 @@
     "hit": 34,
     "x": 32,
     "y": 5,
+    "brutal": [
+     {
+      "id": "brutal.js-boss.1",
+      "type": "mcq",
+      "q": "Predict the output.",
+      "options": [
+       "[1, 3, 10]",
+       "[1, 10, 3]",
+       "[10, 1, 3]",
+       "[3, 10, 1]"
+      ],
+      "code": "console.log(JSON.stringify([10, 1, 3].sort()).replace(/,/g, \", \"));",
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.js-boss.2",
+      "type": "mcq",
+      "q": "Predict the output.",
+      "options": [
+       "\"undefined\" false",
+       "\"object\" true",
+       "\"object\" false",
+       "\"null\" true"
+      ],
+      "code": "console.log(JSON.stringify(typeof null), null instanceof Object);",
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.js-boss.3",
+      "type": "mcq",
+      "q": "Predict the output.",
+      "options": [
+       "1",
+       "2",
+       "undefined",
+       "3"
+      ],
+      "code": "function f() { try { return 1; } finally { return 2; } }\nconsole.log(f());",
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.js-boss.4",
+      "type": "mcq",
+      "q": "Predict the output.",
+      "options": [
+       "true false",
+       "false false",
+       "false true",
+       "true true"
+      ],
+      "code": "console.log(NaN === NaN, Object.is(NaN, NaN));",
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.js-boss.5",
+      "type": "mcq",
+      "q": "Predict the output.",
+      "options": [
+       "ReferenceError",
+       "2",
+       "3",
+       "1"
+      ],
+      "code": "function a() { return 1; }\nconsole.log(a());\nfunction a() { return 3; }",
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.js-boss.6",
+      "type": "mcq",
+      "q": "Predict the output.",
+      "options": [
+       "\"b\" \"a\"",
+       "\"a\" \"a\"",
+       "\"b\" \"b\"",
+       "\"a\" \"b\""
+      ],
+      "code": "const o = {};\no.b = 1; o.a = 2;\nconsole.log(...Object.keys(o).map(k => JSON.stringify(k)));",
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.js-boss.7",
+      "type": "mcq",
+      "q": "Predict the output.",
+      "options": [
+       "[\"1\", \"2\", \"b\"]",
+       "[\"b\", \"2\", \"1\"]",
+       "[\"2\", \"1\", \"b\"]",
+       "[\"b\", \"1\", \"2\"]"
+      ],
+      "code": "const o = { b: 0, 2: 0, 1: 0 };\nconsole.log(JSON.stringify(Object.keys(o)).replace(/,/g, \", \"));",
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.js-boss.8",
+      "type": "mcq",
+      "q": "Predict the output.",
+      "options": [
+       "1 0",
+       "0 0",
+       "0 1",
+       "1 1"
+      ],
+      "code": "let x = 0;\nconsole.log(x++, x);",
+      "tier": "hard"
+     }
+    ]
+   },
+   {
+    "id": "js-leech",
+    "name": "The Main-Thread Leech",
+    "title": "Who Feeds on Long Tasks",
+    "x": 0,
+    "y": 0,
+    "hp": 300,
+    "hit": 34,
+    "pools": [
+     "js-async",
+     "js-deep",
+     "js-funcs",
+     "js-arrays"
+    ],
+    "sprite": "ng-leech",
+    "field": true,
+    "hidden": true,
+    "intro": "Coiled around the city's main gas pipe in a grove no map shows, a bloated thing drinks every millisecond the page has. Something pale is chained beneath it.",
+    "hard": [
+     {
+      "id": "js-leech.q1",
+      "type": "mcq",
+      "q": "A click handler takes 400 ms of JavaScript. Users feel it as…",
+      "options": [
+       "A slow network",
+       "A frozen UI: no paint until the handler finishes (bad INP)",
+       "Nothing, JS runs in parallel",
+       "A layout shift"
+      ],
+      "tier": "hard",
+      "level": "expert"
+     },
+     {
+      "id": "js-leech.q2",
+      "type": "mcq",
+      "q": "Sorting 200 000 rows in the browser freezes the page. Best fix?",
+      "options": [
+       "Use setTimeout(0) once",
+       "Add a spinner GIF",
+       "Move the work to a Web Worker (or do it on the server)",
+       "Use a faster for loop"
+      ],
+      "tier": "hard",
+      "level": "expert"
+     },
+     {
+      "id": "js-leech.q3",
+      "type": "mcq",
+      "q": "You must process a big array on the main thread. How do you keep the UI responsive?",
+      "options": [
+       "Disable rendering",
+       "Process it in one go, faster",
+       "Process it in chunks and yield between them (scheduler.yield, setTimeout, requestIdleCallback)",
+       "Use more closures"
+      ],
+      "tier": "hard",
+      "level": "expert"
+     },
+     {
+      "id": "js-leech.q4",
+      "type": "mcq",
+      "q": "Scroll handler doing expensive work on every event. Fix?",
+      "options": [
+       "Add more listeners",
+       "Throttle it, or use IntersectionObserver for visibility, and mark it passive",
+       "Bind it with capture",
+       "Use synchronous XHR"
+      ],
+      "tier": "hard",
+      "level": "expert"
+     },
+     {
+      "id": "js-leech.q5",
+      "type": "mcq",
+      "q": "An infinite list keeps growing memory. First suspect?",
+      "options": [
+       "CSS variables",
+       "Too few closures",
+       "The favicon",
+       "DOM nodes and data never removed as the user scrolls (use virtualisation)"
+      ],
+      "tier": "hard",
+      "level": "expert"
+     },
+     {
+      "id": "js-leech.q6",
+      "type": "mcq",
+      "q": "requestAnimationFrame is the right tool for…",
+      "options": [
+       "Network requests",
+       "Debouncing input",
+       "Visual updates synced to the next repaint",
+       "Saving to localStorage"
+      ],
+      "tier": "hard",
+      "level": "expert"
+     },
+     {
+      "id": "js-leech.q7",
+      "type": "mcq",
+      "q": "You see \"Forced reflow\" warnings in the Performance panel. Cause?",
+      "options": [
+       "Using const",
+       "HTTP/2",
+       "Too many images",
+       "Reading layout (offsetWidth, getBoundingClientRect) right after writing styles"
+      ],
+      "tier": "hard",
+      "level": "expert"
+     },
+     {
+      "id": "js-leech.q8",
+      "type": "mcq",
+      "q": "Third-party scripts (analytics, chat widgets) hurt performance because…",
+      "options": [
+       "They are always malicious",
+       "They disable caching",
+       "They block CSS",
+       "They compete for the main thread and network, often early in the load"
+      ],
+      "tier": "hard",
+      "level": "expert"
+     },
+     {
+      "id": "js-leech.q9",
+      "type": "mcq",
+      "q": "Fastest code in the browser is often…",
+      "options": [
+       "The code you don't ship or don't run (lazy load, defer, remove)",
+       "Code with fewer variables",
+       "Code written in one big file",
+       "Minified code only"
+      ],
+      "tier": "hard",
+      "level": "expert"
+     },
+     {
+      "id": "js-leech.q10",
+      "type": "mcq",
+      "q": "A memory leak test you can do by hand:",
+      "options": [
+       "Count lines of code",
+       "Check the Network panel",
+       "Reload the page",
+       "Repeat an action many times, force GC, and compare heap snapshots"
+      ],
+      "tier": "hard",
+      "level": "expert"
+     },
+     {
+      "id": "js-leech.h1",
+      "type": "mcq",
+      "q": "Which keeps a CPU-heavy filter off the main thread and still easy to call from Angular?",
+      "options": [
+       "An effect()",
+       "zone.js",
+       "A pure pipe",
+       "A Web Worker wrapped in a service that returns an Observable or Promise"
+      ],
+      "tier": "hard",
+      "level": "expert"
+     },
+     {
+      "id": "js-leech.h2",
+      "type": "mcq",
+      "q": "An image carousel causes CLS. Best fix?",
+      "options": [
+       "Reserve its space (width/height or aspect-ratio) before images load",
+       "Lazy-load it later",
+       "Add a spinner",
+       "Use JPEG instead of PNG"
+      ],
+      "tier": "hard",
+      "level": "expert"
+     },
+     {
+      "id": "js-leech.h3",
+      "type": "mcq",
+      "q": "Why can `JSON.parse` of a 50 MB response still freeze the page inside a worker-free app?",
+      "options": [
+       "It can't",
+       "Parsing is synchronous on the main thread; stream or parse in a worker",
+       "JSON is encrypted",
+       "fetch blocks parsing"
+      ],
+      "tier": "hard",
+      "level": "expert"
+     },
+     {
+      "id": "js-leech.h4",
+      "type": "mcq",
+      "q": "Which metric best reflects \"the page reacts quickly when I click\"?",
+      "options": [
+       "INP",
+       "LCP",
+       "FCP",
+       "CLS"
+      ],
+      "tier": "hard",
+      "level": "expert"
+     },
+     {
+      "id": "js-leech.h5",
+      "type": "mcq",
+      "q": "A timer started in a component keeps firing after navigation. Root cause?",
+      "options": [
+       "Angular restarts timers",
+       "Browsers ignore clearInterval",
+       "It is never cleared on destroy; the closure keeps the component alive too",
+       "Timers are global by design and can't be stopped"
+      ],
+      "tier": "hard",
+      "level": "expert"
+     },
+     {
+      "id": "js-leech.h6",
+      "type": "mcq",
+      "q": "Best first step when a page \"feels slow\" but nobody knows why?",
+      "options": [
+       "Add caching everywhere",
+       "Measure: record a Performance trace and check Web Vitals before changing code",
+       "Rewrite it in another framework",
+       "Upgrade every dependency"
+      ],
+      "tier": "hard",
+      "level": "expert"
+     }
+    ],
     "brutal": []
    }
   ]
@@ -14486,43 +14821,13 @@
     "deep": []
    }
   ],
-  "forges": [
-   {
-    "id": "ts-forge",
-    "name": "The Reliquary Anvil",
-    "x": 39,
-    "y": 42,
-    "challenges": [
-     {
-      "id": "tf-guard",
-      "title": "Guard of the Nave",
-      "prompt": "Types vanish at runtime, so incoming JSON must be checked by hand. Write `isUser(x)` that returns true only for objects with a numeric `id` and a string `name` (extra keys are fine).\n\nIn TypeScript its signature would be `function isUser(x: unknown): x is User`.",
-      "starter": "function isUser(x) {\n  \n}\n",
-      "hint": "typeof x === \"object\" && x !== null, then check typeof x.id and typeof x.name."
-     },
-     {
-      "id": "tf-pick",
-      "title": "Pick, the Runtime Twin",
-      "prompt": "TypeScript has `Pick<T, K>` for types. Write its runtime twin `pick(obj, keys)` returning a new object with only those keys (skip keys the object doesn't have).\n\npick({ a: 1, b: 2, c: 3 }, [\"a\", \"c\"]) → { a: 1, c: 3 }",
-      "starter": "function pick(obj, keys) {\n  \n}\n",
-      "hint": "Object.fromEntries(keys.filter(k => k in obj).map(k => [k, obj[k]]))"
-     },
-     {
-      "id": "tf-never",
-      "title": "The Exhaustive Rite",
-      "prompt": "A discriminated union `{ kind: \"circle\", r } | { kind: \"square\", side } | { kind: \"rect\", w, h }`. Write `area(shape)` handling every kind, and throw an Error for an unknown kind (the runtime version of an exhaustive `never` check).",
-      "starter": "function area(shape) {\n  switch (shape.kind) {\n    \n  }\n}\n",
-      "hint": "One case per kind, and a default that throws new Error(`Unknown shape: ${shape.kind}`)."
-     }
-    ]
-   }
-  ],
+  "forges": [],
   "bosses": [
    {
     "id": "ts-boss",
     "name": "Bishop Narrowmere",
     "title": "Keeper of the Strict Flag",
-    "sprite": "covenant",
+    "sprite": "ng-bishop",
     "intro": "At the altar stands a bishop in white whose robe is stitched with every type ever declared. He lets nothing pass that he cannot prove.",
     "pools": [
      "ts-basics",
@@ -14654,7 +14959,104 @@
     "hit": 32,
     "x": 32,
     "y": 5,
-    "brutal": []
+    "brutal": [
+     {
+      "id": "brutal.ts-boss.1",
+      "type": "mcq",
+      "q": "With strict on, what is the type of `x` after `const x = [1, \"a\"] as const`?",
+      "options": [
+       "[number, string]",
+       "readonly (1 | \"a\")[]",
+       "readonly [1, \"a\"]",
+       "(string | number)[]"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ts-boss.2",
+      "type": "mcq",
+      "q": "What does `keyof any` evaluate to?",
+      "options": [
+       "string",
+       "never",
+       "string | number | symbol",
+       "unknown"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ts-boss.3",
+      "type": "mcq",
+      "q": "Given `type F<T> = T extends string ? \"s\" : \"n\"`, what is `F<string | number>`?",
+      "options": [
+       "\"n\"",
+       "\"s\"",
+       "never",
+       "\"s\" | \"n\""
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ts-boss.4",
+      "type": "mcq",
+      "q": "How do you stop a conditional type from distributing over a union?",
+      "options": [
+       "Wrap both sides in a tuple: [T] extends [string] ? A : B",
+       "Add readonly",
+       "Use NonNullable",
+       "Use infer"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ts-boss.5",
+      "type": "mcq",
+      "q": "Which flag makes `obj[key]` on an index signature return `T | undefined`?",
+      "options": [
+       "strictNullChecks",
+       "noImplicitAny",
+       "exactOptionalPropertyTypes",
+       "noUncheckedIndexedAccess"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ts-boss.6",
+      "type": "mcq",
+      "q": "With exactOptionalPropertyTypes, may you assign `{ a: undefined }` to `{ a?: number }`?",
+      "options": [
+       "Yes, always",
+       "Only with a cast to unknown",
+       "No: optional means \"may be missing\", not \"may be undefined\"",
+       "Only in strict mode"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ts-boss.7",
+      "type": "mcq",
+      "q": "What is `never` in a union, e.g. `string | never`?",
+      "options": [
+       "never",
+       "It disappears: the result is string",
+       "A compile error",
+       "unknown"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ts-boss.8",
+      "type": "mcq",
+      "q": "What does the `satisfies` operator do?",
+      "options": [
+       "Casts the value to the type",
+       "Creates a branded type",
+       "Declares a runtime check",
+       "Checks a value against a type without widening the value's inferred type"
+      ],
+      "tier": "hard"
+     }
+    ]
    }
   ]
  },
@@ -15659,7 +16061,7 @@
     "id": "hc-boss",
     "name": "The Painter of Reflows",
     "title": "Who Moves Every Wall",
-    "sprite": "colossus",
+    "sprite": "ng-painter",
     "intro": "In the square stands a giant made of scaffolding and wet paint. Every step it takes shifts the whole quarter one pixel to the left.",
     "pools": [
      "hc-semantic",
@@ -15787,7 +16189,104 @@
     "hit": 33,
     "x": 32,
     "y": 5,
-    "brutal": []
+    "brutal": [
+     {
+      "id": "brutal.hc-boss.1",
+      "type": "mcq",
+      "q": "Specificity of `#nav .item a:hover`?",
+      "options": [
+       "(1, 1, 2)",
+       "(0, 3, 1)",
+       "(1, 2, 1)",
+       "(1, 2, 0)"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.hc-boss.2",
+      "type": "mcq",
+      "q": "Which of these creates a new stacking context?",
+      "options": [
+       "position: relative alone",
+       "display: flex alone",
+       "margin: auto",
+       "opacity: 0.99"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.hc-boss.3",
+      "type": "mcq",
+      "q": "Why can a child with `z-index: 9999` still sit under a sibling of its parent?",
+      "options": [
+       "Browsers ignore z-index on children",
+       "Its parent forms a stacking context with a lower z-index; children can never escape it",
+       "z-index is capped at 999",
+       "Only position: fixed respects z-index"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.hc-boss.4",
+      "type": "mcq",
+      "q": "Two siblings with margin-bottom: 20px and margin-top: 30px. The gap?",
+      "options": [
+       "20px",
+       "30px: vertical margins collapse to the larger one",
+       "25px",
+       "50px"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.hc-boss.5",
+      "type": "mcq",
+      "q": "What does `min-width: 0` fix on a flex item?",
+      "options": [
+       "It hides overflow",
+       "It lets the item shrink below its content's width (flex items default to min-width: auto)",
+       "It disables flex-grow",
+       "Nothing, 0 is the default"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.hc-boss.6",
+      "type": "mcq",
+      "q": "What does `1fr` mean in grid-template-columns exactly?",
+      "options": [
+       "100%",
+       "A share of the leftover space after fixed tracks, but never less than the track's minimum content size",
+       "Exactly 1 / n of the width",
+       "1 em"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.hc-boss.7",
+      "type": "mcq",
+      "q": "Which property change can skip layout AND paint entirely?",
+      "options": [
+       "transform (on a composited layer)",
+       "color",
+       "width",
+       "top"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.hc-boss.8",
+      "type": "mcq",
+      "q": "What does `content-visibility: auto` do?",
+      "options": [
+       "Turns off CSS for the element",
+       "Skips rendering work for off-screen content until it nears the viewport",
+       "Lazy-loads images only",
+       "Hides content from screen readers"
+      ],
+      "tier": "hard"
+     }
+    ]
    }
   ]
  },
@@ -17025,7 +17524,7 @@
     "id": "ng-boss",
     "name": "Saint Zoneward",
     "title": "the Detector of All Changes",
-    "sprite": "mage",
+    "sprite": "ng-saint",
     "intro": "Beneath the cathedral's dome a pale saint watches every clock, click and promise in the city, and re-reads the whole choir each time one of them ticks.",
     "pools": [
      "ng-comp",
@@ -17153,7 +17652,104 @@
     "hit": 34,
     "x": 32,
     "y": 5,
-    "brutal": []
+    "brutal": [
+     {
+      "id": "brutal.ng-boss.1",
+      "type": "mcq",
+      "q": "What does `providedIn: \"root\"` give you that a provider in a component does not?",
+      "options": [
+       "Automatic lazy loading",
+       "A new instance per component",
+       "Nothing",
+       "One app-wide instance, tree-shakable if unused"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ng-boss.2",
+      "type": "mcq",
+      "q": "Where may `inject()` be called?",
+      "options": [
+       "Only in ngOnInit",
+       "In an injection context: field initialisers, constructors, factory functions, or inside runInInjectionContext",
+       "Anywhere, at any time",
+       "Only in services"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ng-boss.3",
+      "type": "mcq",
+      "q": "An OnPush component's input object is mutated in place. What happens?",
+      "options": [
+       "Angular throws",
+       "It re-renders",
+       "Only the template's pipes update",
+       "It is not re-rendered: OnPush checks inputs by reference"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ng-boss.4",
+      "type": "mcq",
+      "q": "What does `@defer (on viewport)` need to work?",
+      "options": [
+       "A loading block",
+       "An NgModule",
+       "A placeholder block (the element to observe)",
+       "zone.js"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ng-boss.5",
+      "type": "mcq",
+      "q": "In which order do these run for a component: constructor, ngOnChanges, ngOnInit, ngAfterViewInit?",
+      "options": [
+       "constructor → ngOnChanges → ngOnInit → ngAfterViewInit",
+       "constructor → ngAfterViewInit → ngOnInit → ngOnChanges",
+       "ngOnInit → constructor → ngOnChanges → ngAfterViewInit",
+       "constructor → ngOnInit → ngOnChanges → ngAfterViewInit"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ng-boss.6",
+      "type": "mcq",
+      "q": "What is ExpressionChangedAfterItHasBeenCheckedError telling you?",
+      "options": [
+       "A memory leak",
+       "An HTTP error",
+       "A binding changed during the dev-mode verification pass, i.e. state was updated after it was checked",
+       "A template syntax error"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ng-boss.7",
+      "type": "mcq",
+      "q": "What does `linkedSignal` give you?",
+      "options": [
+       "A two-way binding",
+       "A read-only computed",
+       "An Observable",
+       "A writable signal that resets from a source signal when the source changes"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ng-boss.8",
+      "type": "mcq",
+      "q": "What does `withComponentInputBinding()` do?",
+      "options": [
+       "Enables two-way binding",
+       "Creates input signals",
+       "Binds route params, query params and data to component inputs",
+       "Adds lazy loading"
+      ],
+      "tier": "hard"
+     }
+    ]
    }
   ]
  },
@@ -18138,7 +18734,7 @@
     "id": "rx-boss",
     "name": "The Tide That Never Completes",
     "title": "Emitter of the Endless Flood",
-    "sprite": "wyrm-frost",
+    "sprite": "ng-tide",
     "intro": "Out past the last pier, something vast rises with every wave. It has never sent complete, and it never will.",
     "pools": [
      "rx-basics",
@@ -18267,7 +18863,104 @@
     "hit": 33,
     "x": 32,
     "y": 5,
-    "brutal": []
+    "brutal": [
+     {
+      "id": "brutal.rx-boss.1",
+      "type": "mcq",
+      "q": "What does `share()` do by default when the subscriber count drops to zero?",
+      "options": [
+       "Throws",
+       "Replays the last value",
+       "Unsubscribes from the source and resets, so a new subscriber restarts it",
+       "Keeps the source running forever"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.rx-boss.2",
+      "type": "mcq",
+      "q": "What is the danger of `shareReplay(1)` without `{ refCount: true }`?",
+      "options": [
+       "It replays every value",
+       "It never emits",
+       "It completes immediately",
+       "The source subscription can live forever after all subscribers leave"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.rx-boss.3",
+      "type": "mcq",
+      "q": "Which operator ignores new source values while an inner Observable is still running?",
+      "options": [
+       "exhaustMap",
+       "concatMap",
+       "mergeMap",
+       "switchMap"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.rx-boss.4",
+      "type": "mcq",
+      "q": "`combineLatest([a$, b$])` where b$ never emits. What do you get?",
+      "options": [
+       "Nothing, ever: it waits for every source to emit at least once",
+       "An error",
+       "Only a$ values",
+       "a$ values paired with undefined"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.rx-boss.5",
+      "type": "mcq",
+      "q": "What does `toSignal(obs$)` return before obs$ emits, without options?",
+      "options": [
+       "null",
+       "The Observable itself",
+       "It throws",
+       "undefined"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.rx-boss.6",
+      "type": "mcq",
+      "q": "When is a `computed()` signal's function executed?",
+      "options": [
+       "On every change detection cycle",
+       "Lazily, when read after one of its dependencies changed",
+       "Once only",
+       "Eagerly on every dependency change"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.rx-boss.7",
+      "type": "mcq",
+      "q": "Inside an `effect()`, how do you read a signal without tracking it?",
+      "options": [
+       "sig.value",
+       "untracked(() => sig())",
+       "sig.peek()",
+       "sig(false)"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.rx-boss.8",
+      "type": "mcq",
+      "q": "What does `catchError(() => EMPTY)` inside a switchMap's inner Observable protect?",
+      "options": [
+       "Nothing",
+       "It retries the request",
+       "Only the inner value",
+       "The outer stream: it survives a failed inner request"
+      ],
+      "tier": "hard"
+     }
+    ]
    }
   ]
  },
@@ -19156,7 +19849,7 @@
     "id": "wp-boss",
     "name": "The Harbormaster of the Preflight",
     "title": "Asker of Every Origin",
-    "sprite": "knight-storm",
+    "sprite": "ng-harbor",
     "intro": "At the end of the longest pier, a drowned harbormaster stops every ship and asks where it came from. Answer wrongly and your cargo is never unloaded.",
     "pools": [
      "wp-http",
@@ -19281,7 +19974,104 @@
     "hit": 33,
     "x": 32,
     "y": 5,
-    "brutal": []
+    "brutal": [
+     {
+      "id": "brutal.wp-boss.1",
+      "type": "mcq",
+      "q": "Which request is \"simple\" and skips the CORS preflight?",
+      "options": [
+       "GET with no custom headers",
+       "PUT with JSON",
+       "DELETE with an Authorization header",
+       "POST with Content-Type: application/json"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.wp-boss.2",
+      "type": "mcq",
+      "q": "What does `SameSite=Lax` allow?",
+      "options": [
+       "Sending the cookie on top-level GET navigations from other sites, not on cross-site POSTs or iframes",
+       "Only over HTTP",
+       "Never sending it cross-site",
+       "Sending it everywhere"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.wp-boss.3",
+      "type": "mcq",
+      "q": "What does the `Vary: Origin` response header prevent?",
+      "options": [
+       "Clickjacking",
+       "XSS",
+       "Gzip compression",
+       "A cache serving one origin's CORS response to another origin"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.wp-boss.4",
+      "type": "mcq",
+      "q": "Which status code says \"use the cached copy you already have\"?",
+      "options": [
+       "412 Precondition Failed",
+       "304 Not Modified",
+       "302 Found",
+       "204 No Content"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.wp-boss.5",
+      "type": "mcq",
+      "q": "Which header stops your site from being framed by others?",
+      "options": [
+       "Access-Control-Allow-Origin",
+       "Strict-Transport-Security",
+       "Content-Security-Policy: frame-ancestors 'none' (or X-Frame-Options: DENY)",
+       "Referrer-Policy"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.wp-boss.6",
+      "type": "mcq",
+      "q": "Where should a refresh token live in a browser app?",
+      "options": [
+       "In the URL",
+       "In localStorage",
+       "In an HttpOnly, Secure, SameSite cookie scoped to the refresh endpoint",
+       "In a JS variable"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.wp-boss.7",
+      "type": "mcq",
+      "q": "What does HTTP/2 multiplexing fix compared with HTTP/1.1?",
+      "options": [
+       "Many requests share one connection without waiting in line behind each other",
+       "It removes headers",
+       "It caches automatically",
+       "It encrypts traffic"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.wp-boss.8",
+      "type": "mcq",
+      "q": "What is a \"trusted type\" in the browser?",
+      "options": [
+       "A cookie flag",
+       "A TypeScript feature",
+       "A typed object required (by CSP) before a string may reach a dangerous sink like innerHTML",
+       "A JSON schema"
+      ],
+      "tier": "hard"
+     }
+    ]
    }
   ]
  },
@@ -20177,7 +20967,7 @@
     "id": "qa-boss",
     "name": "The Flaky One",
     "title": "Who Passes on Tuesdays",
-    "sprite": "pager",
+    "sprite": "ng-flaky",
     "intro": "In the deepest ward lies a patient who is sometimes well and sometimes not, and never for the same reason twice.",
     "pools": [
      "qa-basics",
@@ -20301,7 +21091,104 @@
     "hit": 33,
     "x": 32,
     "y": 5,
-    "brutal": []
+    "brutal": [
+     {
+      "id": "brutal.qa-boss.1",
+      "type": "mcq",
+      "q": "In Angular tests, what does `fakeAsync` + `tick(1000)` do?",
+      "options": [
+       "Waits one real second",
+       "Advances a virtual clock, running due timers synchronously",
+       "Mocks HTTP",
+       "Skips the test"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.qa-boss.2",
+      "type": "mcq",
+      "q": "Which HttpTestingController call fails the test if an unexpected request was made?",
+      "options": [
+       "flush()",
+       "verify()",
+       "match()",
+       "expectNone()"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.qa-boss.3",
+      "type": "mcq",
+      "q": "Why is `getByRole(\"button\", { name: \"Save\" })` preferred over a CSS selector?",
+      "options": [
+       "It works without a DOM",
+       "It is faster",
+       "Selectors are deprecated",
+       "It finds elements the way users and assistive tech do, and survives markup refactors"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.qa-boss.4",
+      "type": "mcq",
+      "q": "What is mutation testing?",
+      "options": [
+       "Testing database migrations",
+       "Testing that state is immutable",
+       "Randomising test order",
+       "Changing the code slightly and checking that some test fails"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.qa-boss.5",
+      "type": "mcq",
+      "q": "In Jest/Vitest, what is the difference between `mockReturnValue` and `mockImplementation`?",
+      "options": [
+       "The first works only on modules",
+       "The second is async only",
+       "None",
+       "The first returns a fixed value; the second runs a function you supply on each call"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.qa-boss.6",
+      "type": "mcq",
+      "q": "Your component test passes but the real app breaks. A likely cause?",
+      "options": [
+       "TypeScript",
+       "The test shallow-mocked a child or service whose real behaviour differs",
+       "The browser is outdated",
+       "Tests can't be wrong"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.qa-boss.7",
+      "type": "mcq",
+      "q": "Playwright's auto-waiting means…",
+      "options": [
+       "It never times out",
+       "It retries failed tests",
+       "Tests sleep 1 second per step",
+       "Actions wait until the element is attached, visible, stable and enabled"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.qa-boss.8",
+      "type": "mcq",
+      "q": "What does `test.each` (or it.each) help with?",
+      "options": [
+       "Coverage",
+       "Parallel test files",
+       "Running the same test body over a table of inputs",
+       "Snapshot updating"
+      ],
+      "tier": "hard"
+     }
+    ]
    }
   ]
  },
@@ -21180,7 +22067,7 @@
     "id": "ar-boss",
     "name": "The Astral Architect",
     "title": "Who Drew the Clock Before the City",
-    "sprite": "wyrm-dark",
+    "sprite": "ng-astral",
     "intro": "At the top of the clocktower, among gears the size of houses, waits the one who designed the whole city. It wants to know whether you could have drawn it too.",
     "pools": [
      "ar-patterns",
@@ -21305,7 +22192,104 @@
     "hit": 35,
     "x": 32,
     "y": 5,
-    "brutal": []
+    "brutal": [
+     {
+      "id": "brutal.ar-boss.1",
+      "type": "mcq",
+      "q": "Module Federation lets you…",
+      "options": [
+       "Share CSS only",
+       "Run Node in the browser",
+       "Load separately built and deployed bundles into one app at runtime",
+       "Compile TypeScript faster"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ar-boss.2",
+      "type": "mcq",
+      "q": "In an Nx workspace, what does `nx affected -t test` do?",
+      "options": [
+       "Runs tests only for projects affected by the changes",
+       "Generates a library",
+       "Updates dependencies",
+       "Runs every test"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ar-boss.3",
+      "type": "mcq",
+      "q": "Which esbuild-based builder does the Angular CLI use by default for new apps?",
+      "options": [
+       "@angular/build:application",
+       "@angular-devkit/build-angular:browser",
+       "rollup",
+       "webpack-dev-server"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ar-boss.4",
+      "type": "mcq",
+      "q": "Why does tree shaking need ES modules?",
+      "options": [
+       "It doesn't",
+       "Their static import/export lets the bundler see what is unused",
+       "CommonJS is slower to parse",
+       "ESM is smaller"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ar-boss.5",
+      "type": "mcq",
+      "q": "What does the Node.js event loop phase \"check\" run?",
+      "options": [
+       "process.nextTick",
+       "setTimeout callbacks",
+       "I/O callbacks only",
+       "setImmediate callbacks"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ar-boss.6",
+      "type": "mcq",
+      "q": "In the Flux/Redux pattern, reducers must be…",
+      "options": [
+       "Pure: same state + action → same new state, no side effects",
+       "Async",
+       "Mutable for speed",
+       "Allowed to call APIs"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ar-boss.7",
+      "type": "mcq",
+      "q": "A blue-green deployment…",
+      "options": [
+       "Deploys to 5% of users first",
+       "Deploys only at night",
+       "Rebuilds on every request",
+       "Runs the new version beside the old and switches traffic at once, keeping instant rollback"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ar-boss.8",
+      "type": "mcq",
+      "q": "Why put an LLM call for your frontend behind your own backend endpoint?",
+      "options": [
+       "Because browsers can't make HTTPS calls",
+       "It is required by the model",
+       "For better fonts",
+       "To keep the API key secret and to add rate limits, logging and validation"
+      ],
+      "tier": "hard"
+     }
+    ]
    }
   ]
  }

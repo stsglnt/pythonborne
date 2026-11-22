@@ -4201,6 +4201,102 @@
    "}"
   ]
  },
+ "brutal.js-boss.1": {
+  "answer": 1,
+  "explain": "Without a compare function, sort compares elements as strings: \"1\" < \"10\" (a prefix sorts first) < \"3\". Pass (a, b) => a - b to sort numbers."
+ },
+ "brutal.js-boss.2": {
+  "answer": 2,
+  "explain": "typeof null is \"object\" (a bug from the first JavaScript engine), and null is not an instance of Object."
+ },
+ "brutal.js-boss.3": {
+  "answer": 1,
+  "explain": "The finally block's return overrides the try block's return."
+ },
+ "brutal.js-boss.4": {
+  "answer": 2,
+  "explain": "NaN is never equal to itself with ===, but Object.is treats NaN as the same value."
+ },
+ "brutal.js-boss.5": {
+  "answer": 2,
+  "explain": "Function declarations are hoisted completely; the later declaration with the same name wins."
+ },
+ "brutal.js-boss.6": {
+  "answer": 0,
+  "explain": "Ordinary string keys keep insertion order: b was added before a. (Only integer-like keys get sorted to the front.)"
+ },
+ "brutal.js-boss.7": {
+  "answer": 0,
+  "explain": "Integer-like keys come first in ascending numeric order, then other string keys in insertion order."
+ },
+ "brutal.js-boss.8": {
+  "answer": 2,
+  "explain": "`x++` returns the old value, then increments; by the second log x is 1."
+ },
+ "js-leech.q1": {
+  "answer": 1,
+  "explain": "The main thread does JS, layout and paint; long tasks block all of it."
+ },
+ "js-leech.q2": {
+  "answer": 2,
+  "explain": "A spinner can't animate while the main thread is blocked."
+ },
+ "js-leech.q3": {
+  "answer": 2,
+  "explain": "Yielding lets input and paint happen between chunks."
+ },
+ "js-leech.q4": {
+  "answer": 1,
+  "explain": "Most scroll logic is really \"is this visible yet?\"."
+ },
+ "js-leech.q5": {
+  "answer": 3,
+  "explain": "Render only what is near the viewport."
+ },
+ "js-leech.q6": {
+  "answer": 2,
+  "explain": "It also pauses in background tabs."
+ },
+ "js-leech.q7": {
+  "answer": 3,
+  "explain": "Batch reads before writes."
+ },
+ "js-leech.q8": {
+  "answer": 3,
+  "explain": "Load them deferred, lazily or through a worker-based tool."
+ },
+ "js-leech.q9": {
+  "answer": 0,
+  "explain": "Bytes and main-thread time are the budget."
+ },
+ "js-leech.q10": {
+  "answer": 3,
+  "explain": "Growth that survives GC is a leak."
+ },
+ "js-leech.h1": {
+  "answer": 3,
+  "explain": "The Angular CLI can generate a worker: ng generate web-worker."
+ },
+ "js-leech.h2": {
+  "answer": 0,
+  "explain": "Layout shift happens when space appears after the fact."
+ },
+ "js-leech.h3": {
+  "answer": 1,
+  "explain": "Big payloads deserve pagination anyway."
+ },
+ "js-leech.h4": {
+  "answer": 0,
+  "explain": "INP replaced FID as the responsiveness Core Web Vital."
+ },
+ "js-leech.h5": {
+  "answer": 2,
+  "explain": "Clear it in ngOnDestroy or use DestroyRef."
+ },
+ "js-leech.h6": {
+  "answer": 1,
+  "explain": "Optimise what the profile shows, not what you guess."
+ },
  "jf-once": {
   "tests": "let calls = 0;\nconst f = once((a, b) => { calls++; return a + b; });\nassert(f(1, 2) === 3, \"returns the first result\");\nassert(f(5, 5) === 3, \"later calls return the first result\");\nassert(calls === 1, \"fn must run only once\");",
   "solution": "function once(fn) {\n  let done = false, result;\n  return (...args) => {\n    if (!done) { done = true; result = fn(...args); }\n    return result;\n  };\n}\n"
@@ -4480,17 +4576,37 @@
    "}"
   ]
  },
- "tf-guard": {
-  "tests": "assert(isUser({ id: 1, name: \"Bo\" }) === true, \"valid user\");\nassert(isUser({ id: 1, name: \"Bo\", extra: true }) === true, \"extra keys allowed\");\nassert(isUser({ id: \"1\", name: \"Bo\" }) === false, \"id must be a number\");\nassert(isUser(null) === false, \"null\");\nassert(isUser(\"Bo\") === false, \"string\");\nassert(isUser({ name: \"Bo\" }) === false, \"missing id\");",
-  "solution": "function isUser(x) {\n  return typeof x === \"object\" && x !== null && typeof x.id === \"number\" && typeof x.name === \"string\";\n}\n"
+ "brutal.ts-boss.1": {
+  "answer": 2,
+  "explain": "as const makes a readonly tuple of the literal types."
  },
- "tf-pick": {
-  "tests": "assert(eq(pick({ a: 1, b: 2, c: 3 }, [\"a\", \"c\"]), { a: 1, c: 3 }), \"picks a and c\");\nassert(eq(pick({ a: 1 }, [\"a\", \"zzz\"]), { a: 1 }), \"skips missing keys\");\nconst src = { a: 1 };\nassert(pick(src, [\"a\"]) !== src, \"returns a new object\");",
-  "solution": "function pick(obj, keys) {\n  return Object.fromEntries(keys.filter(k => k in obj).map(k => [k, obj[k]]));\n}\n"
+ "brutal.ts-boss.2": {
+  "answer": 2,
+  "explain": "Any property key type is allowed on any."
  },
- "tf-never": {
-  "tests": "assert(Math.abs(area({ kind: \"circle\", r: 1 }) - Math.PI) < 1e-9, \"circle\");\nassert(area({ kind: \"square\", side: 3 }) === 9, \"square\");\nassert(area({ kind: \"rect\", w: 2, h: 5 }) === 10, \"rect\");\nlet threw = false;\ntry { area({ kind: \"hexagon\" }); } catch (e) { threw = true; }\nassert(threw, \"unknown kinds must throw\");",
-  "solution": "function area(shape) {\n  switch (shape.kind) {\n    case \"circle\": return Math.PI * shape.r ** 2;\n    case \"square\": return shape.side ** 2;\n    case \"rect\": return shape.w * shape.h;\n    default: throw new Error(`Unknown shape: ${shape.kind}`);\n  }\n}\n"
+ "brutal.ts-boss.3": {
+  "answer": 3,
+  "explain": "Conditional types distribute over naked type parameters in unions."
+ },
+ "brutal.ts-boss.4": {
+  "answer": 0,
+  "explain": "Only a naked type parameter distributes."
+ },
+ "brutal.ts-boss.5": {
+  "answer": 3,
+  "explain": "It is not part of strict, but catches many real bugs."
+ },
+ "brutal.ts-boss.6": {
+  "answer": 2,
+  "explain": "Write a?: number | undefined if you really mean both."
+ },
+ "brutal.ts-boss.7": {
+  "answer": 1,
+  "explain": "never is the empty set, so it adds nothing to a union."
+ },
+ "brutal.ts-boss.8": {
+  "answer": 3,
+  "explain": "You keep the precise literal types while still getting the check."
  },
  "hc-semantic.1": {
   "answer": 1,
@@ -4786,6 +4902,38 @@
    "Paint: fill in pixels",
    "Composite layers to the screen"
   ]
+ },
+ "brutal.hc-boss.1": {
+  "answer": 2,
+  "explain": "One id; one class plus one pseudo-class; one element."
+ },
+ "brutal.hc-boss.2": {
+  "answer": 3,
+  "explain": "opacity below 1, transform, filter, isolation: isolate and positioned elements with a z-index all do."
+ },
+ "brutal.hc-boss.3": {
+  "answer": 1,
+  "explain": "z-index only compares within the same stacking context."
+ },
+ "brutal.hc-boss.4": {
+  "answer": 1,
+  "explain": "Margins of flex and grid items never collapse; block siblings do."
+ },
+ "brutal.hc-boss.5": {
+  "answer": 1,
+  "explain": "Long words or wide children otherwise overflow the container."
+ },
+ "brutal.hc-boss.6": {
+  "answer": 1,
+  "explain": "Use minmax(0, 1fr) to allow shrinking below the content."
+ },
+ "brutal.hc-boss.7": {
+  "answer": 0,
+  "explain": "transform and opacity can run on the compositor."
+ },
+ "brutal.hc-boss.8": {
+  "answer": 1,
+  "explain": "Pair it with contain-intrinsic-size to keep scrollbars stable."
  },
  "hf-spec": {
   "tests": "assert(eq(specificity(\"#nav .item a:hover\"), [1, 2, 1]), \"#nav .item a:hover\");\nassert(eq(specificity(\"ul li\"), [0, 0, 2]), \"ul li\");\nassert(eq(specificity(\"a[href]::before\"), [0, 1, 2]), \"attribute and pseudo-element\");\nassert(eq(specificity(\".a.b.c\"), [0, 3, 0]), \"chained classes\");\nassert(eq(specificity(\"*\"), [0, 0, 0]), \"universal selector counts nothing\");",
@@ -5158,6 +5306,38 @@
    "};"
   ]
  },
+ "brutal.ng-boss.1": {
+  "answer": 3,
+  "explain": "Component providers create an instance per component instance."
+ },
+ "brutal.ng-boss.2": {
+  "answer": 1,
+  "explain": "Calling it later (e.g. in a click handler) throws NG0203."
+ },
+ "brutal.ng-boss.3": {
+  "answer": 3,
+  "explain": "Emit a new object, use signals, or mark it for check."
+ },
+ "brutal.ng-boss.4": {
+  "answer": 2,
+  "explain": "Viewport and interaction triggers watch the placeholder by default."
+ },
+ "brutal.ng-boss.5": {
+  "answer": 0,
+  "explain": "ngOnChanges runs before the first ngOnInit when there are bound inputs."
+ },
+ "brutal.ng-boss.6": {
+  "answer": 2,
+  "explain": "Often caused by updating parent state in a child's ngAfterViewInit."
+ },
+ "brutal.ng-boss.7": {
+  "answer": 3,
+  "explain": "Useful for \"selected item\" state that should reset when the list changes."
+ },
+ "brutal.ng-boss.8": {
+  "answer": 2,
+  "explain": "Configured in provideRouter."
+ },
  "nf-signal": {
   "tests": "const s = signal(1);\nassert(s() === 1, \"read\");\nconst seen = [];\nconst off = s.subscribe(v => seen.push(v));\ns.set(2); s.update(v => v * 10); s.set(20);\nassert(eq(seen, [2, 20]), \"notifies on change only, got \" + JSON.stringify(seen));\noff(); s.set(5);\nassert(eq(seen, [2, 20]) && s() === 5, \"unsubscribe works\");",
   "solution": "function signal(initial) {\n  let value = initial;\n  const listeners = new Set();\n  const read = () => value;\n  read.set = v => {\n    if (v === value) return;\n    value = v;\n    listeners.forEach(l => l(v));\n  };\n  read.update = fn => read.set(fn(value));\n  read.subscribe = cb => { listeners.add(cb); return () => listeners.delete(cb); };\n  return read;\n}\n"
@@ -5466,6 +5646,38 @@
    ");"
   ]
  },
+ "brutal.rx-boss.1": {
+  "answer": 2,
+  "explain": "shareReplay with refCount: false keeps running; share resets."
+ },
+ "brutal.rx-boss.2": {
+  "answer": 3,
+  "explain": "Prefer shareReplay({ bufferSize: 1, refCount: true }) for long-lived sources."
+ },
+ "brutal.rx-boss.3": {
+  "answer": 0,
+  "explain": "Ideal for \"submit\" buttons."
+ },
+ "brutal.rx-boss.4": {
+  "answer": 0,
+  "explain": "Add startWith to sources that might be silent."
+ },
+ "brutal.rx-boss.5": {
+  "answer": 3,
+  "explain": "Pass initialValue, or requireSync for synchronous sources."
+ },
+ "brutal.rx-boss.6": {
+  "answer": 1,
+  "explain": "Computed values are memoised and pulled."
+ },
+ "brutal.rx-boss.7": {
+  "answer": 1,
+  "explain": "untracked reads without adding a dependency."
+ },
+ "brutal.rx-boss.8": {
+  "answer": 3,
+  "explain": "Placed on the outer stream, the error would end it for good."
+ },
  "rf-emitter": {
   "tests": "const s = createStream();\nconst a = [], b = [];\nconst offA = s.subscribe(v => a.push(v));\ns.subscribe(v => b.push(v));\ns.next(1); offA(); s.next(2); s.complete(); s.next(3);\nassert(eq(a, [1]), \"unsubscribed listener stops: \" + JSON.stringify(a));\nassert(eq(b, [1, 2]), \"complete stops the stream: \" + JSON.stringify(b));",
   "solution": "function createStream() {\n  const listeners = new Set();\n  let done = false;\n  return {\n    subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },\n    next(v) { if (!done) listeners.forEach(l => l(v)); },\n    complete() { done = true; listeners.clear(); },\n  };\n}\n"
@@ -5741,6 +5953,38 @@
    "Call the API with the access token"
   ]
  },
+ "brutal.wp-boss.1": {
+  "answer": 0,
+  "explain": "Custom headers, non-simple methods or a JSON content type trigger a preflight."
+ },
+ "brutal.wp-boss.2": {
+  "answer": 0,
+  "explain": "Lax is the default in modern browsers."
+ },
+ "brutal.wp-boss.3": {
+  "answer": 3,
+  "explain": "Needed when Access-Control-Allow-Origin echoes the request origin."
+ },
+ "brutal.wp-boss.4": {
+  "answer": 1,
+  "explain": "Sent in reply to If-None-Match or If-Modified-Since."
+ },
+ "brutal.wp-boss.5": {
+  "answer": 2,
+  "explain": "Protects against clickjacking."
+ },
+ "brutal.wp-boss.6": {
+  "answer": 2,
+  "explain": "JavaScript (and XSS) can't read HttpOnly cookies."
+ },
+ "brutal.wp-boss.7": {
+  "answer": 0,
+  "explain": "It removes HTTP-level head-of-line blocking; HTTP/3 also removes it at the TCP level."
+ },
+ "brutal.wp-boss.8": {
+  "answer": 2,
+  "explain": "Angular supports Trusted Types policies."
+ },
  "wf-qs": {
   "tests": "assert(eq(parseQuery(\"?q=gas+lamp&tag=a&tag=b\"), { q: \"gas lamp\", tag: [\"a\", \"b\"] }), \"basic\");\nassert(eq(parseQuery(\"\"), {}), \"empty\");\nassert(eq(parseQuery(\"name=J%C3%B3zef\"), { name: \"Józef\" }), \"decodes percent-encoding\");",
   "solution": "function parseQuery(qs) {\n  const out = {};\n  for (const [k, v] of new URLSearchParams(qs)) {\n    if (k in out) out[k] = [].concat(out[k], v);\n    else out[k] = v;\n  }\n  return out;\n}\n"
@@ -6014,6 +6258,38 @@
    "Run all tests: green",
    "Refactor while keeping the tests green"
   ]
+ },
+ "brutal.qa-boss.1": {
+  "answer": 1,
+  "explain": "flush() runs all pending timers."
+ },
+ "brutal.qa-boss.2": {
+  "answer": 1,
+  "explain": "Call it in afterEach."
+ },
+ "brutal.qa-boss.3": {
+  "answer": 3,
+  "explain": "Testing Library's guiding principle."
+ },
+ "brutal.qa-boss.4": {
+  "answer": 3,
+  "explain": "Surviving mutants reveal weak tests."
+ },
+ "brutal.qa-boss.5": {
+  "answer": 3,
+  "explain": "mockResolvedValue is the Promise version."
+ },
+ "brutal.qa-boss.6": {
+  "answer": 1,
+  "explain": "Prefer real collaborators where cheap."
+ },
+ "brutal.qa-boss.7": {
+  "answer": 3,
+  "explain": "Avoid manual waits for timeouts."
+ },
+ "brutal.qa-boss.8": {
+  "answer": 2,
+  "explain": "Keeps parametrised tests readable."
  },
  "qf-spy": {
   "tests": "const s = spy((a, b) => a + b);\nassert(s(1, 2) === 3, \"calls impl and returns its result\");\ns(\"x\");\nassert(eq(s.calls, [[1, 2], [\"x\"]]), \"records calls\");\nassert(s.calledWith(1, 2) && !s.calledWith(2, 1), \"calledWith\");\nconst noop = spy();\nnoop(); assert(noop.calls.length === 1, \"works without impl\");",
@@ -6290,6 +6566,38 @@
    "Run E2E smoke tests against the preview"
   ]
  },
+ "brutal.ar-boss.1": {
+  "answer": 2,
+  "explain": "The usual base of webpack/rspack micro-frontends."
+ },
+ "brutal.ar-boss.2": {
+  "answer": 0,
+  "explain": "Based on the project graph and git diff."
+ },
+ "brutal.ar-boss.3": {
+  "answer": 0,
+  "explain": "The application builder supports SSR and is much faster."
+ },
+ "brutal.ar-boss.4": {
+  "answer": 1,
+  "explain": "require() can be dynamic, so it can't be analysed safely."
+ },
+ "brutal.ar-boss.5": {
+  "answer": 3,
+  "explain": "Timers run in the \"timers\" phase; nextTick runs between phases."
+ },
+ "brutal.ar-boss.6": {
+  "answer": 0,
+  "explain": "Side effects go in effects/middleware."
+ },
+ "brutal.ar-boss.7": {
+  "answer": 3,
+  "explain": "A canary sends a small slice of traffic first."
+ },
+ "brutal.ar-boss.8": {
+  "answer": 3,
+  "explain": "Never ship provider keys to the browser."
+ },
  "af-reducer": {
   "tests": "const s0 = Object.freeze({ items: Object.freeze([]) });\nconst s1 = cartReducer(s0, { type: \"add\", item: { id: \"a\", qty: 1 } });\nassert(eq(s1.items, [{ id: \"a\", qty: 1 }]), \"add\");\nconst s2 = cartReducer(s1, { type: \"add\", item: { id: \"a\", qty: 2 } });\nassert(eq(s2.items, [{ id: \"a\", qty: 3 }]) && s1.items[0].qty === 1, \"merge qty without mutating\");\nconst s3 = cartReducer(s2, { type: \"remove\", id: \"a\" });\nassert(eq(s3.items, []), \"remove\");\nassert(cartReducer(s3, { type: \"noop\" }) === s3, \"unknown actions return the same state\");",
   "solution": "function cartReducer(state, action) {\n  switch (action.type) {\n    case \"add\": {\n      const { id, qty } = action.item;\n      const exists = state.items.some(i => i.id === id);\n      const items = exists\n        ? state.items.map(i => (i.id === id ? { ...i, qty: i.qty + qty } : i))\n        : [...state.items, { id, qty }];\n      return { ...state, items };\n    }\n    case \"remove\":\n      return { ...state, items: state.items.filter(i => i.id !== action.id) };\n    default:\n      return state;\n  }\n}\n"
@@ -6374,6 +6682,78 @@
   "answer": 0,
   "explain": "Like map and filter, zip is lazy in Python 3; list() it to see everything."
  },
+ "ow.q1": {
+  "answer": 0,
+  "explain": "Same team, new architecture: components, DI, TypeScript, no $scope."
+ },
+ "ow.q2": {
+  "answer": 2,
+  "explain": "Google ended LTS on 31 December 2021; Angular 2 had shipped in 2016."
+ },
+ "ow.q3": {
+  "answer": 3,
+  "explain": "Modern Angular uses component class fields (and signals) instead."
+ },
+ "ow.q4": {
+  "answer": 0,
+  "explain": "Thousands of watchers made big pages slow; Angular replaced it with change detection, now with signals."
+ },
+ "ow.q5": {
+  "answer": 0,
+  "explain": "Modern Angular prefers one-way data flow; [(ngModel)] and model() are explicit."
+ },
+ "ow.q6": {
+  "answer": 1,
+  "explain": "@for requires a track expression, which also fixes many rendering-performance bugs."
+ },
+ "ow.q7": {
+  "answer": 3,
+  "explain": "@if, @else if, @else are built into the template syntax."
+ },
+ "ow.q8": {
+  "answer": 0,
+  "explain": "Pure pipes only re-run when their input reference changes."
+ },
+ "ow.q9": {
+  "answer": 1,
+  "explain": "Interceptors replaced $httpProvider interceptors."
+ },
+ "ow.q10": {
+  "answer": 3,
+  "explain": "Angular runs on standard JavaScript async primitives."
+ },
+ "ow.q11": {
+  "answer": 3,
+  "explain": "It allowed migrating component by component in one running app."
+ },
+ "ow.q12": {
+  "answer": 3,
+  "explain": "upgradeComponent does the reverse direction."
+ },
+ "ow.q13": {
+  "answer": 3,
+  "explain": "A component is a class with a template and a selector."
+ },
+ "ow.q14": {
+  "answer": 0,
+  "explain": "Teams moved to .component() first, then upgraded."
+ },
+ "ow.q15": {
+  "answer": 2,
+  "explain": "Ship value continuously while the old part shrinks."
+ },
+ "ow.q16": {
+  "answer": 0,
+  "explain": "Angular's DI uses types and tokens, so minification is safe."
+ },
+ "ow.q17": {
+  "answer": 1,
+  "explain": "It is shorthand for [ngModel] plus (ngModelChange)."
+ },
+ "ow.q18": {
+  "answer": 0,
+  "explain": "Unsupported frameworks accumulate unpatched vulnerabilities."
+ },
  "lg.h1": {
   "answer": 0,
   "explain": "True division always gives a float, even for exact results like 4 / 2 == 2.0."
@@ -6405,6 +6785,38 @@
  "lg.h8": {
   "answer": 0,
   "explain": "zip stops at the shortest input. itertools.zip_longest pads instead."
+ },
+ "ow.h1": {
+  "answer": 2,
+  "explain": "Binding to obj.prop (with a dot) wrote through to the parent object."
+ },
+ "ow.h2": {
+  "answer": 0,
+  "explain": "Needed after setTimeout or third-party callbacks. Angular's zone.js (and now signals) automated this."
+ },
+ "ow.h3": {
+  "answer": 2,
+  "explain": "This double work is one reason hybrids are slower and temporary."
+ },
+ "ow.h4": {
+  "answer": 3,
+  "explain": "A workaround for watcher counts; Angular's OnPush and signals make it unnecessary."
+ },
+ "ow.h5": {
+  "answer": 2,
+  "explain": "Angular sanitises bindings by default; bypassSecurityTrust* is the danger zone."
+ },
+ "ow.h6": {
+  "answer": 0,
+  "explain": "Make the old code look like the new before switching frameworks."
+ },
+ "ow.h7": {
+  "answer": 3,
+  "explain": "Explicit dependencies instead of event soup."
+ },
+ "ow.h8": {
+  "answer": 1,
+  "explain": "Most watches were really derived state, which computed() handles without side effects."
  },
  "lg.w1": {
   "check": "assert average([1, 2]) == 1.5\nassert average([4]) == 4.0\nassert average([]) == 0.0",
@@ -6999,70 +7411,6 @@
   "answer": 3,
   "explain": "Same discipline as any dependency upgrade: measure, compare, canary."
  },
- "sx-ng-runtime.q1": {
-  "answer": 3,
-  "explain": "The main thread does JS, layout and paint; long tasks block all of it."
- },
- "sx-ng-runtime.q2": {
-  "answer": 2,
-  "explain": "A spinner can't animate while the main thread is blocked."
- },
- "sx-ng-runtime.q3": {
-  "answer": 1,
-  "explain": "Yielding lets input and paint happen between chunks."
- },
- "sx-ng-runtime.q4": {
-  "answer": 0,
-  "explain": "Most scroll logic is really \"is this visible yet?\"."
- },
- "sx-ng-runtime.q5": {
-  "answer": 2,
-  "explain": "Render only what is near the viewport."
- },
- "sx-ng-runtime.q6": {
-  "answer": 1,
-  "explain": "It also pauses in background tabs."
- },
- "sx-ng-runtime.q7": {
-  "answer": 0,
-  "explain": "Batch reads before writes."
- },
- "sx-ng-runtime.q8": {
-  "answer": 1,
-  "explain": "Load them deferred, lazily or through a worker-based tool."
- },
- "sx-ng-runtime.q9": {
-  "answer": 2,
-  "explain": "Bytes and main-thread time are the budget."
- },
- "sx-ng-runtime.q10": {
-  "answer": 2,
-  "explain": "Growth that survives GC is a leak."
- },
- "sx-ng-runtime.h1": {
-  "answer": 3,
-  "explain": "The Angular CLI can generate a worker: ng generate web-worker."
- },
- "sx-ng-runtime.h2": {
-  "answer": 0,
-  "explain": "Layout shift happens when space appears after the fact."
- },
- "sx-ng-runtime.h3": {
-  "answer": 0,
-  "explain": "Big payloads deserve pagination anyway."
- },
- "sx-ng-runtime.h4": {
-  "answer": 0,
-  "explain": "INP replaced FID as the responsiveness Core Web Vital."
- },
- "sx-ng-runtime.h5": {
-  "answer": 0,
-  "explain": "Clear it in ngOnDestroy or use DestroyRef."
- },
- "sx-ng-runtime.h6": {
-  "answer": 1,
-  "explain": "Optimise what the profile shows, not what you guess."
- },
  "sx-ng-design.q1": {
   "answer": 1,
   "explain": "Tokens (colours, spacing, type) plus components plus usage guidance."
@@ -7102,6 +7450,14 @@
  "sx-ng-design.q10": {
   "answer": 0,
   "explain": "Accessible custom widgets are a lot of work; libraries like the Angular CDK help."
+ },
+ "sx-ng-design.q11": {
+  "answer": 2,
+  "explain": "Use <button>; it brings all of that for free."
+ },
+ "sx-ng-design.q12": {
+  "answer": 1,
+  "explain": "Vestibular disorders make big motion physically unpleasant."
  },
  "sx-ng-design.h1": {
   "answer": 1,
@@ -7167,6 +7523,14 @@
   "answer": 0,
   "explain": "const objects with as const are another enum-like pattern."
  },
+ "sx-ng-types.q11": {
+  "answer": 3,
+  "explain": "readonly string[] accepts both mutable and readonly arrays."
+ },
+ "sx-ng-types.q12": {
+  "answer": 2,
+  "explain": "const _exhaustive: never = value;"
+ },
  "sx-ng-types.h1": {
   "answer": 1,
   "explain": "The compiler then rejects typos everywhere."
@@ -7230,6 +7594,14 @@
  "sx-ng-arch.q10": {
   "answer": 3,
   "explain": "They complement each other; interop functions bridge them."
+ },
+ "sx-ng-arch.q11": {
+  "answer": 2,
+  "explain": "Components ask for data; services fetch it."
+ },
+ "sx-ng-arch.q12": {
+  "answer": 2,
+  "explain": "They are the easiest to reuse and test."
  },
  "sx-ng-arch.h1": {
   "answer": 2,
@@ -7295,6 +7667,14 @@
   "answer": 0,
   "explain": "Choose the simplest thing that meets the freshness need."
  },
+ "sx-ng-sync.q11": {
+  "answer": 0,
+  "explain": "Unexpected movement causes misclicks."
+ },
+ "sx-ng-sync.q12": {
+  "answer": 3,
+  "explain": "Same-origin tabs, windows and workers can talk through it."
+ },
  "sx-ng-sync.h1": {
   "answer": 2,
   "explain": "Optimism needs honest rollback."
@@ -7358,6 +7738,14 @@
  "sx-ng-incident.q10": {
   "answer": 2,
   "explain": "Small, frequent updates are easier than big jumps."
+ },
+ "sx-ng-incident.q11": {
+  "answer": 0,
+  "explain": "Kill switches shorten incidents."
+ },
+ "sx-ng-incident.q12": {
+  "answer": 0,
+  "explain": "You get readable stack traces without exposing all your source."
  },
  "sx-ng-incident.h1": {
   "answer": 2,
@@ -7423,6 +7811,14 @@
   "answer": 1,
   "explain": "Consumer-driven contracts (e.g. Pact) are one approach."
  },
+ "sx-ng-release.q11": {
+  "answer": 2,
+  "explain": "Problems hit 1% of users, not 100%."
+ },
+ "sx-ng-release.q12": {
+  "answer": 3,
+  "explain": "MAJOR.MINOR.PATCH."
+ },
  "sx-ng-release.h1": {
   "answer": 1,
   "explain": "Risk decides where the safety net is non-negotiable."
@@ -7486,6 +7882,14 @@
  "sx-ng-system.q10": {
   "answer": 3,
   "explain": "Requirements drive every trade-off."
+ },
+ "sx-ng-system.q11": {
+  "answer": 0,
+  "explain": "The URL is state the user can bookmark and send."
+ },
+ "sx-ng-system.q12": {
+  "answer": 1,
+  "explain": "Breaking API changes then roll out app by app."
  },
  "sx-ng-system.h1": {
   "answer": 3,

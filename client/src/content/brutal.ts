@@ -4,6 +4,7 @@
 // Every Python snippet is run by `npm run check` and must print exactly the first option.
 import type { Question } from './types';
 import { hard } from './dsl';
+import { ANGULAR_BRUTAL } from './angular/brutal';
 
 const B = (boss: string) => (n: number) => `brutal.${boss}.${n}`;
 
@@ -111,3 +112,5 @@ export const BRUTAL_VERIFY: Record<string, { code: string; out: string }> = {
   [dp(7)]: { code: 'import warnings\nwarnings.simplefilter("ignore")\nasync def f():\n    return 1\nprint(type(f()).__name__)', out: 'coroutine' },
   [tl(7)]: { code: 'from unittest.mock import Mock\nm = Mock()\nm(1)\ntry:\n    m.assert_called_once_with(2)\nexcept AssertionError:\n    print("ok")', out: 'ok' },
 };
+
+Object.assign(BRUTAL, ANGULAR_BRUTAL);

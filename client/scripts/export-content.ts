@@ -7,6 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ALL_REGIONS as regions, pathOfRegion } from '../src/content/index.ts';
 import { LEGACY_QS, LEGACY_HARD, LEGACY_WRITES } from '../src/content/legacy.ts';
+import { OW_QS, OW_HARD } from '../src/content/angular/oldward.ts';
 import { SECRET_PLACES } from '../src/content/secrets.ts';
 import { BRUTAL } from '../src/content/brutal.ts';
 import type { Question, ForgeChallenge } from '../src/content/types.ts';
@@ -64,7 +65,8 @@ const publicRegions = regions.map(r => ({
   bosses: r.bosses.map(b => ({ ...b, hard: b.hard.map(split), brutal: (BRUTAL[b.id] ?? []).map(split) })),
   forges: r.forges.map(f => ({ ...f, challenges: f.challenges.map(splitForge) })),
 }));
-const legacy = { questions: LEGACY_QS.map(split), hard: LEGACY_HARD.map(split), writes: LEGACY_WRITES.map(split) };
+// both hidden cities: the Eternal City (Python) and the Old Ward (Angular)
+const legacy = { questions: [...LEGACY_QS, ...OW_QS].map(split), hard: [...LEGACY_HARD, ...OW_HARD].map(split), writes: LEGACY_WRITES.map(split) };
 const secrets = SECRET_PLACES.map(p => ({ ...p, qs: p.qs.map(split), hard: p.hard.map(split) }));
 
 const write = (path: string, data: unknown) => {

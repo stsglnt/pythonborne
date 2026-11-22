@@ -1,10 +1,10 @@
 // Bespoke great enemies, one per land (48x48). Each is drawn from shaded shapes so every boss has
 // its own silhouette, not a recolour of a shared body.
-const K = '#151018';
-type Mask = (x: number, y: number) => boolean;
-type Pal = { base: string; dark: string; light: string; outline?: string };
+export const K = '#151018';
+export type Mask = (x: number, y: number) => boolean;
+export type Pal = { base: string; dark: string; light: string; outline?: string };
 
-class Pen {
+export class Pen {
   constructor(private g: CanvasRenderingContext2D) {}
   px(x: number, y: number, c: string) { if (x < 0 || y < 0 || x >= 48 || y >= 48) return; this.g.fillStyle = c; this.g.fillRect(Math.round(x), Math.round(y), 1, 1); }
   rect(x: number, y: number, w: number, h: number, c: string) { this.g.fillStyle = c; this.g.fillRect(x, y, w, h); }
@@ -30,10 +30,10 @@ class Pen {
     [...s].forEach((ch, i) => F[ch]?.forEach((row, ry) => [...row].forEach((b, rx) => b === '1' && this.px(x + i * 4 + rx, y + ry, c))));
   }
 }
-const ell = (cx: number, cy: number, rx: number, ry: number): Mask => (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
-const box = (x0: number, y0: number, w: number, h: number): Mask => (x, y) => x >= x0 && x < x0 + w && y >= y0 && y < y0 + h;
-const or = (...ms: Mask[]): Mask => (x, y) => ms.some(m => m(x, y));
-const poly = (pts: [number, number][]): Mask => (x, y) => {
+export const ell = (cx: number, cy: number, rx: number, ry: number): Mask => (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+export const box = (x0: number, y0: number, w: number, h: number): Mask => (x, y) => x >= x0 && x < x0 + w && y >= y0 && y < y0 + h;
+export const or = (...ms: Mask[]): Mask => (x, y) => ms.some(m => m(x, y));
+export const poly = (pts: [number, number][]): Mask => (x, y) => {
   let inside = false;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
     const [xi, yi] = pts[i], [xj, yj] = pts[j];
@@ -388,8 +388,11 @@ export const BESPOKE: Record<string, (p: Pen) => void> = {
   mage: metamora, 'knight-gold': restorius, 'knight-storm': routhgar, twins: deadlock,
   'wyrm-frost': shardalis, colossus, 'knight-red': solidra, 'wyrm-dark': nimbrax,
 };
+const extra: Record<string, (p: Pen) => void> = {};
+/** more bespoke bosses from other files (the Angular path's) */
+export function registerBespoke(more: Record<string, (p: Pen) => void>) { Object.assign(extra, more); }
 export function drawBespoke(g: CanvasRenderingContext2D, kind: string): boolean {
-  const f = BESPOKE[kind];
+  const f = BESPOKE[kind] ?? extra[kind];
   if (!f) return false;
   f(new Pen(g));
   return true;

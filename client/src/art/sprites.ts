@@ -1,5 +1,7 @@
 import { canvas, drawRows, rng, shade, strip, type Palette } from './pixel';
-import { drawBespoke } from './bosses';
+import { drawBespoke, registerBespoke } from './bosses';
+import { BESPOKE_NG } from './bosses-ng';
+registerBespoke(BESPOKE_NG);
 
 // ---------- Tiles ----------
 export const T = {
@@ -830,6 +832,8 @@ export function makeHorse(): HTMLCanvasElement {
 
 // ---------- Ashwing: the dragon mount (32x32, frames down×2, up×2, right×2, left×2) ----------
 const DRAGON_PAL: Palette = { k: '#151018', r: '#c0482a', R: '#7a2a18', g: '#f0c060', w: '#9a3424', W: '#5a1a14', h: '#f0e0c0', e: '#ffe040' };
+/** Lampwing (the Angular path): pale, moth-grey hide, eyes like gas lamps */
+const LAMPWING_PAL: Palette = { k: '#151018', r: '#b8b4c8', R: '#6e6a80', g: '#e8e4f0', w: '#8a8498', W: '#3e3a4c', h: '#f0ecf8', e: '#ffb050' };
 export function dragonRows(view: 'down' | 'up' | 'side', flap: boolean): string[] {
   const N = 32, g: string[][] = Array.from({ length: N }, () => Array(N).fill('.'));
   const put = (x: number, y: number, c: string) => { x = Math.round(x); y = Math.round(y); if (x >= 1 && y >= 1 && x < N - 1 && y < N - 1) g[y][x] = c; };
@@ -888,13 +892,13 @@ export function dragonRows(view: 'down' | 'up' | 'side', flap: boolean): string[
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (g[y][x] === '.' && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => g[y + dy]?.[x + dx] && g[y + dy][x + dx] !== '.')) out[y][x] = 'k';
   return out.map(r => r.join(''));
 }
-export function makeDragonMount(): HTMLCanvasElement {
+export function makeDragonMount(pale = false): HTMLCanvasElement {
   return strip([
     { rows: dragonRows('down', false) }, { rows: dragonRows('down', true) },
     { rows: dragonRows('up', false) }, { rows: dragonRows('up', true) },
     { rows: dragonRows('side', false) }, { rows: dragonRows('side', true) },
     { rows: dragonRows('side', false), flip: true }, { rows: dragonRows('side', true), flip: true },
-  ], DRAGON_PAL, 32);
+  ], pale ? LAMPWING_PAL : DRAGON_PAL, 32);
 }
 
 

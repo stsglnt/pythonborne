@@ -168,7 +168,7 @@ export const htmlCssRegion: Region = {
         solution: 'function fluid(minPx, maxPx, vw, viewportPx) {\n  return Math.min(maxPx, Math.max(minPx, (vw * viewportPx) / 100));\n}\n' },
     ],
   }],
-  bosses: [boss('hc-boss', 'The Painter of Reflows', 'Who Moves Every Wall', 'colossus',
+  bosses: [boss('hc-boss', 'The Painter of Reflows', 'Who Moves Every Wall', 'ng-painter',
     'In the square stands a giant made of scaffolding and wet paint. Every step it takes shifts the whole quarter one pixel to the left.',
     ['hc-semantic', 'hc-dom', 'hc-cascade', 'hc-layout', 'hc-responsive', 'hc-render', 'hc-motion', 'hc-a11y'], [
       hard('h1', 'What colour is the link?', ['red', 'blue', 'green', 'black'], 'Specificity: #main a (1,0,1) beats .nav a (0,1,1) and a (0,0,1), regardless of source order.', '#main a { color: red; }\n.nav a { color: blue; }\na { color: green; }\n/* <div id="main"><nav class="nav"><a>Link</a></nav></div> */', S),

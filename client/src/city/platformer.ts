@@ -23,13 +23,57 @@ export interface CityHooks {
 }
 export type CityResult = 'left' | 'died' | 'won' | 'roots';
 
+/** what makes one hidden city look and read differently from another; the mechanics stay the same */
+export interface CityTheme {
+  title: string;
+  subtitle: string;
+  level: string[];
+  /** warden ids for the W and V marks, and their names */
+  wardens: { W: string; V: string; names: Record<string, string> };
+  sky: [string, string, string];
+  star: string;
+  roof: { top: string; body: string; edge: string; stud: string; window: string };
+  ledge: { top: string; edge: string; leg: string };
+  lantern: string;
+  flame: [string, string, string];
+  enemies: { s: string; b: string };
+  mote: string;
+  backdrop: 'eternal' | 'oldward';
+  lines: { fall: string; lantern: string; hammer: string; scatter: string; burn: string; drag: string; leave: string; chest: string };
+}
+export const ETERNAL_CITY: CityTheme = {
+  title: 'The Eternal City of Legacy', subtitle: 'Code that was never ported still lives down here, under a sky that is not a sky.',
+  level: LEVEL,
+  wardens: { W: 'warden-print', V: 'warden-div', names: { 'warden-print': 'Warden of the Old Print', 'warden-div': 'Warden of Floored Division' } },
+  sky: ['#040714', '#0a1430', '#14204a'], star: '#cfe0ff',
+  roof: { top: '#3a4466', body: '#1a2038', edge: '#5a6a98', stud: '#2a3252', window: '150,190,255' },
+  ledge: { top: '#4a5684', edge: '#7a8ac0', leg: '#2a3252' },
+  lantern: '#9ad8ff', flame: ['#2a6ad0', '#6ab0f0', '#d8f0ff'], enemies: { s: 'SkullBlue', b: 'BlueBat' }, mote: '#bfe4ff', backdrop: 'eternal',
+  lines: { fall: 'You fell into the dark between the roofs.', lantern: 'A spirit lantern flickers to life.', hammer: 'The hammer of backward compatibility sends you flying.',
+    scatter: 'The spirit scatters.', burn: 'The spirit flame burns you.', drag: 'A spirit drags you back.', leave: 'Press Leave again to ride the lift back up. Your lanterns will go dark.', chest: 'Open the old chest' },
+};
+/** the Old Ward under the Lamplit Ward: the same roofs mirrored, burning under a blood moon */
+const mirror = (rows: string[]) => rows.map(r => [...r].reverse().join('').replace(/[PG]/g, c => (c === 'P' ? 'G' : 'P')));
+export const OLD_WARD: CityTheme = {
+  title: 'The Old Ward', subtitle: 'An AngularJS quarter that burned and was never rebuilt. Something still feeds on its scopes.',
+  level: mirror(LEVEL),
+  wardens: { W: 'warden-digest', V: 'warden-bind', names: { 'warden-digest': 'Warden of the Endless Digest', 'warden-bind': 'Warden of the Two-Way Bind' } },
+  sky: ['#1a0608', '#4a1210', '#8a2a14'], star: '#ffb070',
+  roof: { top: '#4a3230', body: '#22161a', edge: '#7a5048', stud: '#341e20', window: '255,150,60' },
+  ledge: { top: '#5a3a30', edge: '#a0684a', leg: '#341e20' },
+  lantern: '#ffb050', flame: ['#a02a10', '#ff7a20', '#ffe080'], enemies: { s: 'Skull', b: 'YellowsBat' }, mote: '#ffa050', backdrop: 'oldward',
+  lines: { fall: 'You fell into the embers between the roofs.', lantern: 'An old street lamp sputters back to life.', hammer: 'The bell of the burned church knocks you clean off the roof.',
+    scatter: 'The ash scatters.', burn: 'The fire takes you.', drag: 'A cinder-thing drags you back.', leave: 'Press Leave again to climb back up the grate. Your lamps will go out.', chest: 'Open the scorched chest' },
+};
+
 type Ent = { kind: 's' | 'b' | 'f'; x: number; y: number; vx: number; x0: number; t: number; dead: boolean };
 
-export function runCity(h: CityHooks): Promise<CityResult> {
+export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<CityResult> {
+  const LEVEL = th.level;
   return new Promise(resolve => {
     const el = layer(`<div class="city-root">
       <canvas class="city-canvas"></canvas>
-      <div class="city-hud"><span class="city-title">The Eternal City of Legacy</span><span class="city-info"></span></div>
+      <div class="city-hud"><span class="city-title">${esc(th.title)}</span><span class="city-info"></span></div>
       <div class="city-prompt"></div>
       <div class="city-pad">
         <div class="city-dpad"><button class="btn" data-k="left">◀</button><button class="btn" data-k="right">▶</button></div>
@@ -58,8 +102,8 @@ export function runCity(h: CityHooks): Promise<CityResult> {
       if (c === 'P') start = { x: x + 8, y: y + TS };
       else if (c === 'C') lanterns.push({ x: x + 8, y: y + TS, lit: false });
       else if (c === 's' || c === 'b' || c === 'f') ents.push({ kind: c, x: x + 8, y: y + TS, vx: c === 's' ? 28 : 0, x0: x + 8, t: Math.random() * 6, dead: false });
-      else if (c === 'W') wardens.push({ id: 'warden-print', x: x + 8, y: y + TS });
-      else if (c === 'V') wardens.push({ id: 'warden-div', x: x + 8, y: y + TS });
+      else if (c === 'W') wardens.push({ id: th.wardens.W, x: x + 8, y: y + TS });
+      else if (c === 'V') wardens.push({ id: th.wardens.V, x: x + 8, y: y + TS });
       else if (c === 'G') gate = { x: x + 8, y: y + TS };
       else if (c === 'T') chest = { x: x + 8, y: y + TS, open: h.chestOpened };
       else if (c === 'R') root = { x: x + 8, y: y + TS };
@@ -158,9 +202,9 @@ export function runCity(h: CityHooks): Promise<CityResult> {
         P.vy = 0;
       }
       P.y = ny;
-      if (P.y > rows * TS + 40) respawn('You fell into the dark between the roofs.');
+      if (P.y > rows * TS + 40) respawn(th.lines.fall);
       // lanterns
-      for (const l of lanterns) if (!l.lit && Math.abs(P.x - l.x) < 14 && Math.abs(P.y - l.y) < 20) { l.lit = true; check = { x: l.x, y: l.y }; toast('A spirit lantern flickers to life.', 1500); }
+      for (const l of lanterns) if (!l.lit && Math.abs(P.x - l.x) < 14 && Math.abs(P.y - l.y) < 20) { l.lit = true; check = { x: l.x, y: l.y }; toast(th.lines.lantern, 1500); }
       for (const l of lanterns) if (l.lit && l.x > check.x - 1 && Math.abs(P.x - l.x) < 14) check = { x: l.x, y: l.y };
       // enemies
       for (const e of ents) {
@@ -174,8 +218,8 @@ export function runCity(h: CityHooks): Promise<CityResult> {
         } else if (e.kind === 'b') { e.x = e.x0 + Math.sin(e.t * 1.3) * 36; e.y += Math.cos(e.t * 2.6) * 0.4; }
         const ew = e.kind === 'f' ? 10 : 12, eh = e.kind === 'f' ? 12 : 12;
         if (Math.abs(P.x - e.x) < (P.w + ew) / 2 && P.y > e.y - eh && P.y - P.h < e.y) {
-          if (e.kind !== 'f' && P.vy > 60 && P.y - e.y < -4) { e.dead = true; P.vy = -JUMP * 0.7; toast('The spirit scatters.', 900); }
-          else if (P.inv <= 0) { respawn(e.kind === 'f' ? 'The spirit flame burns you.' : 'A spirit drags you back.'); return; }
+          if (e.kind !== 'f' && P.vy > 60 && P.y - e.y < -4) { e.dead = true; P.vy = -JUMP * 0.7; toast(th.lines.scatter, 900); }
+          else if (P.inv <= 0) { respawn(e.kind === 'f' ? th.lines.burn : th.lines.drag); return; }
         }
       }
       // the hammer
@@ -196,7 +240,7 @@ export function runCity(h: CityHooks): Promise<CityResult> {
           if (Math.abs(hp.z) < 12 && Math.abs(hm.vel) > 1 && P.inv <= 0 && P.kb <= 0
             && Math.abs(P.x - hp.x) < 24 && P.y > hp.y - HEAD_H / 2 && P.y - P.h < hp.y + HEAD_H / 2) {
             P.kb = 0.5; P.kbvx = 330; P.vy = -170; P.ground = false;
-            toast('The hammer of backward compatibility sends you flying.', 1800);
+            toast(th.lines.hammer, 1800);
           }
           // and on its first great swing it slams into the glass between you and the city
           if (!hm.smashed && hm.vel > 0 && hp.s > 5) { hm.smashed = true; impact = 1; const sp = headScreen(); impactX = sp.x; impactY = sp.y; }
@@ -214,8 +258,8 @@ export function runCity(h: CityHooks): Promise<CityResult> {
       const rt = root && near(root.x, root.y, 18);
       promptEl.style.display = w || ch || rt ? 'block' : 'none';
       if (rt) promptEl.innerHTML = '<span class="kbd">E</span>Step into the roots';
-      else if (w) promptEl.innerHTML = `<span class="kbd">E</span>Challenge the ${esc(w.id === 'warden-print' ? 'Warden of the Old Print' : 'Warden of Floored Division')}`;
-      else if (ch) promptEl.innerHTML = '<span class="kbd">E</span>Open the old chest';
+      else if (w) promptEl.innerHTML = `<span class="kbd">E</span>Challenge the ${esc(th.wardens.names[w.id] ?? 'Warden')}`;
+      else if (ch) promptEl.innerHTML = `<span class="kbd">E</span>${esc(th.lines.chest)}`;
       const beaten = wardens.filter(w => h.beaten[w.id]).length;
       info.textContent = `Lanterns ${lanterns.filter(l => l.lit).length}/${lanterns.length} · Wardens ${beaten}/2`;
     }
@@ -223,8 +267,8 @@ export function runCity(h: CityHooks): Promise<CityResult> {
     // ---------- drawing ----------
     const stars = Array.from({ length: 90 }, () => ({ x: Math.random() * VW * 2, y: Math.random() * VH * 0.5, s: Math.random() < 0.15 ? 2 : 1, p: Math.random() * 6 }));
     const towers = Array.from({ length: 40 }, (_, i) => ({ x: i * 70 + Math.random() * 40, w: 18 + Math.random() * 30, h: 60 + Math.random() * 110, spire: Math.random() < 0.5 }));
-    const castle = makeCastle();
-    const aqueduct = makeAqueduct();
+    const castle = th.backdrop === 'oldward' ? makeCathedral() : makeCastle();
+    const aqueduct = th.backdrop === 'oldward' ? makeGables() : makeAqueduct();
     const motes = Array.from({ length: 40 }, () => ({ x: Math.random() * VW, y: Math.random() * VH, v: 4 + Math.random() * 10, p: Math.random() * 6 }));
     function draw() {
       const W = canvas.width, H = canvas.height;
@@ -236,21 +280,30 @@ export function runCity(h: CityHooks): Promise<CityResult> {
       if (impact > 0.5) g.translate((Math.random() - 0.5) * 10 * impact, (Math.random() - 0.5) * 10 * impact);
       else if (hammer?.state === 'shudder') g.translate((Math.random() - 0.5) * 1.5, 0);
       // false night sky
-      const sky = g.createLinearGradient(0, 0, 0, VH); sky.addColorStop(0, '#040714'); sky.addColorStop(0.6, '#0a1430'); sky.addColorStop(1, '#14204a');
+      const sky = g.createLinearGradient(0, 0, 0, VH); sky.addColorStop(0, th.sky[0]); sky.addColorStop(0.6, th.sky[1]); sky.addColorStop(1, th.sky[2]);
       g.fillStyle = sky; g.fillRect(0, 0, VW, VH);
-      for (const s of stars) { const x = ((s.x - camX * 0.05) % (VW * 2) + VW * 2) % (VW * 2); g.globalAlpha = 0.5 + 0.5 * Math.sin(t * 2 + s.p); g.fillStyle = '#cfe0ff'; g.fillRect(Math.floor(x), Math.floor(s.y), s.s, s.s); }
+      if (th.backdrop === 'oldward') {
+        // a huge pale moon, tinged with blood, and smoke drifting across it
+        const mx = Math.floor(90 - camX * 0.02), my = 58;
+        g.globalAlpha = 0.18; g.fillStyle = '#ffd0b0'; g.beginPath(); g.arc(mx, my, 54, 0, 7); g.fill();
+        g.globalAlpha = 1; g.fillStyle = '#f0d8c8'; g.beginPath(); g.arc(mx, my, 38, 0, 7); g.fill();
+        g.fillStyle = 'rgba(200,120,110,.35)'; g.beginPath(); g.arc(mx + 10, my - 6, 9, 0, 7); g.fill(); g.beginPath(); g.arc(mx - 14, my + 12, 6, 0, 7); g.fill();
+        for (let k = 0; k < 5; k++) { g.globalAlpha = 0.25; g.fillStyle = '#2a1012'; g.fillRect(((k * 130 + t * 8 - camX * 0.03) % (VW + 200)) - 100, 30 + k * 18, 160, 8); }
+        g.globalAlpha = 1;
+      }
+      for (const s of stars) { const x = ((s.x - camX * 0.05) % (VW * 2) + VW * 2) % (VW * 2); g.globalAlpha = (th.backdrop === 'oldward' ? 0.3 : 0.5) + 0.5 * Math.sin(t * 2 + s.p); g.fillStyle = th.star; g.fillRect(Math.floor(x), Math.floor(s.y), s.s, s.s); }
       g.globalAlpha = 1;
       // the citadel on its cliff, far away (barely moves)
       g.drawImage(castle, Math.floor(250 - camX * 0.06), 12);
       // distant towers (parallax)
-      { const layerK = 0.15, col = '#0c1630';
+      { const layerK = 0.15, col = th.backdrop === 'oldward' ? '#1e0a0c' : '#0c1630';
         g.fillStyle = col;
         for (const tw of towers) {
           const x = Math.floor(tw.x * (1 + layerK) - camX * layerK) % (VW + 200) - 100;
           const hh = tw.h * 0.75;
           g.fillRect(x, VH - hh, tw.w, hh);
           if (tw.spire) { g.beginPath(); g.moveTo(x, VH - hh); g.lineTo(x + tw.w / 2, VH - hh - 20); g.lineTo(x + tw.w, VH - hh); g.fill(); }
-          g.fillStyle = 'rgba(160,200,255,.14)'; for (let wy = VH - hh + 10; wy < VH - 8; wy += 14) g.fillRect(x + 4, wy, 2, 3); g.fillStyle = col;
+          g.fillStyle = th.backdrop === 'oldward' ? `rgba(255,140,50,${0.25 + 0.15 * Math.sin(t * 5 + tw.x)})` : 'rgba(160,200,255,.14)'; for (let wy = VH - hh + 10; wy < VH - 8; wy += 14) g.fillRect(x + 4, wy, 2, 3); g.fillStyle = col;
         }
       }
       // the aqueduct: two tiers of arches marching across the city
@@ -269,17 +322,17 @@ export function runCity(h: CityHooks): Promise<CityResult> {
         const c = LEVEL[cy][cx], x = cx * TS - Math.floor(camX), y = cy * TS;
         if (c === '#') {
           const top = LEVEL[cy - 1]?.[cx] !== '#';
-          g.fillStyle = top ? '#3a4466' : '#1a2038'; g.fillRect(x, y, TS, TS);
-          if (top) { g.fillStyle = '#5a6a98'; g.fillRect(x, y, TS, 3); g.fillStyle = '#2a3252'; for (let k = 0; k < 4; k++) g.fillRect(x + k * 4, y + 4 + (k % 2) * 3, 3, 2); }
-          else if ((cx + cy) % 3 === 0) { g.fillStyle = `rgba(150,190,255,${0.25 + 0.15 * Math.sin(t + cx)})`; g.fillRect(x + 6, y + 5, 3, 5); }
-        } else if (c === '=') { g.fillStyle = '#4a5684'; g.fillRect(x, y, TS, 5); g.fillStyle = '#7a8ac0'; g.fillRect(x, y, TS, 1); g.fillStyle = '#2a3252'; g.fillRect(x + 2, y + 5, 2, 4); g.fillRect(x + 12, y + 5, 2, 4); }
+          g.fillStyle = top ? th.roof.top : th.roof.body; g.fillRect(x, y, TS, TS);
+          if (top) { g.fillStyle = th.roof.edge; g.fillRect(x, y, TS, 3); g.fillStyle = th.roof.stud; for (let k = 0; k < 4; k++) g.fillRect(x + k * 4, y + 4 + (k % 2) * 3, 3, 2); }
+          else if ((cx + cy) % 3 === 0) { g.fillStyle = `rgba(${th.roof.window},${0.25 + 0.15 * Math.sin(t + cx)})`; g.fillRect(x + 6, y + 5, 3, 5); }
+        } else if (c === '=') { g.fillStyle = th.ledge.top; g.fillRect(x, y, TS, 5); g.fillStyle = th.ledge.edge; g.fillRect(x, y, TS, 1); g.fillStyle = th.ledge.leg; g.fillRect(x + 2, y + 5, 2, 4); g.fillRect(x + 12, y + 5, 2, 4); }
       }
       // lanterns
       for (const l of lanterns) {
         const x = l.x - camX;
         g.fillStyle = '#2a3252'; g.fillRect(x - 1, l.y - 18, 2, 18);
-        g.fillStyle = l.lit ? '#9ad8ff' : '#3a4a6a'; g.fillRect(x - 3, l.y - 24, 6, 6);
-        if (l.lit) { g.globalAlpha = 0.25 + 0.1 * Math.sin(t * 3); g.fillStyle = '#9ad8ff'; g.beginPath(); g.arc(x, l.y - 21, 12, 0, 7); g.fill(); g.globalAlpha = 1; }
+        g.fillStyle = l.lit ? th.lantern : '#3a4a6a'; g.fillRect(x - 3, l.y - 24, 6, 6);
+        if (l.lit) { g.globalAlpha = 0.25 + 0.1 * Math.sin(t * 3); g.fillStyle = th.lantern; g.beginPath(); g.arc(x, l.y - 21, 12, 0, 7); g.fill(); g.globalAlpha = 1; }
       }
       // the old chest
       if (chest) {
@@ -316,9 +369,9 @@ export function runCity(h: CityHooks): Promise<CityResult> {
         if (e.dead) continue;
         const x = e.x - camX;
         if (e.kind === 'f') {
-          for (let k = 0; k < 3; k++) { g.fillStyle = ['#2a6ad0', '#6ab0f0', '#d8f0ff'][k]; const fh = 12 - k * 3 + Math.sin(t * 12 + e.x + k) * 2; g.fillRect(x - 4 + k, e.y - fh, 8 - k * 2, fh); }
+          for (let k = 0; k < 3; k++) { g.fillStyle = th.flame[k]; const fh = 12 - k * 3 + Math.sin(t * 12 + e.x + k) * 2; g.fillRect(x - 4 + k, e.y - fh, 8 - k * 2, fh); }
         } else {
-          const img = h.monsterImg(e.kind === 's' ? 'SkullBlue' : 'BlueBat');
+          const img = h.monsterImg(e.kind === 's' ? th.enemies.s : th.enemies.b);
           const col = e.kind === 's' ? (e.vx > 0 ? 3 : 2) : 0;
           g.globalAlpha = 0.9;
           if (img) g.drawImage(img, col * 16, (Math.floor(t * 6) % 4) * 16, 16, 16, x - 8, e.y - 16, 16, 16);
@@ -335,7 +388,7 @@ export function runCity(h: CityHooks): Promise<CityResult> {
       }
       if (hammer && hammer.state === 'swing' && headPos().z >= 0) drawHammer(); // coming at you
       // spirit motes
-      for (const m of motes) { m.y -= m.v * 0.016; if (m.y < 0) { m.y = VH; m.x = Math.random() * VW; } g.globalAlpha = 0.4 + 0.4 * Math.sin(t * 3 + m.p); g.fillStyle = '#bfe4ff'; g.fillRect(Math.floor(m.x), Math.floor(m.y), 1, 1); }
+      for (const m of motes) { m.y -= m.v * 0.016; if (m.y < 0) { m.y = VH; m.x = Math.random() * VW; } g.globalAlpha = 0.4 + 0.4 * Math.sin(t * 3 + m.p); g.fillStyle = th.mote; g.fillRect(Math.floor(m.x), Math.floor(m.y), 1, 1); }
       g.globalAlpha = 1;
       if (impact > 0) drawCracks();
       if (fade > 0) { g.fillStyle = `rgba(0,0,0,${fade})`; g.fillRect(0, 0, VW, VH); }
@@ -435,7 +488,7 @@ export function runCity(h: CityHooks): Promise<CityResult> {
     let leaveArm = 0;
     function leave() {
       if (Date.now() - leaveArm < 3000) return finish('left');
-      leaveArm = Date.now(); toast('Press Leave again to ride the lift back up. Your lanterns will go dark.', 3000);
+      leaveArm = Date.now(); toast(th.lines.leave, 3000);
     }
     (el.querySelector('.city-leave') as HTMLButtonElement).onclick = leave;
 
@@ -456,7 +509,7 @@ export function runCity(h: CityHooks): Promise<CityResult> {
 
 // ---------- the descent ----------
 /** The lift sinks through the shaft, then the cavern opens onto the eternal city. */
-export function playDescent(hero: HTMLCanvasElement): Promise<void> {
+export function playDescent(hero: HTMLCanvasElement, th: CityTheme = ETERNAL_CITY): Promise<void> {
   return new Promise(resolve => {
     const el = layer(`<div class="city-root"><canvas class="city-canvas"></canvas></div>`, 'city-layer');
     const canvas = el.querySelector('canvas') as HTMLCanvasElement;
@@ -476,13 +529,13 @@ export function playDescent(hero: HTMLCanvasElement): Promise<void> {
       g.save(); g.beginPath(); g.rect(0, 0, VW, VH); g.clip();
       const open = Math.max(0, Math.min(1, (t - 3.2) / 2.2)); // 0 in the shaft, 1 fully revealed
       // the cavern behind
-      const sky = g.createLinearGradient(0, 0, 0, VH); sky.addColorStop(0, '#03050f'); sky.addColorStop(0.7, '#0c1838'); sky.addColorStop(1, '#1a2a5a');
+      const sky = g.createLinearGradient(0, 0, 0, VH); sky.addColorStop(0, th.sky[0]); sky.addColorStop(0.7, th.sky[1]); sky.addColorStop(1, th.sky[2]);
       g.fillStyle = sky; g.fillRect(0, 0, VW, VH);
-      for (const s of stars) { g.globalAlpha = open * (0.4 + 0.6 * Math.abs(Math.sin(t * 1.5 + s.p))); g.fillStyle = '#d8e8ff'; g.fillRect(s.x, s.y, 1, 1); }
+      for (const s of stars) { g.globalAlpha = open * (0.4 + 0.6 * Math.abs(Math.sin(t * 1.5 + s.p))); g.fillStyle = th.star; g.fillRect(s.x, s.y, 1, 1); }
       g.globalAlpha = open;
-      g.fillStyle = '#0a1228';
+      g.fillStyle = th.backdrop === 'oldward' ? '#1e0a0c' : '#0a1228';
       for (const tw of towers) { g.fillRect(tw.x * 1.0, VH - tw.h - 10, tw.w, tw.h + 10); g.beginPath(); g.moveTo(tw.x, VH - tw.h - 10); g.lineTo(tw.x + tw.w / 2, VH - tw.h - 24); g.lineTo(tw.x + tw.w, VH - tw.h - 10); g.fill(); }
-      g.fillStyle = 'rgba(160,210,255,.35)'; for (const tw of towers) for (let y = VH - tw.h; y < VH - 12; y += 10) g.fillRect(tw.x + 3, y, 1, 2);
+      g.fillStyle = th.backdrop === 'oldward' ? 'rgba(255,140,50,.5)' : 'rgba(160,210,255,.35)'; for (const tw of towers) for (let y = VH - tw.h; y < VH - 12; y += 10) g.fillRect(tw.x + 3, y, 1, 2);
       g.globalAlpha = 1;
       // shaft walls slide away as the lift leaves the shaft
       const wallW = 190 * (1 - open);
@@ -506,8 +559,8 @@ export function playDescent(hero: HTMLCanvasElement): Promise<void> {
       if (t > 4.6) {
         const a = Math.min(1, (t - 4.6) / 1.2) * (t > 7.6 ? Math.max(0, 1 - (t - 7.6)) : 1);
         g.globalAlpha = a; g.fillStyle = '#e8c170'; g.font = '600 22px Cinzel, Georgia, serif'; g.textAlign = 'center';
-        g.fillText('The Eternal City of Legacy', VW / 2, 70);
-        g.font = 'italic 11px Georgia, serif'; g.fillStyle = '#cfd8f0'; g.fillText('Code that was never ported still lives down here, under a sky that is not a sky.', VW / 2, 90);
+        g.fillText(th.title, VW / 2, 70);
+        g.font = 'italic 11px Georgia, serif'; g.fillStyle = '#cfd8f0'; g.fillText(th.subtitle, VW / 2, 90);
         g.globalAlpha = 1;
       }
       g.restore();
@@ -596,5 +649,50 @@ function makeCastle(): HTMLCanvasElement {
   }
   // one fallen column on the steps
   g.fillStyle = '#26366a'; g.fillRect(150, 82, 16, 4);
+  return c;
+}
+
+/** The Old Ward's distant cathedral: a gothic nave with a great spire and flying buttresses, lit from below by fire. */
+function makeCathedral(): HTMLCanvasElement {
+  const W = 240, H = 262;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#16080a';
+  // hill
+  g.beginPath(); g.moveTo(0, H); g.lineTo(30, 170); g.lineTo(80, 140); g.lineTo(170, 138); g.lineTo(214, 170); g.lineTo(240, H); g.closePath(); g.fill();
+  // nave and towers
+  g.fillRect(70, 90, 100, 52);
+  g.beginPath(); g.moveTo(66, 90); g.lineTo(120, 60); g.lineTo(174, 90); g.closePath(); g.fill();
+  g.fillRect(104, 30, 32, 62);
+  g.beginPath(); g.moveTo(100, 32); g.lineTo(120, -4); g.lineTo(140, 32); g.closePath(); g.fill();
+  for (const x of [72, 156]) { g.fillRect(x, 64, 12, 30); g.beginPath(); g.moveTo(x - 2, 66); g.lineTo(x + 6, 40); g.lineTo(x + 14, 66); g.closePath(); g.fill(); }
+  // buttresses
+  for (const x of [60, 176]) { g.beginPath(); g.moveTo(x, 142); g.lineTo(x + (x < 100 ? 12 : -12), 100); g.lineTo(x + (x < 100 ? 16 : -16), 104); g.lineTo(x + (x < 100 ? 6 : -6), 142); g.closePath(); g.fill(); }
+  // rose window and lancet windows glowing with fire
+  g.fillStyle = 'rgba(255,120,40,.55)'; g.beginPath(); g.arc(120, 54, 7, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,90,30,.45)';
+  for (let x = 80; x < 166; x += 12) { g.fillRect(x, 104, 4, 16); g.beginPath(); g.arc(x + 2, 104, 2, Math.PI, 0); g.fill(); }
+  g.fillStyle = 'rgba(255,180,120,.3)'; g.fillRect(118, 6, 2, 26);
+  return c;
+}
+
+/** Burned gabled houses marching across the Ward, roofs broken, windows still glowing. */
+function makeGables(): HTMLCanvasElement {
+  const W = 640, H = 150;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d')!;
+  let x = 0, i = 0;
+  while (x < W) {
+    const w = 34 + ((i * 17) % 30), top = 40 + ((i * 29) % 46);
+    g.fillStyle = i % 2 ? '#200c0e' : '#281012';
+    g.fillRect(x, top, w, H - top);
+    const broken = i % 4 === 2;
+    g.beginPath(); g.moveTo(x - 2, top); g.lineTo(x + w / 2, top - 22 + (broken ? 12 : 0)); if (broken) g.lineTo(x + w * 0.65, top - 4); g.lineTo(x + w + 2, top); g.closePath(); g.fill();
+    if (i % 3 === 0) { g.fillRect(x + w - 10, top - 30, 5, 22); }
+    g.fillStyle = 'rgba(255,130,40,.5)';
+    for (let wy = top + 12; wy < H - 14; wy += 18) for (let wx = x + 6; wx < x + w - 8; wx += 12) if ((wx + wy + i) % 3) g.fillRect(wx, wy, 4, 6);
+    x += w + 2; i++;
+  }
+  g.fillStyle = 'rgba(0,0,0,.3)'; for (let y = 60; y < H; y += 12) g.fillRect(0, y, W, 1);
   return c;
 }

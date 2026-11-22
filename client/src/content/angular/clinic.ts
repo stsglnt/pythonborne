@@ -151,7 +151,7 @@ export const clinicRegion: Region = {
         solution: 'function shippingCost(order) {\n  if (!order?.items?.length) throw new Error("Empty order");\n  if (order.express) return 25;\n  const total = order.items.reduce((sum, i) => sum + i.price, 0);\n  return total >= 100 ? 0 : 10;\n}\n' },
     ],
   }],
-  bosses: [boss('qa-boss', 'The Flaky One', 'Who Passes on Tuesdays', 'pager',
+  bosses: [boss('qa-boss', 'The Flaky One', 'Who Passes on Tuesdays', 'ng-flaky',
     'In the deepest ward lies a patient who is sometimes well and sometimes not, and never for the same reason twice.',
     ['qa-basics', 'qa-jest', 'qa-angular', 'qa-e2e', 'qa-lint', 'qa-refactor', 'qa-devtools'], [
       hard('h1', 'This test always passes, even when fetchUser is broken. Why?', ['The promise isn\'t awaited or returned, so the test ends before the assertion runs', 'expect is synchronous', 'toBe is wrong here', 'Tests can\'t be async'], 'Add async/await (or return the promise).', 'it("loads the user", () => {\n  fetchUser(1).then(u => expect(u.name).toBe("Bo"));\n});', S),

@@ -1,6 +1,6 @@
 // The Lamplit Ward: JavaScript, from bindings and coercion to the event loop, prototypes and proxies.
 // Convention (dsl.ts): the FIRST option is the right one; options are shuffled at runtime.
-import type { Region, Boss } from '../types';
+import type { Region, Boss, Question } from '../types';
 import { mc, hard, order, camp, boss } from '../dsl';
 
 const S = 'specialist' as const, X = 'expert' as const;
@@ -188,7 +188,7 @@ export const jsCore: Region = {
     ],
   }],
   bosses: [
-    { ...boss('js-coercer', 'The Coercer', 'Who Makes Truthy Things Lie', 'twins',
+    { ...boss('js-coercer', 'The Coercer', 'Who Makes Truthy Things Lie', 'ng-coercer',
       'Two faces on one body, forever arguing whether [] == ![]. It hunts the careless near the old fountain.',
       ['js-types', 'js-arrays', 'js-funcs'], [
         hard('h1', 'Predict the output.', ['true', 'false', 'TypeError', 'undefined'], '![] is false; [] == false converts both to numbers: "" → 0 and false → 0.', 'console.log([] == ![]);'),
@@ -197,7 +197,7 @@ export const jsCore: Region = {
         hard('h4', 'Predict the output.', ['0.30000000000000004 false', '0.3 true', '0.3 false', 'NaN false'], 'Binary floating point can\'t represent 0.1 exactly. Compare with a tolerance (Number.EPSILON) or use integers (cents).', 'console.log(0.1 + 0.2, 0.1 + 0.2 === 0.3);'),
       ], 160, 26), field: true, x: 30, y: 33 } as Boss,
     {
-      ...boss('js-boss', 'Vicar Hoistwell', 'the Lamp That Moves Before It Is Lit', 'knight-red',
+      ...boss('js-boss', 'Vicar Hoistwell', 'the Lamp That Moves Before It Is Lit', 'ng-vicar',
         'In the bell tower above the Ward stands a vicar who declares everything before it exists. His lamp is already burning when you arrive; it was burning before you were born.',
         ['js-vars', 'js-types', 'js-arrays', 'js-funcs', 'js-scope', 'js-proto', 'js-async', 'js-modules', 'js-deep'], [
           hard('h1', 'Predict the output.', ['1 4 3 2', '1 2 3 4', '1 3 4 2', '1 4 2 3'], 'Sync: 1 and 4. Microtask: 3. Task: 2. An awaited value continues in a microtask too.', 'console.log(1);\nsetTimeout(() => console.log(2));\n(async () => { await null; console.log(3); })();\nconsole.log(4);', S),
@@ -209,6 +209,31 @@ export const jsCore: Region = {
           hard('h7', 'Predict the output.', ['true false', 'false false', 'true true', 'false true'], 'Two separate objects are never equal, even with the same content; a and c point to the same object.', 'const a = { x: 1 };\nconst b = { x: 1 };\nconst c = a;\nconsole.log(a === c, a === b);', S),
           order('h8', 'Order the lines: fetch JSON with a timeout using AbortController.', ['const ctrl = new AbortController();', 'const timer = setTimeout(() => ctrl.abort(), 5000);', 'try {', '  const res = await fetch(url, { signal: ctrl.signal });', '  return await res.json();', '} finally {', '  clearTimeout(timer);', '}'], 'Create the controller, arm the timer, pass the signal, and always clear the timer.', S),
         ], 240, 34),
+    },
+    {
+      id: 'js-leech', name: 'The Main-Thread Leech', title: 'Who Feeds on Long Tasks', x: 0, y: 0, hp: 300, hit: 34,
+      pools: ['js-async', 'js-deep', 'js-funcs', 'js-arrays'], sprite: 'ng-leech', field: true, hidden: true,
+      intro: 'Coiled around the city\'s main gas pipe in a grove no map shows, a bloated thing drinks every millisecond the page has. Something pale is chained beneath it.',
+      hard: ([
+
+      hard('q1', 'A click handler takes 400 ms of JavaScript. Users feel it as…', ['A frozen UI: no paint until the handler finishes (bad INP)', 'Nothing, JS runs in parallel', 'A slow network', 'A layout shift'], 'The main thread does JS, layout and paint; long tasks block all of it.'),
+      hard('q2', 'Sorting 200 000 rows in the browser freezes the page. Best fix?', ['Move the work to a Web Worker (or do it on the server)', 'Use a faster for loop', 'Add a spinner GIF', 'Use setTimeout(0) once'], 'A spinner can\'t animate while the main thread is blocked.'),
+      hard('q3', 'You must process a big array on the main thread. How do you keep the UI responsive?', ['Process it in chunks and yield between them (scheduler.yield, setTimeout, requestIdleCallback)', 'Process it in one go, faster', 'Use more closures', 'Disable rendering'], 'Yielding lets input and paint happen between chunks.'),
+      hard('q4', 'Scroll handler doing expensive work on every event. Fix?', ['Throttle it, or use IntersectionObserver for visibility, and mark it passive', 'Add more listeners', 'Use synchronous XHR', 'Bind it with capture'], 'Most scroll logic is really "is this visible yet?".'),
+      hard('q5', 'An infinite list keeps growing memory. First suspect?', ['DOM nodes and data never removed as the user scrolls (use virtualisation)', 'CSS variables', 'The favicon', 'Too few closures'], 'Render only what is near the viewport.'),
+      hard('q6', 'requestAnimationFrame is the right tool for…', ['Visual updates synced to the next repaint', 'Network requests', 'Saving to localStorage', 'Debouncing input'], 'It also pauses in background tabs.'),
+      hard('q7', 'You see "Forced reflow" warnings in the Performance panel. Cause?', ['Reading layout (offsetWidth, getBoundingClientRect) right after writing styles', 'Too many images', 'HTTP/2', 'Using const'], 'Batch reads before writes.'),
+      hard('q8', 'Third-party scripts (analytics, chat widgets) hurt performance because…', ['They compete for the main thread and network, often early in the load', 'They are always malicious', 'They disable caching', 'They block CSS'], 'Load them deferred, lazily or through a worker-based tool.'),
+      hard('q9', 'Fastest code in the browser is often…', ['The code you don\'t ship or don\'t run (lazy load, defer, remove)', 'Code written in one big file', 'Code with fewer variables', 'Minified code only'], 'Bytes and main-thread time are the budget.'),
+      hard('q10', 'A memory leak test you can do by hand:', ['Repeat an action many times, force GC, and compare heap snapshots', 'Reload the page', 'Count lines of code', 'Check the Network panel'], 'Growth that survives GC is a leak.'),
+
+      hard('h1', 'Which keeps a CPU-heavy filter off the main thread and still easy to call from Angular?', ['A Web Worker wrapped in a service that returns an Observable or Promise', 'An effect()', 'A pure pipe', 'zone.js'], 'The Angular CLI can generate a worker: ng generate web-worker.'),
+      hard('h2', 'An image carousel causes CLS. Best fix?', ['Reserve its space (width/height or aspect-ratio) before images load', 'Lazy-load it later', 'Use JPEG instead of PNG', 'Add a spinner'], 'Layout shift happens when space appears after the fact.'),
+      hard('h3', 'Why can `JSON.parse` of a 50 MB response still freeze the page inside a worker-free app?', ['Parsing is synchronous on the main thread; stream or parse in a worker', 'JSON is encrypted', 'fetch blocks parsing', 'It can\'t'], 'Big payloads deserve pagination anyway.'),
+      hard('h4', 'Which metric best reflects "the page reacts quickly when I click"?', ['INP', 'LCP', 'CLS', 'FCP'], 'INP replaced FID as the responsiveness Core Web Vital.'),
+      hard('h5', 'A timer started in a component keeps firing after navigation. Root cause?', ['It is never cleared on destroy; the closure keeps the component alive too', 'Angular restarts timers', 'Browsers ignore clearInterval', 'Timers are global by design and can\'t be stopped'], 'Clear it in ngOnDestroy or use DestroyRef.'),
+      hard('h6', 'Best first step when a page "feels slow" but nobody knows why?', ['Measure: record a Performance trace and check Web Vitals before changing code', 'Rewrite it in another framework', 'Add caching everywhere', 'Upgrade every dependency'], 'Optimise what the profile shows, not what you guess.'),
+      ] as Question[]).map(q => ({ ...q, id: `js-leech.${q.id}`, level: 'expert' as const })),
     },
   ],
 };

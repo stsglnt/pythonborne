@@ -8,40 +8,12 @@ const Q = (p: string, list: Question[]) => list.map(q => ({ ...q, id: `${p}.${q.
 
 export const ANGULAR_SECRETS: SecretPlace[] = [
   {
-    region: 'js-core', door: 'A drain grate, warm to the touch', doorLine: 'Under the cobbles, gaslight pipes run in every direction, humming.',
-    trial: { mode: 'platform', name: 'The Gas Mains', line: 'Jets of flame, rusted valves and a long fall. Find where the pipes come out.', theme: 'pipes' },
-    boss: { id: 'sx-ng-runtime', name: 'The Main-Thread Leech', title: 'Who Feeds on Long Tasks', sprite: 'throttle', hp: 220, hit: 30,
-      intro: 'Coiled around the city\'s main pipe, a bloated thing drinks every millisecond the page has. Starve it, and the city breathes again.',
-      phase2Text: 'The Leech swells. Now it asks how you would really ship this.' },
-    reward: { look: 'throttle', name: 'Valve-Stompers' }, hint: 0xffb060,
-    qs: Q('sx-ng-runtime', [
-      mc('q1', 'A click handler takes 400 ms of JavaScript. Users feel it as…', ['A frozen UI: no paint until the handler finishes (bad INP)', 'Nothing, JS runs in parallel', 'A slow network', 'A layout shift'], 'The main thread does JS, layout and paint; long tasks block all of it.'),
-      mc('q2', 'Sorting 200 000 rows in the browser freezes the page. Best fix?', ['Move the work to a Web Worker (or do it on the server)', 'Use a faster for loop', 'Add a spinner GIF', 'Use setTimeout(0) once'], 'A spinner can\'t animate while the main thread is blocked.'),
-      mc('q3', 'You must process a big array on the main thread. How do you keep the UI responsive?', ['Process it in chunks and yield between them (scheduler.yield, setTimeout, requestIdleCallback)', 'Process it in one go, faster', 'Use more closures', 'Disable rendering'], 'Yielding lets input and paint happen between chunks.'),
-      mc('q4', 'Scroll handler doing expensive work on every event. Fix?', ['Throttle it, or use IntersectionObserver for visibility, and mark it passive', 'Add more listeners', 'Use synchronous XHR', 'Bind it with capture'], 'Most scroll logic is really "is this visible yet?".'),
-      mc('q5', 'An infinite list keeps growing memory. First suspect?', ['DOM nodes and data never removed as the user scrolls (use virtualisation)', 'CSS variables', 'The favicon', 'Too few closures'], 'Render only what is near the viewport.'),
-      mc('q6', 'requestAnimationFrame is the right tool for…', ['Visual updates synced to the next repaint', 'Network requests', 'Saving to localStorage', 'Debouncing input'], 'It also pauses in background tabs.'),
-      mc('q7', 'You see "Forced reflow" warnings in the Performance panel. Cause?', ['Reading layout (offsetWidth, getBoundingClientRect) right after writing styles', 'Too many images', 'HTTP/2', 'Using const'], 'Batch reads before writes.'),
-      mc('q8', 'Third-party scripts (analytics, chat widgets) hurt performance because…', ['They compete for the main thread and network, often early in the load', 'They are always malicious', 'They disable caching', 'They block CSS'], 'Load them deferred, lazily or through a worker-based tool.'),
-      mc('q9', 'Fastest code in the browser is often…', ['The code you don\'t ship or don\'t run (lazy load, defer, remove)', 'Code written in one big file', 'Code with fewer variables', 'Minified code only'], 'Bytes and main-thread time are the budget.'),
-      mc('q10', 'A memory leak test you can do by hand:', ['Repeat an action many times, force GC, and compare heap snapshots', 'Reload the page', 'Count lines of code', 'Check the Network panel'], 'Growth that survives GC is a leak.'),
-    ]),
-    hard: Q('sx-ng-runtime', [
-      hard('h1', 'Which keeps a CPU-heavy filter off the main thread and still easy to call from Angular?', ['A Web Worker wrapped in a service that returns an Observable or Promise', 'An effect()', 'A pure pipe', 'zone.js'], 'The Angular CLI can generate a worker: ng generate web-worker.'),
-      hard('h2', 'An image carousel causes CLS. Best fix?', ['Reserve its space (width/height or aspect-ratio) before images load', 'Lazy-load it later', 'Use JPEG instead of PNG', 'Add a spinner'], 'Layout shift happens when space appears after the fact.'),
-      hard('h3', 'Why can `JSON.parse` of a 50 MB response still freeze the page inside a worker-free app?', ['Parsing is synchronous on the main thread; stream or parse in a worker', 'JSON is encrypted', 'fetch blocks parsing', 'It can\'t'], 'Big payloads deserve pagination anyway.'),
-      hard('h4', 'Which metric best reflects "the page reacts quickly when I click"?', ['INP', 'LCP', 'CLS', 'FCP'], 'INP replaced FID as the responsiveness Core Web Vital.'),
-      hard('h5', 'A timer started in a component keeps firing after navigation. Root cause?', ['It is never cleared on destroy; the closure keeps the component alive too', 'Angular restarts timers', 'Browsers ignore clearInterval', 'Timers are global by design and can\'t be stopped'], 'Clear it in ngOnDestroy or use DestroyRef.'),
-      hard('h6', 'Best first step when a page "feels slow" but nobody knows why?', ['Measure: record a Performance trace and check Web Vitals before changing code', 'Rewrite it in another framework', 'Add caching everywhere', 'Upgrade every dependency'], 'Optimise what the profile shows, not what you guess.'),
-    ]),
-  },
-  {
     region: 'hc-quarter', door: 'A painted-over door', doorLine: 'Under fresh paint, the outline of a door you could swear was not there before.',
     trial: { mode: 'climber', name: 'The Scaffolding', line: 'Planks and ladders climb the façade, and the painters are still adding floors above you.', theme: 'spire' },
-    boss: { id: 'sx-ng-design', name: 'The Gallery Ghost', title: 'Curator of Every Pattern', sprite: 'sphinx', hp: 220, hit: 30,
+    boss: { id: 'sx-ng-design', name: 'The Gallery Ghost', title: 'Curator of Every Pattern', sprite: 'ng-ghost', hp: 220, hit: 30,
       intro: 'In a gallery of frames that hold buttons instead of paintings, a ghost asks which ones a person could actually use.',
       phase2Text: 'The Ghost lowers its lorgnette. Now it asks about the users you didn\'t think of.' },
-    reward: { look: 'sphinx', name: 'Sphinx Crown' }, hint: 0xf0a0c0,
+    reward: { look: 'ng-painted', name: 'Gallery Doublet' }, hint: 0xf0a0c0,
     qs: Q('sx-ng-design', [
       mc('q1', 'A design system mostly gives a company…', ['Consistent, reusable, accessible components and tokens shared across products', 'One giant CSS file', 'A logo', 'A testing framework'], 'Tokens (colours, spacing, type) plus components plus usage guidance.'),
       mc('q2', 'A form error should be shown…', ['Next to the field, in text (not only colour), and announced to screen readers', 'Only in a toast after submit', 'Only with a red border', 'In the browser console'], 'aria-describedby connects the message to the input.'),
@@ -53,6 +25,8 @@ export const ANGULAR_SECRETS: SecretPlace[] = [
       mc('q8', 'An icon-only button needs…', ['An accessible name (aria-label or visually hidden text)', 'Only a tooltip on hover', 'Nothing', 'A title attribute only'], 'Screen readers otherwise just say "button".'),
       mc('q9', 'Empty state for a list with no items should…', ['Explain why it\'s empty and offer the next action', 'Show nothing', 'Show an error', 'Hide the page'], 'Empty states are onboarding in disguise.'),
       mc('q10', 'Building a custom dropdown instead of <select>:', ['Only if needed; then follow the ARIA combobox/listbox pattern with full keyboard support', 'Always, native is ugly', 'Never style selects', 'Just use divs with click handlers'], 'Accessible custom widgets are a lot of work; libraries like the Angular CDK help.'),
+      mc('q11', 'A button that is a <div> with a click handler is missing…', ['Keyboard focus and activation (Enter/Space), a role, and an accessible name', 'Only a hover style', 'Nothing if it looks right', 'A z-index'], 'Use <button>; it brings all of that for free.'),
+      mc('q12', 'prefers-reduced-motion: reduce means you should…', ['Remove or tone down non-essential animation', 'Disable all CSS', 'Speed animations up', 'Ignore it on mobile'], 'Vestibular disorders make big motion physically unpleasant.'),
     ]),
     hard: Q('sx-ng-design', [
       hard('h1', 'A modal opens but keyboard users can still tab to the page behind it. Fix?', ['Trap focus inside (or use <dialog> with showModal()), make the background inert', 'Increase z-index', 'Disable the Tab key', 'Use alert() instead'], 'inert removes the background from focus and the accessibility tree.'),
@@ -66,10 +40,10 @@ export const ANGULAR_SECRETS: SecretPlace[] = [
   {
     region: 'ts-cathedral', door: 'A confessional with no priest', doorLine: 'Behind the grille, a staircase descends between rows of candles that spell out generics.',
     trial: { mode: 'runner', name: 'The Candle Procession', line: 'The procession never stops. Jump the benches, duck the censers, keep up with the hymn.', theme: 'highway' },
-    boss: { id: 'sx-ng-types', name: 'The Inquisitor of Contracts', title: 'Judge of Every Interface', sprite: 'covenant', hp: 230, hit: 30,
+    boss: { id: 'sx-ng-types', name: 'The Inquisitor of Contracts', title: 'Judge of Every Interface', sprite: 'ng-inquisitor', hp: 230, hit: 30,
       intro: 'A hooded inquisitor reads your interfaces aloud and asks of each one: would a stranger understand this contract?',
       phase2Text: 'The Inquisitor unrolls a longer scroll. Now it asks about the types you publish to others.' },
-    reward: { look: 'covenant', name: 'Robe of the Covenant' }, hint: 0xffe08a,
+    reward: { look: 'ng-surplice', name: 'Inquisitor\'s Surplice' }, hint: 0xffe08a,
     qs: Q('sx-ng-types', [
       mc('q1', 'An API returns either data or an error. A good type:', ['A discriminated union: { ok: true; data: T } | { ok: false; error: string }', '{ data?: T; error?: string } with both optional', 'any', 'unknown everywhere'], 'Unions make impossible states unrepresentable.'),
       mc('q2', 'IDs for users and orders are both strings and keep getting mixed up. Fix?', ['Branded types (type UserId = string & { readonly brand: "UserId" })', 'Use numbers', 'Add comments', 'Use any'], 'Brands simulate nominal types at zero runtime cost.'),
@@ -81,6 +55,8 @@ export const ANGULAR_SECRETS: SecretPlace[] = [
       mc('q8', 'Overusing complex conditional types in app code leads to…', ['Slow compiles and errors nobody understands; keep app types simple', 'Faster runtime', 'Smaller bundles', 'Better SEO'], 'Advanced types shine in libraries; apps want readability.'),
       mc('q9', 'Where should you validate external data (API responses, localStorage)?', ['At the boundary, once, turning unknown into a typed value (e.g. with a schema library)', 'Everywhere it is used', 'Never, types are enough', 'Only in tests'], 'Inside the boundary, trust the types.'),
       mc('q10', 'Enums vs literal unions in modern TS code:', ['Literal unions are simpler and erase completely; enums generate runtime code', 'Enums are always better', 'Unions are deprecated', 'They are identical'], 'const objects with as const are another enum-like pattern.'),
+      mc('q11', 'Why prefer `readonly` arrays in function parameters?', ['Callers know you won\'t mutate their data, and the compiler enforces it', 'They are faster', 'They are required by strict', 'They serialise better'], 'readonly string[] accepts both mutable and readonly arrays.'),
+      mc('q12', 'An exhaustive switch over a union should end with…', ['A default that assigns to `never`, so a new member causes a compile error', 'A default that returns null', 'Nothing', 'A console.log'], 'const _exhaustive: never = value;'),
     ]),
     hard: Q('sx-ng-types', [
       hard('h1', 'A team wants to stop passing raw strings as currency codes. Cheapest strong option?', ['A literal union type of allowed codes, e.g. "EUR" | "PLN" | "USD"', 'A class per currency', 'A comment above each function', 'A runtime check only'], 'The compiler then rejects typos everywhere.'),
@@ -94,10 +70,10 @@ export const ANGULAR_SECRETS: SecretPlace[] = [
   {
     region: 'ng-cathedral', door: 'A door behind the organ', doorLine: 'When the organ plays a certain chord, a narrow door slides open behind its pipes.',
     trial: { mode: 'climber', name: 'The Organ Pipes', line: 'The pipes rise into the dark and breathe as the choir sings. Climb them between breaths.', theme: 'stacks' },
-    boss: { id: 'sx-ng-arch', name: 'The Old Choirmaster', title: 'Who Conducted AngularJS', sprite: 'oracle', hp: 240, hit: 32,
+    boss: { id: 'sx-ng-arch', name: 'The Old Choirmaster', title: 'Who Conducted AngularJS', sprite: 'ng-choirmaster', hp: 240, hit: 32,
       intro: 'A choirmaster older than the cathedral still conducts a choir of controllers and $scopes. He wants to know how you would bring them into the present.',
       phase2Text: 'The Choirmaster raises his baton. Now it is about apps that must keep running while you change them.' },
-    reward: { look: 'inkseer', name: 'Inkseer Cowl' }, hint: 0x9ab8ff,
+    reward: { look: 'ng-blindfold', name: 'Choir Blindfold' }, hint: 0x9ab8ff,
     qs: Q('sx-ng-arch', [
       mc('q1', 'A large Angular app\'s folder structure is best organised by…', ['Feature (orders/, users/) with shared ui/ and data-access/ layers', 'File type (components/, services/, pipes/) at the top', 'Alphabetically', 'Author'], 'Feature folders keep related code together and make lazy loading natural.'),
       mc('q2', 'Upgrading Angular across many major versions:', ['One major version at a time with ng update and the update guide', 'Jump straight to the latest', 'Rewrite from scratch', 'Never upgrade'], 'ng update runs migrations (schematics) for each step.'),
@@ -109,6 +85,8 @@ export const ANGULAR_SECRETS: SecretPlace[] = [
       mc('q8', 'Lazy-loading every feature route is good, but preloading helps because…', ['Likely-next routes download in the background after the app starts', 'It makes the main bundle smaller', 'It disables lazy loading', 'It is required by the router'], 'withPreloading(PreloadAllModules) or a custom strategy.'),
       mc('q9', 'Where should API base URLs and feature flags come from?', ['Config provided through DI (from environment or a runtime config file)', 'Hard-coded in every service', 'Template strings in components', 'Cookies'], 'An InjectionToken for config keeps services testable.'),
       mc('q10', 'Signals or RxJS for a new feature\'s local state?', ['Signals for state; RxJS where you need event streams and async orchestration', 'Only RxJS', 'Only signals, never RxJS', 'Neither'], 'They complement each other; interop functions bridge them.'),
+      mc('q11', 'Where should a feature\'s HTTP calls live?', ['In a data-access service, so components stay presentational and testable', 'Directly in templates', 'In pipes', 'In main.ts'], 'Components ask for data; services fetch it.'),
+      mc('q12', 'Smart vs presentational components: presentational ones…', ['Get data via inputs and report via outputs, with no injected data services', 'Fetch their own data', 'Hold global state', 'Are always standalone'], 'They are the easiest to reuse and test.'),
     ]),
     hard: Q('sx-ng-arch', [
       hard('h1', 'Two teams own features in one Angular app and keep breaking each other\'s code. Lowest-cost improvement first?', ['Clear feature boundaries (libraries with lint-enforced rules) and CODEOWNERS before considering micro-frontends', 'Micro-frontends immediately', 'Separate repos with copy-paste', 'Freeze the code'], 'Boundaries are cheaper than infrastructure.'),
@@ -122,10 +100,10 @@ export const ANGULAR_SECRETS: SecretPlace[] = [
   {
     region: 'rx-hamlet', door: 'A rotten trapdoor on the pier', doorLine: 'Below the pier, the water drains away as if pulled by something far beneath.',
     trial: { mode: 'flyer', name: 'The Undertow', line: 'Ride the current between the drowned houses. Every bubble you touch is a stale update.', theme: 'caverns' },
-    boss: { id: 'sx-ng-sync', name: 'The Drowned Cantor', title: 'Singer of Stale State', sprite: 'quorra', hp: 230, hit: 31,
+    boss: { id: 'sx-ng-sync', name: 'The Drowned Cantor', title: 'Singer of Stale State', sprite: 'ng-cantor', hp: 230, hit: 31,
       intro: 'A cantor sings the same verse twice, a little late each time. In his hamlet nothing is ever quite up to date.',
       phase2Text: 'The Cantor\'s voice splits in two. Now it asks about races you didn\'t see coming.' },
-    reward: { look: 'quorum', name: 'Circlet of Quorum' }, hint: 0x9ae8ff,
+    reward: { look: 'ng-tide', name: 'Cantor\'s Veil' }, hint: 0x9ae8ff,
     qs: Q('sx-ng-sync', [
       mc('q1', 'Optimistic update means…', ['Show the change immediately, send the request, and roll back if it fails', 'Wait for the server, then update', 'Never update the UI', 'Update only on reload'], 'It feels instant; rollback must be clear to the user.'),
       mc('q2', 'Two quick searches return out of order and the older result overwrites the newer. Fix?', ['Cancel stale requests (switchMap) or ignore responses that aren\'t the latest', 'Add a delay', 'Use mergeMap', 'Reload the page'], 'Classic race condition in search UIs.'),
@@ -137,6 +115,8 @@ export const ANGULAR_SECRETS: SecretPlace[] = [
       mc('q8', 'A "Save" button double-submits on slow networks. Fix?', ['Disable it while saving (or exhaustMap) and make the API idempotent', 'Remove the button', 'Add a longer timeout', 'Tell users to click once'], 'Defend on both sides.'),
       mc('q9', 'Derived UI state (e.g. "can submit") should be…', ['Computed from source state, not stored separately and kept in sync by hand', 'Stored in its own variable updated everywhere', 'Fetched from the server', 'Kept in the URL'], 'computed() exists for exactly this.'),
       mc('q10', 'Polling vs push for a dashboard updated once per minute:', ['Polling every minute is simple and fine; push only pays off for frequent or urgent updates', 'Always WebSockets', 'Poll every second', 'Neither'], 'Choose the simplest thing that meets the freshness need.'),
+      mc('q11', 'A list reorders while the user is about to click an item. Best fix?', ['Don\'t move content under the cursor: buffer updates or show a "new items" button', 'Animate faster', 'Disable clicks during updates', 'Poll less'], 'Unexpected movement causes misclicks.'),
+      mc('q12', 'BroadcastChannel is useful for…', ['Keeping several tabs of the same app in sync', 'Talking to the server', 'Streaming video', 'Sharing cookies'], 'Same-origin tabs, windows and workers can talk through it.'),
     ]),
     hard: Q('sx-ng-sync', [
       hard('h1', 'An optimistic "like" fails on the server. Correct UI behaviour?', ['Revert the like and tell the user it didn\'t save', 'Keep it and hide the error', 'Reload the page', 'Retry forever silently'], 'Optimism needs honest rollback.'),
@@ -150,10 +130,10 @@ export const ANGULAR_SECRETS: SecretPlace[] = [
   {
     region: 'wp-wharf', door: 'A customs shed left unlocked', doorLine: 'Crates stamped with strange origins are stacked to the ceiling. A path winds between them, down to the water.',
     trial: { mode: 'runner', name: 'The Smugglers\' Run', line: 'Down the old smugglers\' tunnel. Jump the crates, duck the lanterns, and don\'t let the customs men catch you.', theme: 'mines' },
-    boss: { id: 'sx-ng-incident', name: 'The Wrecker', title: 'Lighter of False Beacons', sprite: 'pager', hp: 240, hit: 32,
+    boss: { id: 'sx-ng-incident', name: 'The Wrecker', title: 'Lighter of False Beacons', sprite: 'ng-wrecker', hp: 240, hit: 32,
       intro: 'On the rocks a wrecker swings a lantern, luring ships onto a coast of misconfigured headers and leaked tokens.',
       phase2Text: 'The Wrecker\'s lantern flares. It is 3 a.m. and production is on fire.' },
-    reward: { look: 'oncall', name: 'On-Call Hoodie' }, hint: 0xff9a5a,
+    reward: { look: 'ng-oilskin', name: 'Wrecker\'s Oilskin' }, hint: 0xff9a5a,
     qs: Q('sx-ng-incident', [
       mc('q1', 'An API key is found committed in the frontend repo. First action?', ['Revoke and rotate the key, then remove it and check the logs for misuse', 'Delete the commit and hope', 'Make the repo private', 'Obfuscate the key'], 'Assume anything shipped or committed is public.'),
       mc('q2', 'Users report seeing another user\'s data after a deploy. Most likely culprit?', ['Caching of personalised responses (CDN or service worker) without proper Cache-Control/Vary', 'Too much CSS', 'Slow fonts', 'A typo in the title'], 'Personal data needs private, no-store or keyed caching.'),
@@ -165,6 +145,8 @@ export const ANGULAR_SECRETS: SecretPlace[] = [
       mc('q8', 'User-uploaded SVG avatars rendered inline can be dangerous because…', ['SVG can contain scripts; sanitise or serve as images from a separate origin', 'SVG files are huge', 'Browsers can\'t render them', 'They break CSS'], 'Treat uploads as untrusted.'),
       mc('q9', 'Logging in the frontend must avoid…', ['Sending tokens, passwords or personal data to log services', 'Logging errors at all', 'Using console.error', 'Timestamps'], 'Scrub sensitive fields before sending.'),
       mc('q10', 'Dependency vulnerabilities in npm packages: sustainable practice?', ['Automated alerts and updates (Dependabot/Renovate) with tests in CI', 'Never update', 'Update everything blindly every day', 'Copy packages into the repo'], 'Small, frequent updates are easier than big jumps.'),
+      mc('q11', 'A feature flag lets you…', ['Turn a feature off in production without a redeploy', 'Skip code review', 'Hide errors', 'Ship untested code safely'], 'Kill switches shorten incidents.'),
+      mc('q12', 'Source maps in production should be…', ['Uploaded to your error tracker, not necessarily served publicly', 'Deleted always', 'Inlined into bundles', 'Committed to the repo'], 'You get readable stack traces without exposing all your source.'),
     ]),
     hard: Q('sx-ng-incident', [
       hard('h1', 'A CSP report shows inline scripts blocked on your own site after enabling CSP. Good fix?', ['Move scripts to files or use nonces/hashes, rather than adding unsafe-inline', 'Add unsafe-inline everywhere', 'Disable CSP', 'Ignore the reports'], 'unsafe-inline throws away most of CSP\'s protection.'),
@@ -178,10 +160,10 @@ export const ANGULAR_SECRETS: SecretPlace[] = [
   {
     region: 'qa-clinic', door: 'A locked ward door, ajar', doorLine: 'The ward beyond is silent except for the clatter of conveyors moving trays of specimens.',
     trial: { mode: 'platform', name: 'The Specimen Line', line: 'Trays roll past on belts above vats of something green. Ride them to the end of the line.', theme: 'factory' },
-    boss: { id: 'sx-ng-release', name: 'The Head Physician', title: 'Who Signs Every Release', sprite: 'normalis', hp: 240, hit: 32,
+    boss: { id: 'sx-ng-release', name: 'The Head Physician', title: 'Who Signs Every Release', sprite: 'ng-physician', hp: 240, hit: 32,
       intro: 'At the end of the line sits a physician with a ledger of every release that ever went wrong. Convince him yours won\'t.',
       phase2Text: 'The Physician turns a page. Now it asks about the trade-offs nobody writes down.' },
-    reward: { look: 'schema', name: 'Schema Plate' }, hint: 0x9ae890,
+    reward: { look: 'ng-beak', name: 'Physician\'s Beak' }, hint: 0x9ae890,
     qs: Q('sx-ng-release', [
       mc('q1', 'A team has no tests on a legacy feature it must change. First step?', ['Write characterisation tests around current behaviour, then change it', 'Change it and hope', 'Rewrite the feature', 'Add 100% coverage first'], 'Pin down behaviour before touching it.'),
       mc('q2', 'Where do most bugs in a frontend actually hide?', ['At boundaries: API contracts, async timing, state transitions, edge-case inputs', 'In CSS colours', 'In constants', 'In comments'], 'Aim tests there.'),
@@ -193,6 +175,8 @@ export const ANGULAR_SECRETS: SecretPlace[] = [
       mc('q8', 'Technical debt should be…', ['Made visible (tickets, ADRs) and paid down in small, regular slices', 'Ignored until a rewrite', 'Hidden from product', 'Paid only in a dedicated quarter'], 'Interest compounds.'),
       mc('q9', 'Accessibility testing in the pipeline:', ['Automated checks (axe) on key pages plus periodic manual keyboard/screen reader passes', 'Not needed', 'Only manual', 'Only for government sites'], 'Automate what you can; humans catch the rest.'),
       mc('q10', 'Contract tests between frontend and backend help because…', ['Both sides verify they agree on the API shape without full E2E environments', 'They replace unit tests', 'They test CSS', 'They are faster than linting'], 'Consumer-driven contracts (e.g. Pact) are one approach.'),
+      mc('q11', 'A canary release means…', ['Sending a small share of users to the new version first and watching the metrics', 'Releasing on Fridays', 'Releasing without tests', 'A yellow build badge'], 'Problems hit 1% of users, not 100%.'),
+      mc('q12', 'Semantic versioning: a bug fix with no API change bumps…', ['The patch number (1.4.2 → 1.4.3)', 'The major number', 'The minor number', 'Nothing'], 'MAJOR.MINOR.PATCH.'),
     ]),
     hard: Q('sx-ng-release', [
       hard('h1', 'Deadline pressure: skip tests for a risky payment change or delay a day?', ['Protect the risky path with at least targeted tests or a flag; cut scope elsewhere', 'Skip tests, ship', 'Delay everything a month', 'Let QA catch it in production'], 'Risk decides where the safety net is non-negotiable.'),
@@ -206,10 +190,10 @@ export const ANGULAR_SECRETS: SecretPlace[] = [
   {
     region: 'ar-clocktower', door: 'A clock face that swings open', doorLine: 'At midnight the great clock face swings inward, and beyond it, a storm made of gears.',
     trial: { mode: 'flyer', name: 'Through the Gearstorm', line: 'Fly through the spinning gears. Touch one and the whole design grinds to a halt.', theme: 'storm' },
-    boss: { id: 'sx-ng-system', name: 'The Moon Presence of Systems', title: 'Asker of the Frontend Design Round', sprite: 'synthex', hp: 260, hit: 34,
+    boss: { id: 'sx-ng-system', name: 'The Moon Presence of Systems', title: 'Asker of the Frontend Design Round', sprite: 'ng-moon', hp: 260, hit: 34,
       intro: 'Above the clocktower the red moon opens an eye. It asks you to design things you have only ever used.',
       phase2Text: 'The moon fills the sky. Now it wants the trade-offs.' },
-    reward: { look: 'synth', name: 'Synthweave Mantle' }, hint: 0xff7070,
+    reward: { look: 'ng-cage', name: 'Thinker\'s Cage' }, hint: 0xff7070,
     qs: Q('sx-ng-system', [
       mc('q1', 'Designing an autocomplete: which combination is essential?', ['Debounce, cancel stale requests, cache recent queries, keyboard navigation and ARIA combobox semantics', 'Fetch on every keystroke', 'Load all data up front always', 'A modal dialog'], 'Performance and accessibility both matter.'),
       mc('q2', 'An infinite news feed: core techniques?', ['Cursor-based pagination, IntersectionObserver to load more, virtualisation, and restoring scroll position', 'Offset pages and load everything', 'One request for all posts', 'Polling every second'], 'Cursors avoid duplicates when new items arrive.'),
@@ -221,6 +205,8 @@ export const ANGULAR_SECRETS: SecretPlace[] = [
       mc('q8', 'A dashboard with many widgets loading in parallel. Good loading strategy?', ['Each widget loads independently with its own skeleton and error state', 'Block the whole page until all load', 'Load widgets one after another', 'Hide errors'], 'One slow widget shouldn\'t hold the rest hostage.'),
       mc('q9', 'Sharing logic between a web app and a mobile app built with the same JS stack:', ['Shared libraries for domain logic and API clients; platform-specific UI', 'Copy-paste', 'One UI for both, unchanged', 'Impossible'], 'A monorepo makes sharing practical.'),
       mc('q10', 'In a frontend system design interview, start by…', ['Clarifying requirements and constraints (users, scale, devices, offline, accessibility)', 'Drawing components immediately', 'Choosing a framework', 'Writing code'], 'Requirements drive every trade-off.'),
+      mc('q11', 'Where should a large dashboard keep filter state so it survives reload and can be shared?', ['In the URL (query params)', 'In a component field', 'In a cookie', 'In a global variable'], 'The URL is state the user can bookmark and send.'),
+      mc('q12', 'Why version your API client in a frontend monorepo?', ['So apps can upgrade independently when the backend contract changes', 'For SEO', 'To make bundles smaller', 'It is required by npm'], 'Breaking API changes then roll out app by app.'),
     ]),
     hard: Q('sx-ng-system', [
       hard('h1', 'Real-time stock ticker for 50 000 users. Which delivery path?', ['WebSocket or SSE fan-out from a dedicated real-time service, throttled per client, with snapshot on reconnect', 'Every client polls the database', 'Email updates', 'Reload every second'], 'Separate real-time delivery from the core API.'),

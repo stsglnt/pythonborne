@@ -14,6 +14,7 @@ import { LEGACY_QS, LEGACY_HARD, LEGACY_WRITES } from './legacy';
 import { BRUTAL } from './brutal';
 import { SECRET_PLACES } from './secrets';
 import { ANGULAR_REGIONS } from './angular';
+import { OW_QS, OW_HARD } from './angular/oldward';
 
 /**
  * Paths: separate worlds with their own lands and their own save progress (nothing carries over).
@@ -60,6 +61,8 @@ for (const r of ALL_REGIONS) {
 }
 // the Eternal City below the Cradle
 for (const x of [...LEGACY_QS, ...LEGACY_HARD, ...LEGACY_WRITES]) { index.set(x.id, x); owner.set(x.id, 'python-core'); }
+// the Old Ward below the Lamplit Ward
+for (const x of [...OW_QS, ...OW_HARD]) { index.set(x.id, x); owner.set(x.id, 'js-core'); }
 // the hidden places of every other land
 for (const p of SECRET_PLACES) for (const x of [...p.qs, ...p.hard]) { index.set(x.id, x); owner.set(x.id, p.region); }
 export function questionById(id: string): Question | undefined {

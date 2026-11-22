@@ -148,7 +148,7 @@ export const clocktowerRegion: Region = {
         solution: 'function isEnabled(flag, userId) {\n  let h = 0;\n  for (const ch of flag.name + ":" + userId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;\n  return h % 100 < flag.percent;\n}\n' },
     ],
   }],
-  bosses: [boss('ar-boss', 'The Astral Architect', 'Who Drew the Clock Before the City', 'wyrm-dark',
+  bosses: [boss('ar-boss', 'The Astral Architect', 'Who Drew the Clock Before the City', 'ng-astral',
     'At the top of the clocktower, among gears the size of houses, waits the one who designed the whole city. It wants to know whether you could have drawn it too.',
     ['ar-patterns', 'ar-state', 'ar-build', 'ar-mono', 'ar-cicd', 'ar-node', 'ar-ai'], [
       hard('h1', 'What is wrong with this reducer?', ['It mutates state, so change detection and memoised selectors won\'t notice the change', 'It should be async', 'Reducers can\'t use push', 'Nothing'], 'Return a new object: { ...state, items: [...state.items, action.item] }.', 'on(addItem, (state, { item }) => {\n  state.items.push(item);\n  return state;\n})', S),

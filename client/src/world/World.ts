@@ -25,7 +25,7 @@ import { territories, territoryAt } from './map';
 import { buildMap, MAP_W, MAP_H, GATE, GATES, PROVING, isBlocked, key, biomeOf, BIOME_INFO, type WorldMap, type ChestDef } from './map';
 import { pythonTips, techTips, funFacts, breaks, type Tip } from '../content/tips';
 import { highlight } from '../ui/overlay';
-import { GEAR, LAYER_ORDER, checkGear, makeGearStrip, type GearDef } from '../game/gear';
+import { GEAR, LAYER_ORDER, checkGear, makeGearStrip, gearList, gearTex, type GearDef } from '../game/gear';
 import { composeHero, currentLook, TOWER_COSMETICS } from '../game/look';
 import { openCharacter } from '../ui/character';
 import { studyPrompt } from '../content/prompt';
@@ -48,7 +48,8 @@ import { openColiseum } from '../ui/coliseum';
 import { openDuelPit, type Ghost } from '../ui/duel';
 import { playOpening, playFinale } from '../ui/cinematic';
 import { sheetImage, sheetPortrait } from '../game/look';
-import { runCity, playDescent } from '../city/platformer';
+import { runCity, playDescent, ETERNAL_CITY, OLD_WARD } from '../city/platformer';
+import { OW_QS, OW_HARD, OW_WARDENS, OW_BOSS } from '../content/angular/oldward';
 import { runTrial } from '../secrets/trials';
 import { secretFor, SECRET_PLACES, type SecretPlace } from '../content/secrets';
 import { LEGACY_QS, LEGACY_HARD, LEGACY_WRITES, WARDENS, ELDERHORN } from '../content/legacy';
@@ -369,7 +370,8 @@ export class World extends Phaser.Scene {
     add('grounds', A.makeProvingGrounds());
     add('animals', A.makeAnimals(), 16);
     add('slash', A.makeSlash(), 16);
-    for (const g of GEAR) { const c = makeGearStrip(g.id); if (c) add('gear-' + g.id, c, 16); }
+    for (const g of GEAR) { const c = makeGearStrip(g.id); if (c) add('gear-' + g.id, c, 16); const n = makeGearStrip(g.id, 'angular'); if (n) add('gear-ng-' + g.id, n, 16); }
+    if (!this.textures.exists('dragon-ng')) add('dragon-ng', A.makeDragonMount(true), 32);
     const p = (key: string, w: number, scale: number) => toDataUrl(this.canvases[key], 0, 0, w, w, scale);
     this.portraits = {
       hero: p('hero', 16, 4),
@@ -435,8 +437,8 @@ export class World extends Phaser.Scene {
   /** Re-draws the hero sprite strip with the current look + gear (map, arena and previews all use it). */
   updateLook() {
     if (this.player) this.syncMule();
-    const layers = LAYER_ORDER.filter(l => this.s.gear[l.id] && !this.s.hiddenGear?.[l.id] && this.canvases['gear-' + l.id])
-      .map(l => ({ canvas: this.canvases['gear-' + l.id], behindSide: l.behindSide }));
+    const layers = LAYER_ORDER.filter(l => this.s.gear[l.id] && !this.s.hiddenGear?.[l.id] && this.canvases[gearTex(l.id)])
+      .map(l => ({ canvas: this.canvases[gearTex(l.id)], behindSide: l.behindSide }));
     composeHero(this.canvases['hero'], currentLook(this.s), layers);
     (this.textures.get('hero') as Phaser.Textures.CanvasTexture).refresh();
   }
@@ -641,17 +643,18 @@ export class World extends Phaser.Scene {
   /** the mule follows you unless you left it at camp (Character screen) */
   syncMule() {
     const want = !!this.s.gear['pack-mule'] && !this.s.hiddenGear?.['pack-mule'];
-    if (want && !this.mule && this.player) { this.mule = this.add.sprite(this.player.x - 12, this.player.y, 'animals', '8'); this.muleTrail = []; }
+    if (want && !this.mule && this.player) { this.mule = this.add.sprite(this.player.x - 12, this.player.y, 'animals', '8'); if (activePath() === 'angular') this.mule.setTint(0x8a8296); this.muleTrail = []; }
     if (!want && this.mule) { this.mule.destroy(); this.mule = undefined; this.muleTrail = []; }
   }
 
   toggleRide() {
-    if (!this.s.gear['steed']) { toast('You have no steed yet. Fell Ouroboros.'); return; }
+    if (!this.s.gear['steed']) { toast(`You have no steed yet. ${gearList().find(g => g.id === 'steed')!.how}.`); return; }
     this.riding = !this.riding;
     if (this.riding) {
       this.horse = this.add.sprite(this.player.x, this.player.y, 'horse', '0');
+      if (activePath() === 'angular') this.horse.setTint(0x6a6278);
       this.player.setOrigin(0.5, 0.5 + 6 / 16).setOffset(3, 9 + 6);
-      toast('Yieldmane answers your call. (H to dismount)', 2000);
+      toast(`${gearList().find(g => g.id === 'steed')!.name} answers your call. (H to dismount)`, 2000);
     } else {
       this.horse?.destroy(); this.horse = undefined;
       this.player.setOrigin(0.5, 0.5).setOffset(3, 9);
@@ -1107,11 +1110,11 @@ export class World extends Phaser.Scene {
     this.liftPlaced = true;
     const px = lf.x * TS + 8, py = lf.y * TS + 8;
     const sp = secretFor(this.region.id);
-    this.add.image(px, py, sp ? 'hidden-way' : 'lift').setDepth(py - 8);
-    const glow = this.add.circle(px, py, 10, sp?.hint ?? 0x9ad8ff, 0.2).setDepth(py - 9);
+    this.add.image(px, py, sp || activePath() === 'angular' ? 'hidden-way' : 'lift').setDepth(py - 8);
+    const glow = this.add.circle(px, py, 10, sp?.hint ?? (activePath() === 'angular' ? 0xff8a40 : 0x9ad8ff), 0.2).setDepth(py - 9);
     this.tweens.add({ targets: glow, alpha: 0.05, scale: 1.4, duration: 1100, yoyo: true, repeat: -1 });
     if (sp) { const core = this.add.circle(px, py + 0.5, 3.5, sp.hint, 0.55).setDepth(py - 7).setBlendMode(Phaser.BlendModes.ADD); this.tweens.add({ targets: core, alpha: 0.2, duration: 800, yoyo: true, repeat: -1 }); }
-    this.interactables.push({ kind: 'sign', x: lf.x, y: lf.y, radius: 1.3, label: () => (sp ? 'Go down' : 'Step onto the lift') + (this.s.roots ? ' · or follow the roots' : ''), act: () => this.rideLift() });
+    this.interactables.push({ kind: 'sign', x: lf.x, y: lf.y, radius: 1.3, label: () => (sp ? 'Go down' : activePath() === 'angular' ? 'Climb down the grate' : 'Step onto the lift') + (this.s.roots ? ' · or follow the roots' : ''), act: () => this.rideLift() });
   }
 
   spriteFromSheet(id: string, size = 16): SpriteArt {
@@ -1126,8 +1129,9 @@ export class World extends Phaser.Scene {
     const sp = secretFor(this.region.id);
     if (this.s.roots && !this.observer) {
       this.guard(async () => {
-        const c = await dialog(`<div class="title">${sp ? esc(sp.door) : 'The old lift'}</div><p style="line-height:1.6">${sp ? esc(sp.doorLine) : 'The lift creaks, waiting to go down to the Eternal City.'}</p><p style="line-height:1.6">Pale roots twist through the stone beside it: <b style="color:#8fe0a0">the Rootway</b>, running under every land.</p>`,
-          [{ label: sp ? 'Go down' : 'Step onto the lift', value: 'down', primary: true, key: 'Enter' }, { label: 'Follow the Rootway', value: 'roots', key: 'R' }, { label: 'Leave', value: 'leave', key: 'Esc' }]);
+        const ng = activePath() === 'angular';
+        const c = await dialog(`<div class="title">${sp ? esc(sp.door) : ng ? 'The rusted grate' : 'The old lift'}</div><p style="line-height:1.6">${sp ? esc(sp.doorLine) : ng ? 'Iron rungs lead down into the warm dark of the Old Ward.' : 'The lift creaks, waiting to go down to the Eternal City.'}</p><p style="line-height:1.6">Pale roots twist through the stone beside it: <b style="color:#8fe0a0">the Rootway</b>, running under every land.</p>`,
+          [{ label: sp ? 'Go down' : ng ? 'Climb down' : 'Step onto the lift', value: 'down', primary: true, key: 'Enter' }, { label: 'Follow the Rootway', value: 'roots', key: 'R' }, { label: 'Leave', value: 'leave', key: 'Esc' }]);
         if (c === 'roots') { const to = await this.rootwayPick(); if (to) this.travel(to, 'root'); }
         else if (c === 'down') window.setTimeout(() => this.descend(), 60);
       });
@@ -1158,14 +1162,14 @@ export class World extends Phaser.Scene {
     const sp = secretFor(this.region.id);
     if (sp) { this.guard(() => this.enterSecret(sp)); return; }
     this.guard(async () => {
-      const s = this.s;
+      const s = this.s, C = this.city();
       if (this.riding) this.toggleRide();
       if (this.flying) this.toggleFly();
-      await playDescent(this.canvases['hero']);
-      this.hostBusy(true, 'the Eternal City (its wardens will pull you in)');
+      await playDescent(this.canvases['hero'], C.theme);
+      this.hostBusy(true, `${C.theme.title} (its wardens will pull you in)`);
       const res = await runCity({
         hero: this.canvases['hero'],
-        wardenImg: id => sheetImage('mon:' + (WARDENS.find(w => w.id === id)?.sheet ?? 'Spirit')),
+        wardenImg: id => sheetImage('mon:' + (C.wardens.find(w => w.id === id)?.sheet ?? 'Spirit')),
         monsterImg: id => sheetImage('mon:' + id),
         beaten: s.legacy.wardens,
         warden: id => this.fightWarden(id),
@@ -1174,35 +1178,54 @@ export class World extends Phaser.Scene {
         openChest: () => {
           void game.claim(s, { reason: 'legacy-chest', ref: 'eternal-city' });
           saveState(s, true);
-          return 'The chest creaks open: 300 embers, a Skip Flask II and a Ward. Above you, something unlatches…';
+          return C.chestLine;
         },
-      });
+      }, C.theme);
       this.hostBusy(false);
       const lf = this.wmap.lift!;
       this.player.setPosition((lf.x + 1) * TS + 8, lf.y * TS + 8);
       if (res === 'died') { await this.die({ x: lf.x + 1, y: lf.y }); return; }
       if (res === 'roots') {
-        await this.findRoots('Behind the warden\'s ledge');
+        await this.findRoots(C.rootWhere);
         const to = await this.rootwayPick();
         if (to) { this.travel(to, 'root'); return; }
       }
-      if (res === 'won') await dialog(`<div class="title">The lift rises</div><p style="line-height:1.6">Elderhorn's light fades into the false stars. The city will stay down there, unported and unafraid. You can ride down again whenever you like.</p>`, [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
+      if (res === 'won') await dialog(C.wonText, [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
       saveState(s, true);
     });
   }
 
+  /** the hidden city under the first land of the path being played */
+  city() {
+    if (activePath() === 'angular') return {
+      theme: OLD_WARD, wardens: OW_WARDENS, boss: OW_BOSS, qs: OW_QS, hard: OW_HARD, writes: [] as typeof LEGACY_WRITES, scene: 'oldward' as SceneKind, art: 'boss-ng-ashbeast',
+      chestLine: 'The scorched chest gives way: 300 embers, a Skip Flask II and a Ward. Above you, a bell rope snaps…',
+      rootWhere: 'Behind the warden\'s ledge in the Old Ward', wardenFade: 'The Hound\'s fire gutters a little.',
+      phase2: 'The Hound howls. Every scope that ever leaked flares up in its ribs.', reward: 'Halo of the Waning Moon',
+      wonText: `<div class="title">The grate above</div><p style="line-height:1.6">The Ashen Hound collapses into cinders and its fire finally goes out. The Old Ward will stay down there, burned and quiet. You can climb down again whenever you like.</p>`,
+    };
+    return {
+      theme: ETERNAL_CITY, wardens: WARDENS, boss: ELDERHORN, qs: LEGACY_QS, hard: LEGACY_HARD, writes: LEGACY_WRITES, scene: 'eternal' as SceneKind, art: 'boss-spirit-stag',
+      chestLine: 'The chest creaks open: 300 embers, a Skip Flask II and a Ward. Above you, something unlatches…',
+      rootWhere: 'Behind the warden\'s ledge', wardenFade: 'Elderhorn\'s light dims a little.',
+      phase2: 'Elderhorn rears. Its antlers blaze with every script that was never ported.', reward: 'Ancestral Antlers',
+      wonText: `<div class="title">The lift rises</div><p style="line-height:1.6">Elderhorn's light fades into the false stars. The city will stay down there, unported and unafraid. You can ride down again whenever you like.</p>`,
+    };
+  }
+
   async fightWarden(id: string): Promise<string> {
-    const w = WARDENS.find(w => w.id === id)!;
+    const C = this.city();
+    const w = C.wardens.find(w => w.id === id)!;
     const choice = await dialog(`<div class="title">${esc(w.name)}</div><p style="line-height:1.6">${esc(w.intro)}</p><p class="meta">${QUEST_ENEMY_HITS - 1} hits to win · each wrong answer costs ${QUEST_HIT} HP (you have ${this.s.hp}).</p>`,
       [{ label: 'Fight', value: 'fight', primary: true, key: 'Enter' }, { label: 'Leave it be', value: 'leave', key: 'Esc' }]);
     if (choice !== 'fight') return 'fled';
     const res = await runBattle({
-      kind: 'quest', name: w.name, subtitle: 'Eternal City', scene: 'eternal', foeArt: this.spriteFromSheet('mon:' + w.sheet), heroArt: this.heroArt(),
-      questions: shuffle(LEGACY_QS).slice(0, 7), enemyHp: QUEST_ENEMY_HITS - 1, dmgPerCorrect: 1, enemyHit: QUEST_HIT, embersPerCorrect: 15, state: this.s, hearts: true, coopTag: 'warden',
+      kind: 'quest', name: w.name, subtitle: C.theme.title, scene: C.scene, foeArt: this.spriteFromSheet('mon:' + w.sheet), heroArt: this.heroArt(),
+      questions: shuffle(C.qs).slice(0, 7), enemyHp: QUEST_ENEMY_HITS - 1, dmgPerCorrect: 1, enemyHit: QUEST_HIT, embersPerCorrect: 15, state: this.s, hearts: true, coopTag: 'warden',
     });
     if (res.outcome === 'win') {
       this.s.legacy.wardens[id] = true; saveState(this.s, true);
-      await banner('WARDEN FELLED', 'felled', `${w.name} fades. Elderhorn's light dims a little.`, 3000);
+      await banner('WARDEN FELLED', 'felled', `${w.name} fades. ${C.wardenFade}`, 3000);
       await this.grantAmulet('veil');
       return 'win';
     }
@@ -1210,7 +1233,7 @@ export class World extends Phaser.Scene {
   }
 
   async fightElderhorn(): Promise<string> {
-    const s = this.s, E = ELDERHORN;
+    const s = this.s, C = this.city(), E = C.boss;
     const choice = await dialog(`<div class="title">${esc(E.name)}</div><div class="subtitle">${esc(E.title)}</div><p style="line-height:1.6">${esc(E.intro)}</p>
       <p class="meta">Phase II starts at half health. Abandoning counts as death.</p>`,
       [{ label: 'Pass through the fog', value: 'fight', primary: true, key: 'Enter' }, { label: 'Turn back', value: 'leave', key: 'Esc' }]);
@@ -1218,23 +1241,23 @@ export class World extends Phaser.Scene {
     // hidden: every warden you felled softens the spirit
     const k = Object.values(s.legacy.wardens).filter(Boolean).length;
     const easy = k >= 2, hardMode = k === 0;
-    const pool = shuffle(LEGACY_QS);
-    const phase2 = easy ? shuffle(LEGACY_HARD).slice(0, 3) : hardMode ? shuffle([...LEGACY_WRITES, ...shuffle(LEGACY_HARD).slice(0, 5)]) : shuffle(LEGACY_HARD);
-    const dmg = bossDamage(s, 'python-core');
+    const pool = shuffle(C.qs);
+    const phase2 = easy ? shuffle(C.hard).slice(0, 3) : hardMode ? shuffle([...C.writes, ...shuffle(C.hard).slice(0, C.writes.length ? 5 : 8)]) : shuffle(C.hard);
+    const dmg = bossDamage(s, regions[0].id);
     const rec = s.bosses[E.id] ?? { defeated: false, attempts: 0 };
     rec.attempts++; s.bosses[E.id] = rec;
     const res = await runBattle({
-      kind: 'boss', name: E.name, subtitle: E.title, scene: 'eternal', foeArt: this.art('boss-spirit-stag', 48), heroArt: this.heroArt(),
-      questions: pool, phase2, phase2Text: 'Elderhorn rears. Its antlers blaze with every script that was never ported.',
-      codeReads: codeReadsFor(LEGACY_HARD, [...pool, ...phase2]),
+      kind: 'boss', name: E.name, subtitle: E.title, scene: C.scene, foeArt: this.art(C.art, 48), heroArt: this.heroArt(),
+      questions: pool, phase2, phase2Text: C.phase2,
+      codeReads: codeReadsFor(C.hard, [...pool, ...phase2]),
       enemyHp: hardMode ? E.hp + 40 : E.hp, dmgPerCorrect: dmg, enemyHit: Math.round(E.hit * (easy ? 0.7 : hardMode ? 1.1 : 1)), embersPerCorrect: 20, state: s, coopTag: 'spirit',
     });
     if (res.outcome === 'win') {
       const first = !rec.defeated;
       await game.claim(s, { reason: 'legacy-boss', ref: E.id, first });
       saveState(s, true);
-      await banner('GREAT SPIRIT FELLED', 'felled', first ? 'Elderhorn · +800 embers · Skip Flask III · +1 flask · Ancestral Antlers' : 'Elderhorn', 4000);
-      if (first) toast('New look unlocked: Ancestral Antlers. Press C to wear them.', 5000);
+      await banner('GREAT SPIRIT FELLED', 'felled', first ? `${E.name} · +800 embers · Skip Flask III · +1 flask · ${C.reward}` : E.name, 4000);
+      if (first) toast(`New look unlocked: ${C.reward}. Press C to wear it.`, 5000);
       return 'win';
     }
     return res.outcome === 'lose' ? 'lose' : 'fled';
@@ -1395,17 +1418,17 @@ export class World extends Phaser.Scene {
 
   // ---------- Ashwing: flight ----------
   toggleFly() {
-    if (!this.s.gear['dragon']) { toast('You have no dragon. Some say one sleeps behind the trees.'); return; }
+    if (!this.s.gear['dragon']) { toast(activePath() === 'angular' ? 'You have nothing that flies. Something pale is said to be chained in a hidden grove.' : 'You have no dragon. Some say one sleeps behind the trees.'); return; }
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     if (!this.flying) {
       if (this.riding) this.toggleRide();
       this.flying = true;
       body.checkCollision.none = true;
       this.dragonShadow = this.add.ellipse(this.player.x, this.player.y + 6, 22, 7, 0x000000, 0.28);
-      this.dragon = this.add.sprite(this.player.x, this.player.y - 14, 'dragon', '0');
+      this.dragon = this.add.sprite(this.player.x, this.player.y - 14, activePath() === 'angular' ? 'dragon-ng' : 'dragon', '0');
       this.player.setOrigin(0.5, 0.5 + 20 / 16).setOffset(3, 9 + 20);
       this.cameras.main.shake(120, 0.003);
-      toast('Ashwing takes to the sky. (F to land)', 2200);
+      toast(`${gearList().find(g => g.id === 'dragon')!.name} takes to the sky. (F to land)`, 2200);
     } else {
       const tx = Math.floor(this.player.x / TS), ty = Math.floor((this.player.y + 5) / TS);
       const blocked = [[-4, 0], [4, 0]].some(([dx]) => isBlocked(this.grid, Math.floor((this.player.x + dx) / TS), ty)) || isBlocked(this.grid, tx, ty);
@@ -1655,7 +1678,7 @@ export class World extends Phaser.Scene {
       this.breakTile(tx, ty, A.T.STONE, 0x2f5a2c, true);
       this.placeLift();
       const sp = secretFor(this.region.id);
-      if (sp) this.areaTitle(sp.door, sp.doorLine); else this.areaTitle('A hidden lift', 'It hums. Far below, something is waiting.');
+      if (sp) this.areaTitle(sp.door, sp.doorLine); else if (activePath() === 'angular') this.areaTitle('A rusted grate', 'Warm air rises through it. Far below, something is still burning.'); else this.areaTitle('A hidden lift', 'It hums. Far below, something is waiting.');
     } else if ((t === A.T.TREE || t === A.T.TREE2) && this.wmap.decoys.some(d => d.x === tx && d.y === ty)) {
       this.decoyCut(tx, ty);
     } else if (this.wmap.grove && tx === this.wmap.grove.door.x && ty === this.wmap.grove.door.y && t === A.T.TREE) {
@@ -2370,12 +2393,16 @@ export class World extends Phaser.Scene {
         <p style="line-height:1.6">Pyrrhax lowers its head. From the embers of the fight a young dragon uncurls and lets you climb onto its back.</p>
         <p style="line-height:1.6">Press <span class="kbd">F</span> to fly. Ashwing is three times faster than walking and flies over trees, water and walls. Press <span class="kbd">F</span> again to land on open ground.</p>`,
         [{ label: 'Take to the sky', value: 'ok', primary: true, key: 'Enter' }]);
+      if (b.id === 'js-leech') await dialog(`<div class="title">Lampwing</div><div class="subtitle">The chain breaks</div>
+        <p style="line-height:1.6">The Leech bursts like an overfull queue. Beneath it, the pale thing it kept chained to the main pipe unfolds its wings: a moth-grey beast with eyes like gas lamps. It lowers its head for you.</p>
+        <p style="line-height:1.6">Press <span class="kbd">F</span> to fly. Lampwing is three times faster than walking and flies over roofs, water and walls. Press <span class="kbd">F</span> again to land on open ground.</p>`,
+        [{ label: 'Take to the sky', value: 'ok', primary: true, key: 'Enter' }]);
       if (!b.field) {
         const next = this.gateInfo(1).target;
-        const steed = b.id === 'pc-ouroboros' ? '<p style="line-height:1.6">A spectral steed steps out of the fading loop: <b class="gold">Yieldmane</b>. Press <span class="kbd">H</span> to ride.</p>' : '';
+        const steed = b.id === 'pc-ouroboros' ? '<p style="line-height:1.6">A spectral steed steps out of the fading loop: <b class="gold">Yieldmane</b>. Press <span class="kbd">H</span> to ride.</p>' : b.id === 'js-boss' ? '<p style="line-height:1.6">The vicar\'s carriage stands abandoned at the foot of the tower, and its black horse turns to you: <b class="gold">Hollowhoof</b>. Press <span class="kbd">H</span> to ride.</p>' : '';
         const title = b.id === 'pc-ouroboros' ? 'The Loop is Broken' : `${b.name} has fallen`;
         await dialog(`<div class="title">${esc(title)}</div><p style="line-height:1.6">You've proven your command of ${esc(region.subject ?? region.name)}.</p>${steed}
-          <p class="meta">${next ? `The eastern gate now opens onto <b>${esc(next.name)}</b>.` : 'You have walked the whole Path of the Full-Stack. Phantoms will keep testing you.'} Keep fighting phantoms to keep this region fresh.</p>`, [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
+          <p class="meta">${next ? `The eastern gate now opens onto <b>${esc(next.name)}</b>.` : (activePath() === 'angular' ? 'You have hunted through the whole city. Phantoms will keep testing you.' : 'You have walked the whole Path of the Full-Stack. Phantoms will keep testing you.')} Keep fighting phantoms to keep this region fresh.</p>`, [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
         this.placeGates(); this.refreshNpc();
         const npc = NPCS.find(n => n.region === region.id);
         if (npc && this.s.npcs[npc.id] === 'dead') toast('Somewhere in this land, a voice has gone quiet.', 5000);

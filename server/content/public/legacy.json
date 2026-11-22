@@ -197,6 +197,204 @@
     "A list of tuples",
     "A dict"
    ]
+  },
+  {
+   "id": "ow.q1",
+   "type": "mcq",
+   "q": "AngularJS (1.x) and Angular (2+) are…",
+   "options": [
+    "Different frameworks: Angular was a full rewrite in TypeScript",
+    "AngularJS is the newer one",
+    "The same framework with a new version number",
+    "Angular is a plugin for AngularJS"
+   ]
+  },
+  {
+   "id": "ow.q2",
+   "type": "mcq",
+   "q": "When did AngularJS reach end of long-term support?",
+   "options": [
+    "January 1, 2016",
+    "June 2019",
+    "December 31, 2021",
+    "It is still supported"
+   ]
+  },
+  {
+   "id": "ow.q3",
+   "type": "mcq",
+   "q": "What was `$scope` in AngularJS?",
+   "options": [
+    "A CSS scope",
+    "A module loader",
+    "A router",
+    "An object that glued a controller to its view; templates read and wrote its properties"
+   ]
+  },
+  {
+   "id": "ow.q4",
+   "type": "mcq",
+   "q": "What was the \"digest cycle\"?",
+   "options": [
+    "AngularJS re-checked every watcher until no value changed",
+    "An HTTP retry loop",
+    "A garbage collector",
+    "A build step"
+   ]
+  },
+  {
+   "id": "ow.q5",
+   "type": "mcq",
+   "q": "Which AngularJS feature caused the most performance trouble?",
+   "options": [
+    "Two-way binding everywhere with many watchers",
+    "Filters",
+    "Modules",
+    "Services"
+   ]
+  },
+  {
+   "id": "ow.q6",
+   "type": "mcq",
+   "q": "`ng-repeat` became what in Angular?",
+   "options": [
+    "ngSwitch",
+    "*ngFor, and now the @for block",
+    "ngClass",
+    "*ngIf"
+   ]
+  },
+  {
+   "id": "ow.q7",
+   "type": "mcq",
+   "q": "`ng-if` became what?",
+   "options": [
+    "ngShow",
+    "@for",
+    "[hidden]",
+    "*ngIf, and now the @if block"
+   ]
+  },
+  {
+   "id": "ow.q8",
+   "type": "mcq",
+   "q": "AngularJS filters (like `| currency`) became…",
+   "options": [
+    "Pipes",
+    "Directives",
+    "Services",
+    "Guards"
+   ]
+  },
+  {
+   "id": "ow.q9",
+   "type": "mcq",
+   "q": "What did `$http` become?",
+   "options": [
+    "XMLHttpRequest wrappers per component",
+    "HttpClient, returning Observables",
+    "fetch only",
+    "Nothing"
+   ]
+  },
+  {
+   "id": "ow.q10",
+   "type": "mcq",
+   "q": "What did `$q` (AngularJS promises) give way to?",
+   "options": [
+    "Callbacks",
+    "Web Workers",
+    "Generators",
+    "Native Promises and Observables"
+   ]
+  },
+  {
+   "id": "ow.q11",
+   "type": "mcq",
+   "q": "What official tool let AngularJS and Angular run side by side during a migration?",
+   "options": [
+    "Webpack",
+    "ng update",
+    "Angular Elements only",
+    "ngUpgrade (UpgradeModule / downgradeComponent)"
+   ]
+  },
+  {
+   "id": "ow.q12",
+   "type": "mcq",
+   "q": "In a hybrid app, `downgradeComponent` does what?",
+   "options": [
+    "Removes a component",
+    "Lowers bundle size",
+    "Converts TypeScript to JavaScript",
+    "Lets an Angular component be used inside AngularJS templates"
+   ]
+  },
+  {
+   "id": "ow.q13",
+   "type": "mcq",
+   "q": "AngularJS controllers + templates map most closely to…",
+   "options": [
+    "Angular pipes",
+    "Angular services",
+    "Angular modules",
+    "Angular components"
+   ]
+  },
+  {
+   "id": "ow.q14",
+   "type": "mcq",
+   "q": "AngularJS `.component()` (added in 1.5) helped migrations because…",
+   "options": [
+    "It already looked like Angular components: inputs, outputs, lifecycle hooks",
+    "It removed $scope from the whole app",
+    "It was faster",
+    "It compiled to TypeScript"
+   ]
+  },
+  {
+   "id": "ow.q15",
+   "type": "mcq",
+   "q": "What is a common modern alternative to migrating a huge AngularJS app all at once?",
+   "options": [
+    "Wrap the whole app in an iframe permanently",
+    "Rewrite over one weekend",
+    "Strangler pattern: new routes in Angular, old ones retired gradually",
+    "Keep AngularJS forever"
+   ]
+  },
+  {
+   "id": "ow.q16",
+   "type": "mcq",
+   "q": "AngularJS dependency injection relied on parameter names, which broke when…",
+   "options": [
+    "Code was minified (names got shortened), unless you used the array annotation",
+    "You used directives",
+    "You used ES5",
+    "You used more than 3 services"
+   ]
+  },
+  {
+   "id": "ow.q17",
+   "type": "mcq",
+   "q": "`ng-model` two-way binding is written how in Angular templates?",
+   "options": [
+    "ng-model=\"value\"",
+    "[(ngModel)]=\"value\" (banana-in-a-box)",
+    "{{value}}=",
+    "(ngModel)"
+   ]
+  },
+  {
+   "id": "ow.q18",
+   "type": "mcq",
+   "q": "Why is staying on AngularJS today a security concern?",
+   "options": [
+    "It no longer gets official security fixes",
+    "It leaks cookies by design",
+    "It can't use HTTPS",
+    "Browsers block it"
+   ]
   }
  ],
  "hard": [
@@ -302,6 +500,102 @@
     "[('a', 0), ('b', 1), (None, 2)]"
    ],
    "code": "print(list(zip('ab', range(5))))",
+   "tier": "hard"
+  },
+  {
+   "id": "ow.h1",
+   "type": "mcq",
+   "q": "Why did deeply nested AngularJS scopes cause \"dot rule\" bugs?",
+   "options": [
+    "Dots were invalid in templates",
+    "Scopes were frozen",
+    "Child scopes inherited prototypically, so writing a primitive created a new property on the child",
+    "It was a browser bug"
+   ],
+   "tier": "hard"
+  },
+  {
+   "id": "ow.h2",
+   "type": "mcq",
+   "q": "What did `$scope.$apply()` do?",
+   "options": [
+    "Ran a function, then started a digest so AngularJS noticed outside changes",
+    "Submitted a form",
+    "Destroyed the scope",
+    "Applied CSS"
+   ],
+   "tier": "hard"
+  },
+  {
+   "id": "ow.h3",
+   "type": "mcq",
+   "q": "In a hybrid ngUpgrade app, which side runs change detection after an AngularJS event?",
+   "options": [
+    "Only AngularJS",
+    "Neither",
+    "Both: UpgradeModule triggers Angular change detection after each digest, and the reverse",
+    "Only Angular"
+   ],
+   "tier": "hard"
+  },
+  {
+   "id": "ow.h4",
+   "type": "mcq",
+   "q": "What was \"one-time binding\" (`{{::value}}`) for?",
+   "options": [
+    "Two-way binding",
+    "Escaping HTML",
+    "Lazy loading",
+    "Removing the watcher after the first stable value to cut digest cost"
+   ],
+   "tier": "hard"
+  },
+  {
+   "id": "ow.h5",
+   "type": "mcq",
+   "q": "Which AngularJS feature made XSS easy when misused?",
+   "options": [
+    "ng-show",
+    "Filters",
+    "ng-bind-html with $sce.trustAsHtml on untrusted data",
+    "ng-repeat"
+   ],
+   "tier": "hard"
+  },
+  {
+   "id": "ow.h6",
+   "type": "mcq",
+   "q": "A migration plan in the right order:",
+   "options": [
+    "Move to .component() and TypeScript, add a build, bootstrap a hybrid, then upgrade route by route",
+    "Upgrade the CSS first",
+    "Delete AngularJS, then write Angular",
+    "Rename every file first"
+   ],
+   "tier": "hard"
+  },
+  {
+   "id": "ow.h7",
+   "type": "mcq",
+   "q": "What replaced AngularJS's `$rootScope.$broadcast` for app-wide events?",
+   "options": [
+    "Global variables",
+    "localStorage events",
+    "window.postMessage",
+    "A shared service exposing an Observable or signal"
+   ],
+   "tier": "hard"
+  },
+  {
+   "id": "ow.h8",
+   "type": "mcq",
+   "q": "What does `$watch` correspond to in modern Angular with signals?",
+   "options": [
+    "A guard",
+    "effect() for side effects, computed() for derived values",
+    "ngOnInit",
+    "A pipe"
+   ],
    "tier": "hard"
   }
  ],

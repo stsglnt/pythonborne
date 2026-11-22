@@ -147,7 +147,7 @@ export const wharfRegion: Region = {
         solution: 'async function retry(fn, times) {\n  let last;\n  for (let i = 0; i <= times; i++) {\n    try { return await fn(); }\n    catch (e) { last = e; }\n  }\n  throw last;\n}\n' },
     ],
   }],
-  bosses: [boss('wp-boss', 'The Harbormaster of the Preflight', 'Asker of Every Origin', 'knight-storm',
+  bosses: [boss('wp-boss', 'The Harbormaster of the Preflight', 'Asker of Every Origin', 'ng-harbor',
     'At the end of the longest pier, a drowned harbormaster stops every ship and asks where it came from. Answer wrongly and your cargo is never unloaded.',
     ['wp-http', 'wp-rest', 'wp-realtime', 'wp-cors', 'wp-security', 'wp-auth', 'wp-storage'], [
       hard('h1', 'What is logged when the server answers 500?', ['"ok?" false', 'An error from catch', '"ok?" true', 'Nothing'], 'fetch resolves for any HTTP response; only network failures reject.', 'fetch("/api/x")\n  .then(r => console.log("ok?", r.ok))\n  .catch(() => console.log("network error"));', S),

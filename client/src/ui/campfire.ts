@@ -5,7 +5,7 @@ import { NPCS } from '../content/npcs';
 import { type SaveState, maxHp, levelCost, mastery, saveState, exportSave, importSave, freshState, PHANTOM_DAYS, emberNow, EMBER_MAX } from '../game/state';
 import { layer, closeLayer, esc, toast, highlight } from './overlay';
 import { pythonTips, techTips, funFacts, allTips } from '../content/tips';
-import { GEAR } from '../game/gear';
+import { gearList } from '../game/gear';
 import { weaponName } from './forge';
 
 import { AMULETS } from '../content/amulets';
@@ -63,7 +63,7 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
             <button class="btn" data-go="char">Character <small>(stats, appearance, charms · C)</small></button>
             <button class="btn" data-go="coop">Co-op <small>(${esc(coopLine)})</small></button>
             <button class="btn" data-go="map">Map <small>(M)</small></button>
-            <button class="btn" data-go="path">Path of the Full-Stack <small>(${GEAR.filter(g => s.gear?.[g.id]).length}/${GEAR.length} gear)</small></button>
+            <button class="btn" data-go="path">Path of the Full-Stack <small>(${gearList().filter(g => s.gear?.[g.id]).length}/${gearList().length} gear)</small></button>
             <button class="btn" data-go="progress">Matrix progress</button>
             <button class="btn" data-go="tome">Tome <small>(${s.tome.length} pages found)</small></button>
             <button class="btn" data-go="journal">Shrines, wanderers &amp; amulets</button>
@@ -193,7 +193,7 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
       body.dataset.view = 'path';
       body.innerHTML = `<div class="title">Path of the Full-Stack</div>
         <div class="subtitle">Frontend developer (Angular, TypeScript) → full-stack (Python + FastAPI + Angular). Every section you master is something you wear.</div>
-        <div class="list">${GEAR.map(g => {
+        <div class="list">${gearList().map(g => {
           const have = !!s.gear?.[g.id];
           const future = false;
           return `<div class="item" style="${have ? '' : 'opacity:.6'}"><span><b class="${have ? 'gold' : ''}">${esc(g.name)}</b> <small>${esc(g.slot)}</small><br><small>${esc(g.effect)}</small></span>

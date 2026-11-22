@@ -157,7 +157,7 @@ export const reactivityRegion: Region = {
         solution: 'function latestOnly(fn) {\n  let latest = 0;\n  return async (...args) => {\n    const id = ++latest;\n    const result = await fn(...args);\n    return id === latest ? result : undefined;\n  };\n}\n' },
     ],
   }],
-  bosses: [boss('rx-boss', 'The Tide That Never Completes', 'Emitter of the Endless Flood', 'wyrm-frost',
+  bosses: [boss('rx-boss', 'The Tide That Never Completes', 'Emitter of the Endless Flood', 'ng-tide',
     'Out past the last pier, something vast rises with every wave. It has never sent complete, and it never will.',
     ['rx-basics', 'rx-create', 'rx-higher', 'rx-combine', 'rx-subjects', 'rx-errors', 'rx-signals', 'rx-expert'], [
       hard('h1', 'What is logged?', ['0 1 2', '0 1 2 3', 'Nothing', '1 2 3'], 'interval starts at 0; take(3) completes after three values.', 'interval(10).pipe(take(3)).subscribe(v => console.log(v));', S),

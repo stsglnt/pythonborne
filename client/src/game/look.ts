@@ -7,6 +7,8 @@ import { canvas, drawRows, strip, type Palette } from '../art/pixel';
 import { heroPal, heroDown, heroDownB, heroUp, heroUpB, heroSide, heroSideB, helmRows } from '../art/sprites';
 import { CHAR_SHEETS } from '../art/chars';
 import { MONSTER_SHEETS } from '../art/monsters';
+import { PATHS } from '../content';
+import { MINIGAMES } from '../minigames';
 
 // ---------- ready-made characters (Ninja Adventure, CC0) ----------
 const sheetImg = new Map<string, HTMLImageElement>();
@@ -45,6 +47,8 @@ export interface Cosmetic {
   overlay?: { down: string[]; up: string[]; side: string[]; pal: Palette };
   /** null = always available */
   unlock?: { gear?: string; allCamps?: boolean; boss?: string; allGold?: boolean; tower?: boolean; hint: string };
+  /** which path's save earns it (looks travel between paths; unlocks belong to the path that earned them) */
+  path?: 'python' | 'angular';
   /** head pieces that replace the head with a full helmet */
   helmet?: boolean;
   /** hairstyle rows (overrides on the base face, rows 0-8) */
@@ -119,6 +123,59 @@ export const HEAD: Cosmetic[] = [
       pal: { k: '#1a2a12', g: '#5a9a40', G: '#9ad070' },
     },
     unlock: { tower: true, hint: 'Found in the Proving Tower' } },
+  // ── the Angular path: a hunter's wardrobe from the lamplit city ──
+  { id: 'ng-tricorn', name: 'Lamplighter\'s Tricorn', desc: 'Three corners and a red band. Every lamp in the Ward was lit by someone wearing one.', path: 'angular',
+    overlay: {
+      down: ['.kk..kkkkkk..kk.', '.krkkhhhhhhkkrk.', '..khhhhhhhhhhk..', '.kkkkkkkkkkkkkk.'],
+      up: ['.kk..kkkkkk..kk.', '.krkkhhhhhhkkrk.', '..khhhhhhhhhhk..', '.kkkkkkkkkkkkkk.'],
+      side: ['..kk..kkkkk..kk.', '..krkkhhhhhkkrk.', '...khhhhhhhhhk..', '..kkkkkkkkkkkkk.'],
+      pal: { k: '#151018', h: '#2e2834', r: '#9a2030' },
+    },
+    unlock: { gear: 'py-hat', hint: 'Fell Vicar Hoistwell' } },
+  { id: 'ng-beak', name: 'Physician\'s Beak', desc: 'A leather mask with green lenses. It smells faintly of test fixtures.', path: 'angular',
+    overlay: {
+      down: ['....kkkkkkkk....', '..kkhhhhhhhhkk..', '.kkkkkkkkkkkkkk.', '...kmmmmmmmmk...', '...kmmmmmmmmk...', '...kmgkmmkgmk...', '...kmmmbbmmmk...', '.....kbbbbk.....', '......kbbk......'],
+      up: ['....kkkkkkkk....', '..kkhhhhhhhhkk..', '.kkkkkkkkkkkkkk.', '...khhhhhhhhk...', '...khhhhhhhhk...', '...kkkkkkkkkk...'],
+      side: ['.....kkkkkkk....', '...kkhhhhhhhkk..', '..kkkkkkkkkkkkk.', '....kmmmmmmmk...', '....kmmmmmmmk...', '....kmmmmmgmk...', '....kmmmmmmbbbk.', '.....kmmmkkbbk..', '..........kk....'],
+      pal: { k: '#151018', h: '#2a2430', m: '#c8b8a0', g: '#7ad0a0', b: '#a89878' },
+    },
+    unlock: { boss: 'sx-ng-release', hint: 'A secret of the Clinic' } },
+  { id: 'ng-blindfold', name: 'Choir Blindfold', desc: 'The choir sings with its eyes covered. It sees the dependency graph instead.', path: 'angular',
+    overlay: {
+      down: pad(['...kwwwwwwwwk...'], 5),
+      up: pad(['...kwwwwwwwwk...', '.......ww.......', '......w..w......'], 5),
+      side: pad(['....kwwwwwwwwk..', '...ww...........', '..w.............'], 5),
+      pal: { k: '#151018', w: '#e8e4d8' },
+    },
+    unlock: { boss: 'sx-ng-arch', hint: 'A secret of the Choir Cathedral' } },
+  { id: 'ng-cage', name: 'Thinker\'s Cage', desc: 'An iron cage for a head too full of system designs. It keeps the ideas from escaping.', path: 'angular',
+    overlay: {
+      down: ['................', '....kiiiiiik....', '...ki.i..i.ik...', '...ki.i..i.ik...', '...kiiiiiiiik...', '...ki.i..i.ik...', '...ki.i..i.ik...', '....kiiiiiik....'],
+      up: ['................', '....kiiiiiik....', '...ki.i..i.ik...', '...ki.i..i.ik...', '...kiiiiiiiik...', '...ki.i..i.ik...', '...ki.i..i.ik...', '....kiiiiiik....'],
+      side: ['................', '.....kiiiiiik...', '....ki.i..i.ik..', '....ki.i..i.ik..', '....kiiiiiiiik..', '....ki.i..i.ik..', '....ki.i..i.ik..', '.....kiiiiiik...'],
+      pal: { k: '#151018', i: '#6a6a7a' },
+    },
+    unlock: { boss: 'sx-ng-system', hint: 'A secret of the Clocktower' } },
+  { id: 'ng-crown', name: 'Crown of Lamps', desc: 'Every camp of the Lamplit Ward cleared. Its little flames never go out.', path: 'angular',
+    overlay: {
+      down: ['...o...oo...o...', '..kyk.kyyk.kyk..', '..kyyykyykyyyk..', '..kkkkkkkkkkkk..'],
+      up: ['...o...oo...o...', '..kyk.kyyk.kyk..', '..kyyykyykyyyk..', '..kkkkkkkkkkkk..'],
+      side: ['....o...oo...o..', '...kyk.kyyk.kyk.', '...kyyykyykyyyk.', '...kkkkkkkkkkkk.'],
+      pal: { k: '#151018', y: '#b08a3a', o: '#ffb040' },
+    },
+    unlock: { allCamps: true, hint: 'Clear all 9 camps of the Lamplit Ward' } },
+  { id: 'ng-halo', name: 'Halo of the Waning Moon', desc: 'Left behind when the beast beneath the Ward was put to rest. It dims when you are wrong.', path: 'angular',
+    overlay: {
+      down: ['.....mmmmmm.....', '....m......m....', '.....mmmmmm.....'],
+      up: ['.....mmmmmm.....', '....m......m....', '.....mmmmmm.....'],
+      side: ['......mmmmmm....', '.....m......m...', '......mmmmmm....'],
+      pal: { m: '#e8e0ff' },
+    },
+    unlock: { boss: 'ow-boss', hint: 'Fell the beast beneath the Lamplit Ward' } },
+  { id: 'ng-hunter-helm', name: 'Hunter\'s Cap', desc: 'Weathered leather, pulled low. Worn by those who know both ends of the wire.', path: 'angular', pal: { h: '#4a3e34', H: '#7a6a58', d: '#2a2420' }, helmet: true,
+    unlock: { gear: 'fullstack-armor', hint: 'Fell the Astral Architect' } },
+  { id: 'ng-tide', name: 'Cantor\'s Veil', desc: 'Sea-green and always a little damp. Through it, every update arrives late but in order.', path: 'angular', pal: { h: '#2a5a5a', H: '#6aa8a0', d: '#163a3a' }, helmet: true,
+    unlock: { boss: 'sx-ng-sync', hint: 'A secret of the Tidewatch Hamlet' } },
 ];
 
 export const CHEST: Cosmetic[] = [
@@ -142,6 +199,14 @@ export const CHEST: Cosmetic[] = [
     unlock: { tower: true, hint: 'Found in the Proving Tower' } },
   { id: 'nightfloor', name: 'Nightfloor Mantle', desc: 'Woven from the dark between the highest floors.', pal: { c: '#241a3a', C: '#120c20', b: '#5a3a8a', y: '#c890ff', W: '#c890ff' },
     unlock: { tower: true, hint: 'Found in the Proving Tower' } },
+  // ── the Angular path ──
+  { id: 'ng-greatcoat', name: 'Hunter\'s Greatcoat', desc: 'Long, dark and patched at the elbows: the coat every hunter of the Ward wakes up in.', path: 'angular', pal: { c: '#3a3236', C: '#221c20', b: '#5a4a3a', y: '#a08a6a', W: '#a08a6a' } },
+  { id: 'ng-vestment', name: 'Choir Vestments', desc: 'White and pale blue, with silver thread in the shape of an injector tree.', path: 'angular', pal: { c: '#d8dce8', C: '#8a94b0', b: '#5a6a9a', y: '#c8d8ff', W: '#c8d8ff' }, unlock: { boss: 'ng-boss', hint: 'Fell Saint Zoneward' } },
+  { id: 'ng-surplice', name: 'Inquisitor\'s Surplice', desc: 'White linen, crimson stole. Every seam is strictly typed.', path: 'angular', pal: { c: '#e8e2d8', C: '#a8a098', b: '#9a2030', y: '#e05060', W: '#e05060' }, unlock: { boss: 'sx-ng-types', hint: 'A secret of the Cathedral of Strict Types' } },
+  { id: 'ng-painted', name: 'Gallery Doublet', desc: 'Black velvet with stripes of every colour in the palette. Contrast ratio: impeccable.', path: 'angular', pal: { c: '#1e1a24', C: '#0e0c12', b: '#d06a9a', y: '#f0c0e0', W: '#f0c0e0' }, unlock: { boss: 'sx-ng-design', hint: 'A secret of the Painted Quarter' } },
+  { id: 'ng-oilskin', name: 'Wrecker\'s Oilskin', desc: 'Ochre oilcloth that sheds rain and leaked tokens alike.', path: 'angular', pal: { c: '#a8842a', C: '#6a5218', b: '#4a3a1a', y: '#f0d070', W: '#f0d070' }, unlock: { boss: 'sx-ng-incident', hint: 'A secret of the Fogbound Wharf' } },
+  { id: 'ng-garb', name: 'Full-Stack Hunter\'s Garb', desc: 'Browser crimson over server grey, with a database-blue sash.', path: 'angular', pal: { c: '#8a2030', C: '#4a4a56', b: '#2a4a8a', y: '#e8d8b0', W: '#e8d8b0' }, unlock: { gear: 'fullstack-armor', hint: 'Fell the Astral Architect' } },
+  { id: 'ng-gascoat', name: 'Gaslighter\'s Coat', desc: 'Singed at the hem by the Coercer\'s twin flames.', path: 'angular', pal: { c: '#5a2a1a', C: '#341610', b: '#c06a2a', y: '#ffb050', W: '#ffb050' }, unlock: { boss: 'js-coercer', hint: 'Fell the Coercer' } },
 ];
 
 export const LEGS: Cosmetic[] = [
@@ -156,6 +221,9 @@ export const LEGS: Cosmetic[] = [
   { id: 'throttle', name: 'Valve-Stompers', desc: 'Copper boots with little pressure valves on the heels.', pal: { l: '#b0603a' }, unlock: { boss: 'sx-throttle', hint: 'A secret of the Thunderspire' } },
   { id: 'sandals', name: 'Arena Sandals', desc: 'Laced high, sand still in the straps.', pal: { l: '#a8804a' }, unlock: { tower: true, hint: 'Found in the Proving Tower' } },
   { id: 'ironshin', name: 'Iron Shins', desc: 'Heavy. Every floor felt it.', pal: { l: '#5a6070' }, unlock: { tower: true, hint: 'Found in the Proving Tower' } },
+  { id: 'ng-boots', name: 'Hunter\'s Boots', desc: 'Cobblestone-worn, laced to the knee.', path: 'angular', pal: { l: '#3a2a22' } },
+  { id: 'ng-waders', name: 'Hamlet Waders', desc: 'Sea-stained rubber up to the thigh. The tide never quite completes.', path: 'angular', pal: { l: '#2a4a48' }, unlock: { boss: 'rx-boss', hint: 'Fell the Tide That Never Completes' } },
+  { id: 'ng-greaves', name: 'Leechbane Greaves', desc: 'Copper-banded. Nothing feeds on your milliseconds while you wear them.', path: 'angular', pal: { l: '#8a5a3a' }, unlock: { boss: 'js-leech', hint: 'A hidden grove of the Lamplit Ward' } },
 ];
 
 // ---------- body: skin, hairstyle, hair colour ----------
@@ -244,14 +312,21 @@ export const SLOTS: { slot: Slot; label: string; items: Cosmetic[]; group: 'Body
   { slot: 'legs', label: 'Legs', items: LEGS, group: 'Gear' },
 ];
 
-export function isUnlocked(s: SaveState, c: Cosmetic, campIds: string[]): boolean {
+/** the save of one path: the one being played, or the one asleep in s.paths */
+function saveOf(s: SaveState, path: 'python' | 'angular'): SaveState | undefined {
+  return (s.path ?? 'python') === path ? s : (s.paths?.[path] as SaveState | undefined);
+}
+export function isUnlocked(s: SaveState, c: Cosmetic, _campIds?: string[]): boolean {
   const u = c.unlock;
   if (!u) return true;
-  if (u.tower) return !!s.towerDrops?.[c.id];
-  if (u.gear) return !!s.gear?.[u.gear];
-  if (u.boss) return !!s.bosses[u.boss]?.defeated;
-  if (u.allCamps) return campIds.every(id => s.quests[id]?.cleared);
-  if (u.allGold) return Object.values(s.minis ?? {}).filter(m => m.medal >= 3).length >= 18;
+  const path = c.path ?? 'python';
+  if (u.tower) return [s, ...Object.values(s.paths ?? {})].some(x => !!x?.towerDrops?.[c.id]);
+  const sv = saveOf(s, path);
+  if (!sv) return false;
+  if (u.gear) return !!sv.gear?.[u.gear];
+  if (u.boss) return !!sv.bosses?.[u.boss]?.defeated;
+  if (u.allCamps) return PATHS[path][0].quests.every(q => sv.quests?.[q.id]?.cleared);
+  if (u.allGold) return Object.values(sv.minis ?? {}).filter(m => m.medal >= 3).length >= MINIGAMES.filter(g => PATHS[path].some(r => r.id === g.region)).length;
   return true;
 }
 

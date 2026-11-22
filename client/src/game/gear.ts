@@ -5,6 +5,7 @@
 import type { SaveState } from './state';
 import { unlock } from './rules';
 import { strip, type Palette } from '../art/pixel';
+import { activePath } from '../content';
 
 export type Unlock = { quest: string } | { boss: string } | { region: string };
 export interface GearDef {
@@ -51,13 +52,55 @@ export const GEAR: GearDef[] = [
     effect: 'Your sword sweeps twice as wide and leaves a golden glow.', lore: 'Forged from every question you answered and every death you rose from.' },
 ];
 
+
+/**
+ * The Angular path's gear: the same ids (so every effect works unchanged), but its own names,
+ * unlocks and art. A hunter's kit, earned land by land in the lamplit city.
+ */
+export const GEAR_ANGULAR: GearDef[] = [
+  { id: 'frontend-cape', name: 'Backend Mantle', slot: 'cape', unlock: 'start', how: 'Your origin',
+    effect: 'None. It reminds you where you came from.', lore: 'Stitched from routes, schemas and SQL. You know what the server sends. Now you want to know what the browser does with it.' },
+  { id: 'try-shield', name: 'Parrying Pistol', slot: 'offhand', unlock: { quest: 'js-async' }, how: 'Clear the camp of promises and the event loop',
+    effect: 'Catches the first wrong answer of every battle.', lore: 'A .catch() fired at the right moment turns a rejection into an opening.' },
+  { id: 'satchel', name: 'Vial Bandolier', slot: 'belt', unlock: { boss: 'js-coercer' }, how: 'Fell the Coercer (types and coercion)',
+    effect: '+1 flask.', lore: 'Every vial strictly equal to the last. No coercion, no surprises.' },
+  { id: 'py-hat', name: 'Lamplighter\'s Tricorn', slot: 'head', unlock: { boss: 'js-boss' }, how: 'Fell Vicar Hoistwell (the Lamplit Ward)',
+    effect: '+10% embers from every correct answer. Also unlocks the tricorn in your wardrobe.', lore: 'Three corners, like the three parts of a for loop. Proof you speak JavaScript, not just copy it.' },
+  { id: 'steed', name: 'Hollowhoof', slot: 'companion', unlock: { boss: 'js-boss' }, how: 'Fell Vicar Hoistwell (the Lamplit Ward)',
+    effect: 'A black carriage-horse. Press H to ride: almost twice as fast.', lore: 'It pulls the night carriage through every street of the city, never waiting on a callback.' },
+  { id: 'dragon', name: 'Lampwing', slot: 'companion', unlock: { boss: 'js-leech' }, how: 'Find the hidden grove in the Lamplit Ward and fell the Main-Thread Leech',
+    effect: 'A pale winged beast. Press F to fly: three times faster, over roofs, water and walls.', lore: 'Freed from the Leech, it never blocks again. It flies off the main thread entirely.' },
+  { id: 'decorator-cloak', name: 'Cloak of Decorators', slot: 'body', unlock: { boss: 'ts-boss' }, how: 'Fell Bishop Narrowmere (TypeScript)',
+    effect: '+10% damage against bosses: it wraps every strike.', lore: 'Embroidered with @Component and @Injectable. Metadata, worn on the outside.' },
+  { id: 'messenger-boots', name: 'Reflowless Boots', slot: 'feet', unlock: { boss: 'hc-boss' }, how: 'Fell the Painter of Reflows (HTML and CSS)',
+    effect: 'Walk 20% faster.', lore: 'Their steps change only transform and opacity, so nothing is laid out twice.' },
+  { id: 'fastapi-staff', name: 'Signal Scepter', slot: 'weapon', unlock: { boss: 'ng-boss' }, how: 'Fell Saint Zoneward (Angular)',
+    effect: 'Critical hits after 2 correct answers in a row instead of 3.', lore: 'Change one thing and only what depends on it moves. No zone has to wake the whole cathedral.' },
+  { id: 'pack-mule', name: 'Replay Hound', slot: 'companion', unlock: { boss: 'rx-boss' }, how: 'Fell the Tide That Never Completes (reactivity)',
+    effect: 'A companion that follows you and carries +2 flasks.', lore: 'Late to the hunt? It remembers the last scent and hands it to every new subscriber.' },
+  { id: 'replica-amulet', name: 'Preflight Charm', slot: 'body', unlock: { boss: 'wp-boss' }, how: 'Fell the Harbormaster of the Preflight (the network)',
+    effect: 'Every battle starts with a Ward already active.', lore: 'It asks OPTIONS before anything dangerous is allowed through.' },
+  { id: 'lantern', name: 'Examiner\'s Lamp', slot: 'offhand', unlock: { boss: 'qa-boss' }, how: 'Fell the Flaky One (testing)',
+    effect: 'Hollow trees glitter so you can find hidden loot.', lore: 'Under its light, a test that passes for the wrong reason casts no shadow.' },
+  { id: 'compass', name: 'Astral Astrolabe', slot: 'offhand', unlock: { boss: 'ar-boss' }, how: 'Fell the Astral Architect (architecture)',
+    effect: 'Resting at a campfire grants a Skip Flask II (up to 3).', lore: 'Its rings turn like modules with clean boundaries: each in its own orbit.' },
+  { id: 'fullstack-armor', name: 'Full-Stack Hunter\'s Garb', slot: 'body', unlock: { boss: 'ar-boss' }, how: 'Fell the Astral Architect (architecture)',
+    effect: 'Unlocks the Hunter\'s Garb look. You are the full stack now.', lore: 'A browser in one hand, the server in the other. Nothing between them is a mystery any more.' },
+  { id: 'golden-sword', name: 'Moonlit Blade of the Full Stack', slot: 'weapon', unlock: { region: 'the-end' }, how: 'Fell every great enemy of the city',
+    effect: 'Your sword sweeps twice as wide and leaves a pale glow.', lore: 'Tempered in every question you answered under the red moon.' },
+];
+/** the gear of the path being played */
+export const gearList = (): GearDef[] => (activePath() === 'angular' ? GEAR_ANGULAR : GEAR);
+/** texture key for a gear layer on the path being played */
+export const gearTex = (id: string) => (activePath() === 'angular' ? 'gear-ng-' : 'gear-') + id;
+
 export const owned = (s: SaveState, id: string) => !!s.gear?.[id];
 
 /** Grants gear whose conditions are met. Returns the newly earned items. */
 export function checkGear(s: SaveState): GearDef[] {
   s.gear ??= {};
   const earned: GearDef[] = [];
-  for (const g of GEAR) {
+  for (const g of gearList()) {
     if (s.gear[g.id]) continue;
     let ok = false;
     if (g.unlock === 'start') ok = true;
@@ -92,9 +135,21 @@ const satchel = {
   side: pad(['.........kkk....', '........kwWwk...', '........kwwwk...', '.........kkk....'], 9),
 };
 const LAYERS: Record<string, { down: string[]; up: string[]; side: string[] }> = { 'py-hat': hat, 'try-shield': shield, satchel };
+// the Angular path: a flintlock in the off hand, a bandolier of red vials
+const pistol = {
+  down: pad(['............kkk.', '...........kSSSk', '..........kwkkk.', '..........kwk...', '...........k....'], 8),
+  up: pad(['.kkk............', 'kSSSk...........', '.kkkwk..........', '...kwk..........', '....k...........'], 8),
+  side: pad(['..kkkkk.........', '.kSSSSSk........', '..kkkwwk........', '.....kwk........', '......k.........'], 8),
+};
+const vials = {
+  down: pad(['..kkkkkkkkkkkk..', '..kwrkrkrkrkwk..', '...k.k.k.k.k....'], 9),
+  up: pad(['..kkkkkkkkkkkk..', '..kwwwwwwwwwwk..'], 9),
+  side: pad(['....kkkkkkkk....', '....kwrkrkrk....', '.....k.k.k......'], 9),
+};
+const LAYERS_NG: Record<string, { down: string[]; up: string[]; side: string[] }> = { 'try-shield': pistol, satchel: vials };
 
-export function makeGearStrip(id: string): HTMLCanvasElement | null {
-  const l = LAYERS[id];
+export function makeGearStrip(id: string, path: 'python' | 'angular' = 'python'): HTMLCanvasElement | null {
+  const l = (path === 'angular' ? LAYERS_NG : LAYERS)[id];
   if (!l) return null;
   return strip([
     { rows: l.down }, { rows: l.down }, { rows: l.up }, { rows: l.up },

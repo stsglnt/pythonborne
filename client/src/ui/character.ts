@@ -4,7 +4,7 @@ import { regions, regionById } from '../content';
 import { CHARMS } from '../content/npcs';
 import { AMULETS } from '../content/amulets';
 import { accessoryImg } from '../art/accessories';
-import { GEAR } from '../game/gear';
+import { gearList } from '../game/gear';
 import { SLOTS, PRESETS, currentLook, isUnlocked, previewItem, type Slot } from '../game/look';
 import { keyItemsFor } from '../content/keyitems';
 import { keyItemImg } from '../art/accessories';
@@ -127,7 +127,7 @@ export function openCharacter(s: SaveState, heroCanvas: () => HTMLCanvasElement,
     function renderStats() {
       const acc = s.stats.answered ? Math.round((100 * s.stats.correct) / s.stats.answered) : 0;
       const row = (k: string, v: string | number, cls = '') => `<div class="srow"><span>${k}</span><b class="${cls}">${v}</b></div>`;
-      const gear = GEAR.filter(g => s.gear?.[g.id]);
+      const gear = gearList().filter(g => s.gear?.[g.id]);
       $('.stats').innerHTML = `
         <div class="sect"><h4>Attributes</h4>
           ${row('Level', s.level)}${row('Vigor', s.vigor)}${row('Strength', s.strength)}

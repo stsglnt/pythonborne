@@ -5,7 +5,7 @@
 import { rng } from '../art/pixel';
 
 export type SceneKind = 'forest' | 'autumn' | 'rot' | 'colosseum' | 'mist' | 'vault' | 'athenaeum' | 'golden' | 'storm' | 'depths' | 'frost' | 'forge' | 'bloomwood' | 'cloudreach' | 'eternal'
-  | 'lamplit' | 'cathedral' | 'painted' | 'choir' | 'hamlet' | 'wharf' | 'clinic' | 'clocktower';
+  | 'lamplit' | 'cathedral' | 'painted' | 'choir' | 'hamlet' | 'wharf' | 'clinic' | 'clocktower' | 'oldward';
 export interface SpriteArt { img: HTMLCanvasElement; sx: number; sy: number; w: number; h: number }
 
 interface Theme {
@@ -30,6 +30,7 @@ const THEMES: Record<SceneKind, Theme> = {
     tree: ['#5a4018', '#c89828', '#f8d870'], moon: '#fff4c0', tufts: ['#a8964a', '#6e6230'], sil: 'city', bigMoon: 1.6 },
   storm: { sky: ['#0a0e10', '#12181c', '#1a2226', '#242e34', '#303c42'], far: '#161c20', mid: '#10161a', floor: '#3e4a44', floorLine: '#2c3632', floorFar: '#262e2a', particle: 'rain', props: 'braziers', outdoor: true,
     tree: ['#141a18', '#2a3a34', '#46605a'], moon: '#c8d8e0', tufts: ['#4e5c54', '#303a36'], sil: 'castle', lightning: '#d8f0ff' },
+  oldward: { sky: ['#140406', '#2a0a0a', '#4a1410', '#7a2414', '#a83a18'], far: '#1e0a0a', mid: '#160606', floor: '#3a2a26', floorLine: '#2a1c1a', floorFar: '#2a1c1a', particle: 'embers', props: 'ruins', outdoor: false, sil: 'city', moon: '#f0d8c8', bigMoon: 2.2 },
   eternal: { sky: ['#02030c', '#050a1c', '#0a1430', '#122048', '#1c2e62'], far: '#0a1226', mid: '#070c1c', floor: '#1a2444', floorLine: '#121a32', floorFar: '#141c34', particle: 'motes', props: 'ruins', outdoor: false, sil: 'city', moon: '#cfe8ff' },
   depths: { sky: ['#03050c', '#060a16', '#0a1020', '#0e162c', '#141e38'], far: '#0c1222', mid: '#080c18', floor: '#1e2438', floorLine: '#141828', floorFar: '#141826', particle: 'stars', props: 'ruins', outdoor: false, sil: 'cavern' },
   frost: { sky: ['#5a6a82', '#7a8aa2', '#9aaac0', '#bccadc', '#dce6f0'], far: '#8a9ab0', mid: '#6a7a90', floor: '#d8e0ea', floorLine: '#bcc8d6', floorFar: '#aab6c6', particle: 'snow', props: 'trees', outdoor: true,

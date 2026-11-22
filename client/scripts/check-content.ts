@@ -1,7 +1,8 @@
 // Validates content: unique question ids, answer indexes in range, and that every Forge
 // solution passes its own tests (and the starter code does not). Needs python3 on PATH.
 // Run: npm run check
-import { regions } from '../src/content/index.ts';
+import { ALL_REGIONS as regions, pathOfRegion } from '../src/content/index.ts';
+import { OW_QS, OW_HARD } from '../src/content/angular/oldward.ts';
 import { LEGACY_QS, LEGACY_HARD, LEGACY_WRITES } from '../src/content/legacy.ts';
 import { SECRET_PLACES } from '../src/content/secrets.ts';
 import { BRUTAL, BRUTAL_VERIFY } from '../src/content/brutal.ts';
@@ -18,8 +19,10 @@ const fail = (m: string) => { problems++; console.error('✗ ' + m); };
 for (const r of regions) {
   const all = [...r.quests.flatMap(q => [...q.questions, ...(q.deep ?? []), ...(q.write ?? [])]), ...r.bosses.flatMap(b => [...b.hard, ...(BRUTAL[b.id] ?? [])])];
   for (const b of r.bosses) if (!b.field && !b.hidden && (BRUTAL[b.id]?.length ?? 0) < 7) fail(`${b.id}: needs at least 7 brutal questions`);
-  for (const q of r.quests) if (!q.write?.length) fail(`${q.id}: has no write question`);
+  // the Angular path has forges but no write-it-yourself questions (by design)
+  if (pathOfRegion(r.id) === 'python') for (const q of r.quests) if (!q.write?.length) fail(`${q.id}: has no write question`);
   if (r.id === 'python-core') all.push(...LEGACY_QS, ...LEGACY_HARD, ...LEGACY_WRITES);
+  if (r.id === 'js-core') all.push(...OW_QS, ...OW_HARD);
   for (const p of SECRET_PLACES.filter(pp => pp.region === r.id)) { all.push(...p.qs, ...p.hard); if (p.qs.length < 12 || p.hard.length < 6) fail(`${p.boss.id}: needs 12 questions and 6 hard ones`); }
   for (const w of [...r.quests.flatMap(q => q.write ?? []), ...(r.id === 'python-core' ? LEGACY_WRITES : [])]) {
     if (w.mode === 'py') {
@@ -54,16 +57,29 @@ for (const r of regions) {
   }
   for (const q of r.quests) if (q.questions.length < 8) fail(`${q.id}: needs at least 8 questions (has ${q.questions.length})`);
   for (const f of r.forges) for (const c of f.challenges) {
-    const sol = join(dir, 'sol.py'), start = join(dir, 'start.py');
-    writeFileSync(sol, c.solution + '\n' + c.tests + '\n');
-    writeFileSync(start, c.starter + '\n' + c.tests + '\n');
-    try { execFileSync('python3', [sol], { stdio: 'pipe' }); } catch (e: any) { fail(`${c.id}: solution fails its tests\n${e.stderr}`); }
-    try { execFileSync('python3', [start], { stdio: 'pipe' }); fail(`${c.id}: starter code already passes the tests`); } catch { /* expected */ }
+    const js = c.lang === 'js';
+    const sol = join(dir, js ? 'sol.mjs' : 'sol.py'), start = join(dir, js ? 'start.mjs' : 'start.py');
+    const harness = (code: string) => js ? `const assert = (c, m) => { if (!c) throw new Error(m || 'assertion failed'); };\nconst eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);\n${code}\n;\n${c.tests}\n` : code + '\n' + c.tests + '\n';
+    writeFileSync(sol, harness(c.solution));
+    writeFileSync(start, harness(c.starter));
+    const bin = js ? 'node' : 'python3';
+    try { execFileSync(bin, [sol], { stdio: 'pipe' }); } catch (e: any) { fail(`${c.id}: solution fails its tests\n${e.stderr}`); }
+    try { execFileSync(bin, [start], { stdio: 'pipe' }); fail(`${c.id}: starter code already passes the tests`); } catch { /* expected */ }
   }
 }
 // brutal boss questions: every snippet must really print its first option
 for (const qs of Object.values(BRUTAL)) for (const q of qs) {
   if (q.type !== 'mcq' || !q.code) continue;
+  if (/^brutal\.(js|ts|hc|ng|rx|wp|qa|ar)-boss\./.test(q.id)) {
+    // the Angular path's snippets are JavaScript
+    const f = join(dir, 'b.mjs');
+    writeFileSync(f, q.code);
+    try {
+      const out = execFileSync('node', [f], { stdio: 'pipe' }).toString().trim().replace(/\n/g, ' ').replace(/"/g, '');
+      if (out !== q.options[q.answer].replace(/"/g, '')) fail(`${q.id}: logs "${out}", expected "${q.options[q.answer]}"`);
+    } catch (e: any) { fail(`${q.id}: snippet fails\n${e.stderr}`); }
+    continue;
+  }
   const v = BRUTAL_VERIFY[q.id];
   const f = join(dir, 'b.py');
   writeFileSync(f, v ? v.code : q.code);
