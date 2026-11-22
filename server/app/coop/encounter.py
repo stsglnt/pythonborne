@@ -61,6 +61,10 @@ class Encounter:
         self.picks: dict[str, int] = {}
         self.ready: set[str] = set()
         self.timer: asyncio.Task | None = None
+        # one thing at a time: both players' messages and the clocks take turns, so two answers (or two
+        # "ready"s) arriving together can't resolve a phase twice
+        self.lock = asyncio.Lock()
+        self._gen = 0  # bumped on every disarm: a clock that went off just before it was replaced does nothing
         self.correct = {HOST: 0, PHANTOM: 0}
         self.total = 0
         self.outcome: str | None = None
@@ -94,18 +98,26 @@ class Encounter:
 
     def _arm(self, seconds: float, fn) -> None:
         self._disarm()
+        gen = self._gen
 
         async def run():
             try:
                 await asyncio.sleep(seconds)
+                await self.lock.acquire()
             except asyncio.CancelledError:
                 return
-            self.timer = None
-            await fn()
+            try:
+                if gen != self._gen:
+                    return
+                self.timer = None
+                await fn()
+            finally:
+                self.lock.release()
 
         self.timer = asyncio.create_task(run())
 
     def _disarm(self) -> None:
+        self._gen += 1
         if self.timer and not self.timer.done() and self.timer is not asyncio.current_task():
             self.timer.cancel()
         self.timer = None

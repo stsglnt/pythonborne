@@ -479,21 +479,24 @@ class Hub:
             except (TypeError, ValueError):
                 return
             e = s.encounter
-            if t == "answer":
-                try:
-                    await e.answer(role, n, int(msg.get("option", -1)))
-                except (TypeError, ValueError):
-                    return
-            elif t == "ready":
-                await e.ready_up(role, n)
-            elif t == "use_charge":
-                await e.use_charge(role, n)
-            elif t == "editor":
-                await e.editor(role, msg)
-            elif t == "code_result":
-                await e.code_result(role, n, bool(msg.get("ok")), str(msg.get("output", "")))
-            elif t == "flee" and role == HOST:
-                await e.flee()
+            async with e.lock:
+                if s.encounter is not e:
+                    return  # the fight ended while this message waited its turn
+                if t == "answer":
+                    try:
+                        await e.answer(role, n, int(msg.get("option", -1)))
+                    except (TypeError, ValueError):
+                        return
+                elif t == "ready":
+                    await e.ready_up(role, n)
+                elif t == "use_charge":
+                    await e.use_charge(role, n)
+                elif t == "editor":
+                    await e.editor(role, msg)
+                elif t == "code_result":
+                    await e.code_result(role, n, bool(msg.get("ok")), str(msg.get("output", "")))
+                elif t == "flee" and role == HOST:
+                    await e.flee()
 
     async def start_encounter(self, s: Session, msg: dict) -> None:
         if s.encounter:
@@ -535,7 +538,8 @@ class Hub:
             "art": art if isinstance(art, dict) and len(str(art.get("data", ""))) < 30_000 else None,
             "scene": str(msg.get("scene", ""))[:20], "subtitle": str(msg.get("subtitle", ""))[:80],
         }
-        await s.encounter.start()
+        async with s.encounter.lock:
+            await s.encounter.start()
 
     async def chat(self, s: Session, pid: str, role: str | None, msg: dict) -> None:
         if not self.chat_allowed(s):
