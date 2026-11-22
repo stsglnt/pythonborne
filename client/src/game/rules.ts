@@ -71,6 +71,7 @@ export function claim(s: SaveState, c: Claim, rng: Rng = Math.random): Reward {
     }
     case 'boss-defeated': {
       const rec = s.bosses[c.ref] ?? { defeated: false, attempts: 0 };
+      if (rec.defeated) return NONE;
       rec.defeated = true; rec.at = rec.at ?? Date.now(); s.bosses[c.ref] = rec;
       return apply(s, { embers: c.field ? 400 : 1000, maxFlasks: 1, items: { fifty: 2, ward: 2, scroll: 2 } });
     }
@@ -81,7 +82,11 @@ export function claim(s: SaveState, c: Claim, rng: Rng = Math.random): Reward {
     }
     case 'shrine-medals': {
       const r: Reward = { embers: 0, skip: {}, items: {} };
-      for (let m = c.from + 1; m <= Math.min(3, c.to); m++) {
+      // tiers already paid (as recorded in the save) are never paid again, whatever `from` says
+      const rec = s.minis[c.ref] ?? { best: 0, medal: 0 };
+      const from = Math.max(c.from, rec.medal);
+      s.minis[c.ref] = { ...rec, medal: Math.max(rec.medal, Math.min(3, c.to)) };
+      for (let m = from + 1; m <= Math.min(3, c.to); m++) {
         if (m === 1) { r.embers! += 150; r.items!.ward = (r.items!.ward ?? 0) + 1; }
         if (m === 2) { r.skip![2] = (r.skip![2] ?? 0) + 1; r.items!.fifty = (r.items!.fifty ?? 0) + 2; }
         if (m === 3) { r.skip![3] = (r.skip![3] ?? 0) + 1; r.items!.scroll = (r.items!.scroll ?? 0) + 2; }
@@ -98,7 +103,7 @@ export function claim(s: SaveState, c: Claim, rng: Rng = Math.random): Reward {
     case 'chest': {
       if (s.chests[c.ref]) return NONE;
       s.chests[c.ref] = true;
-      if (c.refill) { s.hp = maxHp(s); s.flasks = s.maxFlasks; }
+      if (c.refill) { s.hp = maxHp(s); s.flasks = Math.max(s.flasks, s.maxFlasks); }
       return apply(s, { embers: 20 });
     }
     case 'mimic': {

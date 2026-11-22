@@ -12367,13 +12367,14 @@
      {
       "id": "js-vars.5",
       "type": "mcq",
-      "q": "Same loop with `let i`: what is logged?",
+      "q": "What is logged?",
       "options": [
        "0 0 0",
        "0 1 2",
        "3 3 3",
        "ReferenceError"
-      ]
+      ],
+      "code": "for (let i = 0; i < 3; i++) setTimeout(() => console.log(i));"
      },
      {
       "id": "js-vars.6",
@@ -12849,13 +12850,14 @@
      {
       "id": "js-scope.5",
       "type": "mcq",
-      "q": "Two counters made with `counter()` from question 1. Do they share n?",
+      "q": "Do the counters a and b share n?",
       "options": [
        "Yes, all closures share one n",
        "Only if declared with var",
        "Only in strict mode",
        "No, each call to counter() creates its own n"
       ],
+      "code": "function counter() {\n  let n = 0;\n  return () => ++n;\n}\nconst a = counter();\nconst b = counter();",
       "level": "specialist"
      },
      {

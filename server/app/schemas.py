@@ -18,7 +18,7 @@ class MeOut(BaseModel):
 class SaveIn(BaseModel):
     # the whole save for now (phase 2); phase 3 accepts only the client-owned fields
     state: dict[str, Any]
-    updated_at: int = Field(ge=0)
+    updated_at: int = Field(ge=0, le=2**63 - 1)  # stored as BIGINT
 
 
 class SaveOut(BaseModel):

@@ -1,6 +1,6 @@
 import type { Question } from '../types';
 
-// What to learn before each camp (shown in the pre-fight dialog and used in the Claude study prompt).
+// What to learn before each camp (shown in the pre-fight dialog and used in the study prompt).
 export const STUDY: Record<string, string[]> = {
   'pc-zen': [
     'The Zen of Python (import this) and what "explicit", "readable" and "errors never pass silently" mean in practice',

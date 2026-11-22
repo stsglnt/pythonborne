@@ -54,6 +54,8 @@ for (const r of regions) {
     ids.add(q.id);
     if (q.type === 'mcq' && (q.answer < 0 || q.answer >= q.options.length)) fail(`${q.id}: answer index out of range`);
     if (q.type === 'mcq' && new Set(q.options).size !== q.options.length) fail(`${q.id}: duplicate options`);
+    // the Angular path has no Python in its world
+    if (pathOfRegion(r.id) === 'angular' && /\bpython\b|\bpip install\b|\bdef \w+\(|\bprint\(/i.test(JSON.stringify(q))) fail(`${q.id}: Python text on the Angular path`);
   }
   for (const q of r.quests) if (q.questions.length < 8) fail(`${q.id}: needs at least 8 questions (has ${q.questions.length})`);
   for (const f of r.forges) for (const c of f.challenges) {

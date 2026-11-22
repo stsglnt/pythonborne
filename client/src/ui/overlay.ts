@@ -67,6 +67,8 @@ code { font-family:'JetBrains Mono', ui-monospace, monospace; font-size:.92em; c
 #toast div { background:rgba(10,8,14,.9); border:1px solid var(--gold-d); color:var(--gold); padding:8px 16px; margin-bottom:6px; animation: fadein .3s; font-size:14px; }
 #help { position:fixed; right:14px; top:12px; z-index:5; font-size:12px; color:var(--muted); text-align:right; pointer-events:auto; text-shadow:0 1px 2px #000; }
 #help button { pointer-events:auto; }
+/* the page turns text selection off (index.html); Safari then won't let you type in fields that inherit it */
+input, textarea { -webkit-user-select:text; user-select:text; }
 textarea.editor { width:100%; min-height:240px; background:#0a0910; color:#e0dcef; border:1px solid var(--line); font-family:'JetBrains Mono', ui-monospace, monospace; font-size:14px; line-height:1.5; padding:10px; resize:vertical; tab-size:4; box-sizing:border-box; }
 .out { background:#07060a; border:1px solid var(--line); padding:10px; font-family:'JetBrains Mono', monospace; font-size:13px; white-space:pre-wrap; max-height:180px; overflow:auto; margin-top:8px; }
 .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
@@ -308,6 +310,7 @@ body.path-angular .mini-stage canvas { box-shadow:0 0 0 1px #5a2a2a, 0 0 24px rg
 #touch .tb.sm[data-k="Escape"] { right:142px; bottom:30px; }
 body.touch #zoomctl { bottom:auto; top:max(54px, env(safe-area-inset-top)); right:10px; }
 body.touch #zoomctl .btn { padding:8px 12px; }
+@media (max-width: 560px) { body.touch #zoomctl { flex-direction:column; align-items:flex-end; } } /* one column at the right edge, clear of the HUD */
 body.touch #prompt { bottom:auto; top:58%; pointer-events:auto; max-width:min(76vw, 420px); text-align:center; font-size:15px; padding:10px 16px; }
 body.touch #help .keys { display:none; }
 body.touch #hud { width:min(240px, 60vw); }

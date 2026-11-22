@@ -71,7 +71,7 @@ Gear art is defined as pixel strings in `src/game/gear.ts` (8 frames matching th
 ## Map, study prompts and survival arenas
 
 - **Zoom:** mouse wheel, `+` / `-`, or the buttons bottom-right. `M` toggles a whole-map overview with labels for every camp, boss, forge and the Proving Grounds.
-- **Before each fight** the camp shows *Good to learn before this fight* (from `STUDY` in `src/content/python-core/deep.ts`) and a hidden, copyable **study prompt for Claude** (`src/content/prompt.ts`). The prompt asks for a structured explanation (big picture, concepts with runnable examples, TS→Python table, gotchas, idioms, a real-world example, a cheat sheet) and explicitly no quiz.
+- **Before each fight** the camp shows *Good to learn before this fight* (from `STUDY` in `src/content/python-core/deep.ts`) and a hidden, copyable **study prompt** (works with any AI assistant) (`src/content/prompt.ts`). The prompt asks for a structured explanation (big picture, concepts with runnable examples, TS→Python table, gotchas, idioms, a real-world example, a cheat sheet) and explicitly no quiz.
 - **Survival arenas** (from any camp, or at the Proving Grounds east of the campfire): one topic, endless waves. Every monster has the usual 6 hearts, hits 2 harder each wave (up to +20), and you heal 10 HP between waves. Uses the camp's questions plus a deeper pool (`DEEP`, ~12 extra per topic), recycled endlessly. Practice only: no death penalty, HP and flasks restored, 5 embers per correct answer, records saved per topic, and misses still become phantoms.
 
 ## Biomes

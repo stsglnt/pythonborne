@@ -11,6 +11,8 @@ from .db import get_session
 from .models import Player
 
 _jwks_client: jwt.PyJWKClient | None = None
+# PyJWT only checks exp when present; a token without exp (or sub) must not pass
+_REQUIRED = {"require": ["exp", "sub"]}
 
 
 def _jwks(settings: Settings) -> jwt.PyJWKClient:
@@ -32,10 +34,10 @@ def verify_token(token: str, settings: Settings) -> Claims:
         if header.get("alg") == "HS256":
             if not settings.supabase_jwt_secret:
                 raise jwt.InvalidTokenError("HS256 token but no SUPABASE_JWT_SECRET configured")
-            payload = jwt.decode(token, settings.supabase_jwt_secret, algorithms=["HS256"], audience="authenticated")
+            payload = jwt.decode(token, settings.supabase_jwt_secret, algorithms=["HS256"], audience="authenticated", options=_REQUIRED)
         else:
             key = _jwks(settings).get_signing_key_from_jwt(token).key
-            payload = jwt.decode(token, key, algorithms=["ES256", "RS256"], audience="authenticated")
+            payload = jwt.decode(token, key, algorithms=["ES256", "RS256"], audience="authenticated", options=_REQUIRED)
     except jwt.PyJWTError as e:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, f"invalid token: {e}") from e
     return Claims(sub=str(payload["sub"]), email=str(payload.get("email", "")).lower())

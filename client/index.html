@@ -13,9 +13,43 @@
     html, body { margin: 0; height: 100%; background: #0b0a0f; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     #game { position: fixed; inset: 0; }
     canvas { image-rendering: pixelated; }
+    /* boot screen: shown before any script runs, removed when the world is drawn (src/ui/boot.ts) */
+    #boot { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 16px; box-sizing: border-box; background: radial-gradient(ellipse at 50% 58%, #2a160c 0%, #0b0a0f 55%); color: #e8dcc0; font: 15px/1.5 Georgia, 'Times New Roman', serif; text-align: center; transition: opacity .5s; }
+    #boot.gone { opacity: 0; pointer-events: none; }
+    #boot.hidden { display: none; }
+    #boot .bt-title { font-size: clamp(26px, 7vw, 40px); letter-spacing: .14em; color: #e8c170; text-shadow: 0 0 18px rgba(232,140,60,.45); }
+    #boot .bt-fire { position: relative; width: 96px; height: 120px; image-rendering: pixelated; }
+    #boot .bt-sword { position: absolute; left: 45px; bottom: 26px; width: 6px; height: 74px; background: linear-gradient(#cfd3dc, #7d8290); box-shadow: 0 0 6px rgba(255,190,120,.5); }
+    #boot .bt-sword::before { content: ''; position: absolute; left: -9px; top: 12px; width: 24px; height: 5px; background: #8a6a3a; }
+    #boot .bt-sword::after { content: ''; position: absolute; left: -1px; top: -10px; width: 8px; height: 12px; background: #5a3d22; }
+    #boot .bt-logs { position: absolute; left: 14px; right: 14px; bottom: 12px; height: 14px; background: repeating-linear-gradient(90deg, #4a2c18 0 10px, #3a2112 10px 20px); box-shadow: 0 0 22px 6px rgba(255,120,40,.35); }
+    #boot .bt-flame { position: absolute; bottom: 22px; width: 18px; height: 34px; background: #ff9a2e; transform-origin: 50% 100%; animation: bt-flick .5s steps(3) infinite alternate; box-shadow: 0 0 16px 4px rgba(255,140,40,.55); }
+    #boot .bt-flame.f1 { left: 26px; animation-delay: -.2s; }
+    #boot .bt-flame.f2 { left: 39px; height: 46px; width: 20px; background: #ffb547; }
+    #boot .bt-flame.f3 { left: 54px; animation-delay: -.35s; }
+    #boot .bt-flame::after { content: ''; position: absolute; left: 25%; right: 25%; bottom: 0; height: 55%; background: #fff1b8; }
+    #boot .bt-ember { position: absolute; bottom: 40px; width: 4px; height: 4px; background: #ffb547; animation: bt-rise 2.4s linear infinite; opacity: 0; }
+    #boot .bt-ember.e1 { left: 30px; } #boot .bt-ember.e2 { left: 50px; animation-delay: .8s; } #boot .bt-ember.e3 { left: 64px; animation-delay: 1.6s; } #boot .bt-ember.e4 { left: 42px; animation-delay: 1.2s; }
+    @keyframes bt-flick { 0% { transform: scaleY(1) skewX(0); } 50% { transform: scaleY(1.18) skewX(-6deg); } 100% { transform: scaleY(.9) skewX(5deg); } }
+    @keyframes bt-rise { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(10px, -80px); opacity: 0; } }
+    #boot .bt-msg { min-height: 1.5em; color: #c9b896; }
+    #boot .bt-msg::after { content: ''; animation: bt-dots 1.5s steps(4) infinite; }
+    @keyframes bt-dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+    #boot .bt-note { max-width: 420px; font-size: 13px; color: #8f8370; min-height: 2.6em; }
+    @media (prefers-reduced-motion: reduce) { #boot .bt-flame, #boot .bt-ember, #boot .bt-msg::after { animation: none; } #boot .bt-ember { display: none; } }
   </style>
 </head>
 <body>
+  <div id="boot" role="status" aria-live="polite">
+    <div class="bt-title">PYTHONBORNE</div>
+    <div class="bt-fire" aria-hidden="true">
+      <div class="bt-flame f1"></div><div class="bt-flame f3"></div><div class="bt-flame f2"></div>
+      <div class="bt-sword"></div><div class="bt-logs"></div>
+      <div class="bt-ember e1"></div><div class="bt-ember e2"></div><div class="bt-ember e3"></div><div class="bt-ember e4"></div>
+    </div>
+    <div class="bt-msg">Kindling the bonfire</div>
+    <div class="bt-note"></div>
+  </div>
   <div id="game"></div>
   <script type="module" src="/src/main.ts"></script>
 </body>

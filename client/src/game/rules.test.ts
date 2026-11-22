@@ -1,7 +1,7 @@
 // The behaviour these tests pin down is the spec for the server port (phase 3):
 // the pytest suite in server/tests must check the same cases.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { freshState, maxHp, levelCost, type SaveState } from './state';
+import { freshState, maxHp, levelCost, recordWrong, phantomCorrect, importSave, type SaveState } from './state';
 import * as R from './rules';
 
 const fixed = (...v: number[]) => { let i = 0; return () => v[i++ % v.length]; };
@@ -162,5 +162,50 @@ describe('consumables and unlocks', () => {
     expect(R.unlock(s, { kind: 'key', id: 'pyre', source: 'camp:pc-zen' })).toBe(false);
     expect(s.keyItems?.pyre).toBe(true);
     expect(s.amulets.glass).toBe(true);
+  });
+});
+
+describe('review fixes: replays, flasks, phantoms, mid-fight saves', () => {
+  it('a boss claimed twice pays only once', () => {
+    R.claim(s, { reason: 'boss-defeated', ref: 'pc-boss', field: false });
+    expect(R.claim(s, { reason: 'boss-defeated', ref: 'pc-boss', field: false }).none).toBe(true);
+    expect(s.embers).toBe(1000);
+    expect(s.maxFlasks).toBe(freshState().maxFlasks + 1);
+  });
+
+  it('a replayed shrine-medal claim pays nothing for tiers already in the save', () => {
+    R.claim(s, { reason: 'shrine-medals', ref: 'g', from: 0, to: 2 });
+    expect(s.minis.g.medal).toBe(2);
+    const again = R.claim(s, { reason: 'shrine-medals', ref: 'g', from: 0, to: 2 });
+    expect(again.embers).toBe(0);
+    expect(s.embers).toBe(150);
+    expect(s.skip[2]).toBe(1);
+    const gold = R.claim(s, { reason: 'shrine-medals', ref: 'g', from: 0, to: 3 });
+    expect(gold.skip).toEqual({ 3: 1 });
+    expect(gold.embers).toBe(0);
+  });
+
+  it('a "break" chest does not take away the daily ember\'s extra flask', () => {
+    R.claim(s, { reason: 'ember-tended', ref: 'campfire', level: 1 });
+    expect(s.flasks).toBe(s.maxFlasks + 1);
+    R.claim(s, { reason: 'chest', ref: 'c9', refill: true });
+    expect(s.flasks).toBe(s.maxFlasks + 1);
+  });
+
+  it('a phantom answered before it is due keeps its box and wait', () => {
+    recordWrong(s, 'q1');
+    const due = s.phantoms.q1.due;
+    phantomCorrect(s, 'q1');
+    expect(s.phantoms.q1).toMatchObject({ box: 0, due });
+    s.phantoms.q1.due = Date.now() - 1;
+    phantomCorrect(s, 'q1');
+    expect(s.phantoms.q1.box).toBe(1);
+  });
+
+  it('a save written mid-fight with 0 or negative HP loads with 1 HP', () => {
+    const code = (o: unknown) => btoa(JSON.stringify(o));
+    expect(importSave(code({ ...freshState(), hp: -12 }))!.hp).toBe(1);
+    expect(importSave(code({ ...freshState(), hp: null }))!.hp).toBe(1);
+    expect(importSave(code({ ...freshState(), hp: 7 }))!.hp).toBe(7);
   });
 });

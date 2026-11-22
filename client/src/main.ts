@@ -7,20 +7,26 @@ import { setActivePath } from './content';
 import { admin } from './game/admin';
 import { apiMode, currentSession, signInWithGoogle, initPlatform } from './platform';
 import { dialog } from './ui/overlay';
+import { bootStatus, bootPause, bootDone } from './ui/boot';
 
 async function boot() {
   initOverlay();
   let session = null;
   if (apiMode) {
+    bootStatus('Checking your sign-in');
     session = await currentSession();
     if (!session) {
+      bootPause();
       const go = await dialog(`<div class="title" style="text-align:center">Pythonborne</div>
         <p style="line-height:1.6;text-align:center">Sign in to keep your progress on any device and to appear on the leaderboard if you want to.</p>`,
         [{ label: 'Sign in with Google', value: 'google', primary: true, key: 'Enter' }, { label: 'Play without signing in (this browser only)', value: 'local' }]);
-      if (go === 'google') { await signInWithGoogle(); return; }
+      if (go === 'google') { bootStatus('Off to Google sign-in'); await signInWithGoogle(); return; }
     }
   }
+  // with a session these steps call the API server, which may be asleep
+  bootStatus(session ? 'Waking the server' : 'Kindling the bonfire', !!session);
   const p = await initPlatform(session);
+  if (session) bootStatus('Fetching your save', true);
   const [{ state, cloud }] = await Promise.all([loadState(), loadCharacters()]);
   setActivePath(state.path ?? 'python');
   const game = new Phaser.Game({
@@ -38,10 +44,14 @@ async function boot() {
   admin.on = p.isAdmin;
   game.registry.set('admin', admin.on);
   game.scene.add('world', World, true);
+  game.events.once(Phaser.Core.Events.POST_RENDER, () => bootDone());
   // save position periodically and when leaving
   setInterval(() => saveState(state), 15000);
   window.addEventListener('beforeunload', () => saveState(state, true));
   (window as any).__pb = { game, state, minis: (await import('./minigames')).MINIGAMES };
 }
 
-boot();
+boot().catch(err => {
+  console.error(err);
+  bootStatus('The bonfire would not light. Please reload the page');
+});

@@ -291,7 +291,10 @@ export class World extends Phaser.Scene {
     cam.startFollow(this.player, true, 0.15, 0.15);
     cam.setRoundPixels(true);
     this.fitZoom();
-    this.scale.on('resize', () => this.fitZoom());
+    // the scale manager outlives the scene: drop this listener on restart or it piles up
+    const onResize = () => this.fitZoom();
+    this.scale.on('resize', onResize);
+    this.events.once('shutdown', () => this.scale.off('resize', onResize));
 
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys('W,A,S,D,E,UP,DOWN,LEFT,RIGHT,ENTER,ESC,SPACE,C', false) as any;
@@ -2108,7 +2111,8 @@ export class World extends Phaser.Scene {
     else if (a === 'coliseum') later(() => this.coliseum());
     else if (a === 'paths') later(() => this.guard(async () => { const to = await this.choosePath('switch'); if (to) this.walkPath(to, !this.s.paths?.[to]); }));
     else if (a === 'reset' || a === 'import') this.scene.restart({ region: this.s.region ?? firstRegionId(), spawn: 'camp' });
-    else if (a.startsWith('travel:')) this.travel(a.slice(7), 'camp');
+    // after the campfire's guard has finished, so its cleanup can't clear the busy flag travel sets for the fade
+    else if (a.startsWith('travel:')) later(() => this.travel(a.slice(7), 'camp'));
   }
 
   forge(f: Forge) {
@@ -2128,7 +2132,7 @@ export class World extends Phaser.Scene {
         <div class="sect" style="margin-top:4px"><h4>Good to learn before this fight</h4>
           <ul class="study">${study.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
         </div>
-        <details class="prompt-box"><summary>Study prompt for Claude <small>(click to show)</small></summary>
+        <details class="prompt-box"><summary>Study prompt <small>(click to show)</small></summary>
           <textarea class="editor prompt-text" readonly>${esc(studyPrompt(q, this.region))}</textarea>
         </details>
         <div class="row" style="margin-top:8px"><button class="btn copy-prompt">Copy study prompt</button><span class="meta copied"></span></div>
@@ -2187,14 +2191,14 @@ export class World extends Phaser.Scene {
     ta?.addEventListener('keydown', e => e.stopPropagation());
     if (!btn) return;
     btn.onclick = async () => {
-      try { await navigator.clipboard.writeText(text); if (note) note.textContent = 'Copied. Paste it into a new Claude chat.'; }
+      try { await navigator.clipboard.writeText(text); if (note) note.textContent = 'Copied. Paste it into a new chat with any AI assistant.'; }
       catch {
         const d = btn.closest('.panel')?.querySelector('details') as HTMLDetailsElement | null;
         if (d) d.open = true;
         ta?.focus(); ta?.select();
         let ok = false;
         try { ok = document.execCommand('copy'); } catch { /* ignore */ }
-        if (note) note.textContent = ok ? 'Copied. Paste it into a new Claude chat.' : 'Selected. Press Ctrl/Cmd+C to copy.';
+        if (note) note.textContent = ok ? 'Copied. Paste it into a new chat with any AI assistant.' : 'Selected. Press Ctrl/Cmd+C to copy.';
       }
     };
   }

@@ -139,7 +139,7 @@ export interface Region {
   style?: 'wild' | 'castle' | 'cavern';
   /** battle arena scene for camps and the boss */
   scene?: string;
-  /** what the region teaches, used in the Claude study prompt */
+  /** what the region teaches, used in the study prompt */
   subject?: string;
   /** entry text shown when you arrive */
   tagline?: string;

@@ -11,6 +11,7 @@ Words used here:
 from __future__ import annotations
 
 import asyncio
+import math
 import random
 import re
 import secrets
@@ -110,9 +111,11 @@ class Session:
     def role_of(self, pid: str) -> str | None:
         return HOST if pid == self.host else PHANTOM if pid == self.phantom else None
 
-    async def send_role(self, role: str, msg: dict) -> None:
+    async def send_role(self, role: str, msg: dict, remember: bool = True) -> None:
         if role == PHANTOM and not self.phantom_alive:
             return
+        if remember and self.encounter is not None:
+            self.encounter.remember(role, msg)
         c = self.hub.conns.get(self.pid(role))
         if c and c.session is self:
             await c.send(msg)
@@ -147,6 +150,9 @@ class Session:
         await self.send_role(PHANTOM, {"t": "ended", "reason": "phantom_died", "embers": self.embers, "summary": self.summary()})
         await self.send_role(HOST, {"t": "peer_gone", "reason": "phantom_died"})
         self.phantom_alive = False
+        t = self.gone.pop(self.phantom, None)  # its reconnect wait, if it was offline: nothing left to wait for
+        if t and t is not asyncio.current_task():
+            t.cancel()
         self.hub.detach(self.phantom, self)
 
     async def encounter_over(self, enc: Encounter) -> None:
@@ -162,6 +168,18 @@ class Session:
             await self.hub.end(self, "victory")
         elif not self.phantom_alive:
             await self.hub.end(self, "phantom_died")
+
+
+def as_int(v: Any, default: int) -> int:
+    """A number from a client message; anything odd (text, lists, Infinity) gives the default."""
+    try:
+        return int(v or default)
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
+def as_dict(v: Any) -> dict:
+    return dict(v) if isinstance(v, dict) else {}
 
 
 def clean_handle(h: Any) -> str:
@@ -198,8 +216,9 @@ class Hub:
         self.conns[pid] = conn
         if old:
             await old.send({"t": "replaced"})
-        await conn.send({"t": "hello", "id": pid, "presets": C.QUICK_CHAT})
         s = self.sessions.get(pid)
+        # in_session false tells a game that came back after its session ended (while it was offline) to let go of it
+        await conn.send({"t": "hello", "id": pid, "presets": C.QUICK_CHAT, "in_session": bool(s and not s.ended)})
         if s and not s.ended:
             t = s.gone.pop(pid, None)
             if t:
@@ -207,6 +226,11 @@ class Hub:
             conn.session = s
             await conn.send(self.session_msg(s, s.role_of(pid)))
             await s.send_role(PHANTOM if s.role_of(pid) == HOST else HOST, {"t": "peer_back"})
+            e = s.encounter
+            if e:
+                async with e.lock:
+                    if s.encounter is e:
+                        await e.resync(s.role_of(pid))
         return conn
 
     async def disconnect(self, pid: str, ws: Sender) -> None:
@@ -225,7 +249,20 @@ class Hub:
             async def give_up():
                 await asyncio.sleep(C.RECONNECT_GRACE)
                 s.gone.pop(pid, None)
-                if pid not in self.conns:
+                if pid in self.conns or s.ended:
+                    return
+                if s.role_of(pid) == PHANTOM:
+                    if not s.phantom_alive:
+                        return  # already sent home (fell while offline)
+                    e = s.encounter
+                    if e:
+                        # a phantom lost mid-fight goes home like one that leaves: the host fights on alone
+                        async with e.lock:
+                            if s.encounter is e and not s.ended and s.phantom_alive:
+                                e.rescale_for_solo()
+                                await s.phantom_down()
+                                return
+                if not s.ended and (s.role_of(pid) == HOST or s.phantom_alive):
                     await self.end(s, "disconnected")
 
             s.gone[pid] = asyncio.create_task(give_up())
@@ -261,11 +298,8 @@ class Hub:
                 await self.push_online()
             return
         def num(k: str, d: int) -> int:
-            try:
-                return int(msg.get(k) or d)
-            except (TypeError, ValueError):
-                return d
-        self.online[pid] = Presence(pid, clean_handle(msg.get("handle")), num("level", 1), dict(msg.get("look") or {}),
+            return as_int(msg.get(k), d)
+        self.online[pid] = Presence(pid, clean_handle(msg.get("handle")), num("level", 1), as_dict(msg.get("look")),
                                     str(msg.get("area", "python-core"))[:40], max(10, min(2000, num("max_hp", 100))), bool(msg.get("pyre")))
         await self.push_online()
 
@@ -284,7 +318,7 @@ class Hub:
         if not await self.store.reached(target, me.area):
             return await self.conns[host].send({"t": "summon_fail", "target": target, "reason": "unreached"})
         profile = {"handle": me.handle, "look": me.look, "level": me.level}
-        p = Pending(host, target, me.area, dict(msg.get("world") or {}), profile, via="call")
+        p = Pending(host, target, me.area, as_dict(msg.get("world")), profile, via="call")
         self.pending[target] = p
         await self.conns[target].send({"t": "summon_req", "from": host, "area": me.area, **profile, "seconds": C.SUMMON_TIMEOUT, "via": "call"})
         await self.push_online()
@@ -315,8 +349,8 @@ class Hub:
         if not await self.store.reached(pid, area):
             return await self.err(pid, "unreached", "You can only plant a flame in a land you have reached.")
         await self.extinguish(pid, push=False)
-        self.flames.setdefault(area, {})[pid] = Flame(pid, area, clean_handle(msg.get("handle")), dict(msg.get("look") or {}),
-                                                      int(msg.get("level") or 1), max(10, min(2000, int(msg.get("max_hp") or 100))))
+        self.flames.setdefault(area, {})[pid] = Flame(pid, area, clean_handle(msg.get("handle")), as_dict(msg.get("look")),
+                                                      as_int(msg.get("level"), 1), max(10, min(2000, as_int(msg.get("max_hp"), 100))))
         await self.conns[pid].send({"t": "planted", "area": area})
         await self.push_flames(area)
         await self.push_online()
@@ -348,8 +382,8 @@ class Hub:
             return await self.err(host, "busy", "You are already summoning someone.")
         if not area or not flame or target in self.pending or target in self.sessions or target not in self.conns:
             return await self.conns[host].send({"t": "summon_fail", "target": target, "reason": "gone"})
-        profile = {"handle": clean_handle(msg.get("handle")), "look": dict(msg.get("look") or {}), "level": int(msg.get("level") or 1)}
-        p = Pending(host, target, area, dict(msg.get("world") or {}), profile)
+        profile = {"handle": clean_handle(msg.get("handle")), "look": as_dict(msg.get("look")), "level": as_int(msg.get("level"), 1)}
+        p = Pending(host, target, area, as_dict(msg.get("world")), profile)
         self.pending[target] = p
         await self.conns[target].send({"t": "summon_req", "from": host, "area": area, **profile, "seconds": C.SUMMON_TIMEOUT})
         await self.push_flames(area)
@@ -390,7 +424,8 @@ class Hub:
         if p.via == "call" and target in self.online:
             pr = self.online[target]
             flame = Flame(target, p.area, pr.handle, pr.look, pr.level, pr.max_hp)
-        if not flame or p.host not in self.conns or target not in self.conns or p.host in self.sessions:
+        # either of them may have joined another session meanwhile (the target can be hosting one of its own)
+        if not flame or p.host not in self.conns or target not in self.conns or p.host in self.sessions or target in self.sessions:
             if p.host in self.conns:
                 await self.conns[p.host].send({"t": "summon_fail", "target": target, "reason": "gone"})
             return
@@ -451,6 +486,8 @@ class Hub:
                 pos = {"x": float(msg["x"]), "y": float(msg["y"]), "f": str(msg.get("f", "down"))[:6], "m": bool(msg.get("m"))}
             except (KeyError, TypeError, ValueError):
                 return
+            if not (math.isfinite(pos["x"]) and math.isfinite(pos["y"])):
+                return  # NaN / Infinity would reach the other browser as JSON it can't parse
             await s.send_role(other, {"t": "peer_pos", **pos})
         elif t == "quick":
             i = msg.get("preset")
@@ -467,8 +504,13 @@ class Hub:
         elif t == "leave":
             if role == PHANTOM and s.encounter:
                 # leaving mid-fight is like falling: the host fights on alone
-                s.encounter.rescale_for_solo()
-                await s.phantom_down()
+                e = s.encounter
+                async with e.lock:
+                    if s.encounter is e and s.phantom_alive:
+                        e.rescale_for_solo()
+                        await s.phantom_down()
+                    elif not s.ended and s.phantom_alive:
+                        await self.end(s, "phantom_left")
             else:
                 await self.end(s, "host_left" if role == HOST else "phantom_left")
         elif t == "enc_start" and role == HOST:
@@ -476,24 +518,27 @@ class Hub:
         elif s.encounter:
             try:
                 n = int(msg.get("n") or 0)
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 return
             e = s.encounter
-            if t == "answer":
-                try:
-                    await e.answer(role, n, int(msg.get("option", -1)))
-                except (TypeError, ValueError):
-                    return
-            elif t == "ready":
-                await e.ready_up(role, n)
-            elif t == "use_charge":
-                await e.use_charge(role, n)
-            elif t == "editor":
-                await e.editor(role, msg)
-            elif t == "code_result":
-                await e.code_result(role, n, bool(msg.get("ok")), str(msg.get("output", "")))
-            elif t == "flee" and role == HOST:
-                await e.flee()
+            async with e.lock:
+                if s.encounter is not e:
+                    return  # the fight ended while this message waited its turn
+                if t == "answer":
+                    try:
+                        await e.answer(role, n, int(msg.get("option", -1)))
+                    except (TypeError, ValueError, OverflowError):
+                        return
+                elif t == "ready":
+                    await e.ready_up(role, n)
+                elif t == "use_charge":
+                    await e.use_charge(role, n)
+                elif t == "editor":
+                    await e.editor(role, msg)
+                elif t == "code_result":
+                    await e.code_result(role, n, bool(msg.get("ok")), str(msg.get("output", "")))
+                elif t == "flee" and role == HOST:
+                    await e.flee()
 
     async def start_encounter(self, s: Session, msg: dict) -> None:
         if s.encounter:
@@ -502,10 +547,7 @@ class Hub:
         c = load()
 
         def num(k: str, default: int = 1) -> int:
-            try:
-                return int(msg.get(k) or default)
-            except (TypeError, ValueError):
-                return default
+            return as_int(msg.get(k), default)
 
         rng = random.Random(self.rng.random())
         common = dict(host_hp=num("hp"), host_max=num("max"), dmg=num("dmg"), hit=num("hit"))
@@ -518,8 +560,9 @@ class Hub:
         elif kind == "custom":
             # any other fight in the land (map guardians, review phantoms, mimics, hidden spirits, wardens):
             # the host's game names the questions, the server owns their answers
-            ids = [str(i) for i in (msg.get("qids") or [])][:80]
-            hard = [str(i) for i in (msg.get("hard") or [])][:80]
+            qids, hard_ids = msg.get("qids"), msg.get("hard")
+            ids = [str(i) for i in (qids if isinstance(qids, list) else [])][:80]
+            hard = [str(i) for i in (hard_ids if isinstance(hard_ids, list) else [])][:80]
             pool = [c.mcq[i] for i in ids if i in c.mcq]
             if not pool:
                 return await self.err(s.host, "encounter", "That fight can't be shared.")
@@ -535,7 +578,8 @@ class Hub:
             "art": art if isinstance(art, dict) and len(str(art.get("data", ""))) < 30_000 else None,
             "scene": str(msg.get("scene", ""))[:20], "subtitle": str(msg.get("subtitle", ""))[:80],
         }
-        await s.encounter.start()
+        async with s.encounter.lock:
+            await s.encounter.start()
 
     async def chat(self, s: Session, pid: str, role: str | None, msg: dict) -> None:
         if not self.chat_allowed(s):
@@ -562,7 +606,11 @@ class Hub:
             await self.conns[pid].send({"t": "error", "code": code, "text": text})
 
     # ---------- dispatch ----------
-    async def handle(self, pid: str, msg: dict) -> None:
+    async def handle(self, pid: str, msg: dict, ws: Sender | None = None) -> None:
+        if ws is not None:
+            c = self.conns.get(pid)
+            if c is None or c.ws is not ws:
+                return  # an older socket of a player who connected again (another tab): it no longer speaks for them
         t = msg.get("t")
         if t == "plant":
             await self.plant(pid, msg)

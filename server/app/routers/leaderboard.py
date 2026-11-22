@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends
+import json
+
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,6 +15,8 @@ router = APIRouter(prefix="/v1", tags=["leaderboard"])
 ALLOWED = {"handle", "startedAt", "lands", "furthest", "wyrm", "elderhorn", "golds", "level", "lastAt", "updatedAt", "duelWins", "duelPace", "duelAcc"}
 # each path (separate world) has its own board: the same fields, minus the handle, per path
 PATHS = {"python", "angular"}
+# the board is public and read whole; a real entry is well under 2 KB
+MAX_ENTRY_BYTES = 16_000
 
 
 def clean_paths(raw: object) -> dict:
@@ -46,6 +50,12 @@ async def set_entry(body: LeaderboardIn, player: Player = Depends(current_player
     if isinstance(entry.get("handle"), str):
         entry["handle"] = entry["handle"][:24]
         player.handle = entry["handle"]
+    try:
+        size = len(json.dumps(entry, allow_nan=False))
+    except ValueError:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "entry has NaN or Infinity") from None
+    if size > MAX_ENTRY_BYTES:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "entry too large")
     if row is None:
         session.add(LeaderboardEntry(player_id=player.id, entry=entry))
     else:
