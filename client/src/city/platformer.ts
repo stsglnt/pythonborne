@@ -639,7 +639,7 @@ export function playDescent(hero: HTMLCanvasElement, th: CityTheme = ETERNAL_CIT
       g.fillStyle = '#4a4458'; g.fillRect(VW / 2 - 34, ly, 68, 6);
       g.fillStyle = '#6a6480'; g.fillRect(VW / 2 - 34, ly, 68, 2);
       g.fillStyle = `rgba(${th.trap.glow},${0.4 + 0.3 * Math.sin(t * 4)})`; g.fillRect(VW / 2 - 20, ly + 2, 40, 2);
-      g.drawImage(hero, 0, 0, HF, HF, VW / 2 - 16, ly - 32, 32, 32);
+      g.drawImage(hero, 0, 0, HF, HF, VW / 2 - 12, ly - 24, 24, 24);
       // title
       if (t > 4.6) {
         const a = Math.min(1, (t - 4.6) / 1.2) * (t > 7.6 ? Math.max(0, 1 - (t - 7.6)) : 1);

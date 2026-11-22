@@ -276,7 +276,7 @@ function race(o: DuelSetup, rival: Rival, qs: McqQuestion[], head: number): Prom
       const ox = st.lunge * 10 * dir - st.hit * 6 * dir + (st.hit > 0 ? (Math.random() - 0.5) * 3 : 0);
       const bob = Math.sin(t * 4 + (who === 'me' ? 0 : 1.5)) * 1;
       g.globalAlpha = 0.35; g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, GY + 1, 14, 3, 0, 0, 7); g.fill(); g.globalAlpha = 1;
-      const size = 40, dx = Math.round(x + ox - size / 2), dy = Math.round(GY - size + bob);
+      const size = 48, dx = Math.round(x + ox - size / 2), dy = Math.round(GY - size + bob);
       if (who === 'me') {
         const fr = 4 + (Math.floor(t * 4) % 2);
         g.drawImage(o.hero, fr * HF, 0, HF, HF, dx, dy, size, size);

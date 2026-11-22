@@ -31,7 +31,7 @@ import { funFacts, breaks, tomePools, type Tip } from '../content/tips';
 import { highlight } from '../ui/overlay';
 import { GEAR, LAYER_ORDER, checkGear, makeGearStrip, gearList, gearTex, type GearDef } from '../game/gear';
 import { composeHero, currentLook, heroCanvas, TOWER_COSMETICS } from '../game/look';
-import { HF } from '../art/hero';
+import { HF, HERO_ORIGIN_Y } from '../art/hero';
 import { openCharacter } from '../ui/character';
 import { studyPrompt } from '../content/prompt';
 import { Fauna } from './fauna';
@@ -392,7 +392,7 @@ export class World extends Phaser.Scene {
     if (!this.textures.exists('dragon-ai')) add('dragon-ai', makeGlidecar(), 32);
     const p = (key: string, w: number, scale: number) => toDataUrl(this.canvases[key], 0, 0, w, w, scale);
     this.portraits = {
-      hero: p('hero', HF, 2),
+      hero: p('hero', HF, 3),
       snake: p('enemy-snake', 16, 6), imp: p('enemy-imp', 16, 6), golem: p('enemy-golem', 16, 6), slime: p('enemy-slime', 16, 6), wizard: p('enemy-wizard', 16, 6),
       phantom: p('phantom', 16, 6), serpent: p('boss-serpent', 48, 3), hoarder: p('boss-hoarder', 48, 3),
       mimic: toDataUrl(this.canvases['chest'], 32, 0, 16, 16, 6),
@@ -666,12 +666,12 @@ export class World extends Phaser.Scene {
   }
 
   /**
-   * The hero is 32 px tall with its feet at the bottom of the frame; the sprite's position is a
-   * point just above the feet, where the 10x7 collision box starts. `lift` raises the picture
-   * (riding, flying) without moving the box.
+   * The hero frame has the feet on its bottom row; the sprite's position is a point just above
+   * the feet, where the 10x7 collision box starts. `lift` raises the picture (riding, flying)
+   * without moving the box.
    */
   liftHero(lift: number) {
-    this.player.setOrigin(0.5, 0.75 + lift / HF).setOffset(HF / 2 - 5, HF * 0.75 + 1 + lift);
+    this.player.setOrigin(0.5, HERO_ORIGIN_Y + lift / HF).setOffset(HF / 2 - 5, HF * HERO_ORIGIN_Y + 1 + lift);
   }
 
   toggleRide() {

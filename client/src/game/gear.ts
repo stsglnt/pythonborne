@@ -150,24 +150,24 @@ export function checkGear(s: SaveState): GearDef[] {
   return earned;
 }
 
-// ---------- overlay art (16 frames, same order as the hero strip, 32 px; see art/hero.ts) ----------
+// ---------- overlay art (16 frames, same order as the hero strip; see art/hero.ts) ----------
 // Python and Neon paths: the satchel. The Try/Except Shield has no layer any more: shields are a
 // wardrobe slot now (look.shield). The Angular path keeps its flintlock in the off hand.
 const pal: Palette = { k: '#2b1d2e', S: '#d0d8e4', s: '#8b9bb4', w: '#8a5a2e', W: '#b07a40', r: '#c0392b' };
 const satchel = {
-  down: { x: 7, y: 22, rows: ['.kkk.', 'kwWwk', 'kwwwk', 'kWwwk', '.kkk.'] },
-  up: { x: 20, y: 22, rows: ['.kkk.', 'kwWwk', 'kwwwk', 'kwwwk', '.kkk.'] },
-  side: { x: 9, y: 22, rows: ['.kkk.', 'kwWwk', 'kwwwk', 'kWwwk', '.kkk.'] },
+  down: { x: 5, y: 15, rows: ['.kk.', 'kwWk', 'kwwk', '.kk.'] },
+  up: { x: 15, y: 15, rows: ['.kk.', 'kwWk', 'kwwk', '.kk.'] },
+  side: { x: 6, y: 15, rows: ['.kk.', 'kwWk', 'kwwk', '.kk.'] },
 };
 const pistol = {
-  down: { x: 20, y: 21, rows: ['.kkkk.', 'kSSSSk', '.kwkk.', '.kwk..', '..k...'] },
-  up: { x: 6, y: 21, rows: ['.kkkk.', 'ksSSSk', '..kkwk', '...kwk', '....k.'] },
-  side: { x: 16, y: 21, rows: ['kkkkkk.', 'kSSSSSk', '.kkwwk.', '...kwk.', '....k..'] },
+  down: { x: 15, y: 15, rows: ['kkkkk', 'kSSSk', '.kwk.', '..k..'] },
+  up: { x: 4, y: 15, rows: ['kkkkk', 'ksSSk', '..kwk', '...k.'] },
+  side: { x: 12, y: 15, rows: ['kkkkk.', 'kSSSSk', '.kkwk.', '...k..'] },
 };
 const vials = {
-  down: { x: 11, y: 21, rows: ['kkkkkkkkkk', 'kwrkrkrkwk', '.k.k.k.k..'] },
-  up: { x: 11, y: 22, rows: ['kkkkkkkkkk', 'kwwwwwwwwk'] },
-  side: { x: 11, y: 22, rows: ['kkkkkk', 'kwrkrk', '.k.k..'] },
+  down: { x: 8, y: 16, rows: ['kkkkkkkk', 'kwrkrkwk'] },
+  up: { x: 8, y: 16, rows: ['kkkkkkkk', 'kwwwwwwk'] },
+  side: { x: 8, y: 16, rows: ['kkkkkk', 'kwrkrk'] },
 };
 const LAYERS: Record<string, typeof satchel> = { satchel };
 const LAYERS_NG: Record<string, typeof satchel> = { 'try-shield': pistol, satchel: vials };

@@ -144,7 +144,7 @@ const box = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: nu
 };
 function heroAt(g: CanvasRenderingContext2D, hero: HTMLCanvasElement, frame: number, x: number, y: number, size: number, blink: boolean) {
   if (blink && Math.floor(performance.now() / 80) % 2) return;
-  size = HF; // the 32 px hero is drawn 1:1 so its pixels stay crisp
+  size = HF; // the hero is drawn 1:1 so its pixels stay crisp
   g.drawImage(hero, frame * HF, 0, HF, HF, Math.round(x - size / 2), Math.round(y - size), size, size);
 }
 function coinAt(g: CanvasRenderingContext2D, th: Theme, x: number, y: number, s: number, t: number) {

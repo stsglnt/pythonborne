@@ -3,6 +3,7 @@
 // perspective floor. Also runs the hit / hurt / magic effects.
 
 import { rng } from '../art/pixel';
+import { HF } from '../art/hero';
 
 export type SceneKind = 'forest' | 'autumn' | 'rot' | 'colosseum' | 'mist' | 'vault' | 'athenaeum' | 'golden' | 'storm' | 'depths' | 'frost' | 'forge' | 'bloomwood' | 'cloudreach' | 'eternal'
   | 'lamplit' | 'cathedral' | 'painted' | 'choir' | 'hamlet' | 'wharf' | 'clinic' | 'clocktower' | 'oldward'
@@ -154,8 +155,8 @@ export class Arena {
     return { x: this.vx - (this.foe.w * s) / 2, y: feet - this.foe.h * s, w: this.foe.w * s, h: this.foe.h * s, s, feet };
   }
   heroPos() {
-    const s = Math.max(2, Math.round((this.stage.h * 0.3) / 32) * 2); // even, so the 32 px hero scales by whole pixels
-    const w = 16 * s;
+    const k = Math.max(1, Math.round((this.stage.h * 0.3) / HF)); // whole-pixel scale for the hero frame
+    const w = HF * k, s = w / 16; // s: one old 16 px hero pixel, used to place the sword
     return { x: Math.round(this.stage.x + this.stage.w * 0.24 - w / 2), y: Math.round(this.stage.y + this.stage.h - w - this.stage.h * 0.04), s, w };
   }
 

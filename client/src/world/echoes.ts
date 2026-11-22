@@ -4,8 +4,8 @@
 import Phaser from 'phaser';
 import type { World } from './World';
 import { platform, type EchoRec } from '../platform';
-import { composeHero, currentLook, DEFAULT_LOOK, heroCanvas, type Look } from '../game/look';
-import { HF } from '../art/hero';
+import { composeHero, currentLook, DEFAULT_LOOK, heroCanvas, HEAD, CHEST, LEGS, SKIN, HAIR, HAIR_COLOR, type Cosmetic, type Look } from '../game/look';
+import { HF, HERO_ORIGIN_Y } from '../art/hero';
 import { LAYER_ORDER } from '../game/gear';
 import { isOpen } from '../ui/overlay';
 import { MAP_W, MAP_H, isBlocked } from './map';
@@ -118,14 +118,16 @@ export class EchoLayer {
       // nobody else has walked this land yet: an older echo, walking off somewhere from near you
       const start = { x: Math.round(px / TS - 0.5) + Phaser.Math.Between(-4, 4), y: Math.round((py + 4) / TS - 0.5) + Phaser.Math.Between(-4, 4) };
       const pts = synthWalk((x, y) => isBlocked(w.grid, x, y), MAP_W, MAP_H, start, Math.random);
-      if (pts && Math.hypot(pts[0][0] - px, pts[0][1] - py) > 50) { rec = { kind: 'walk', every: WALK_EVERY, points: pts, look: {} }; from = 0; }
+      if (pts && Math.hypot(pts[0][0] - px, pts[0][1] - py) > 50) { rec = { kind: 'walk', every: WALK_EVERY, points: pts, look: strangerLook(currentLook(w.s)) }; from = 0; }
     }
     if (!rec) { this.nextAt = w.time.now + 20_000; return; } // nothing nearby this time: look again soon
     this.used.add(rec);
     if (this.used.size >= this.pool.length) this.used.clear();
+    // never meet a copy of yourself: an echo dressed exactly like you gets other clothes
+    if (sameLook(rec.look, currentLook(w.s))) rec.look = strangerLook(currentLook(w.s));
     const tex = this.texture(rec.look);
     const p = rec.points[from];
-    const spr = w.add.sprite(p[0], p[1], tex, '0').setOrigin(0.5, 0.75).setAlpha(0);
+    const spr = w.add.sprite(p[0], p[1], tex, '0').setOrigin(0.5, HERO_ORIGIN_Y).setAlpha(0);
     this.ghosts.push({ rec, t: from * rec.every, spr, tex, fade: 0, leaving: false, life: 0 });
   }
 
@@ -189,8 +191,25 @@ export function cityEchoes(w: World, area: string): { echoes?: () => Promise<Cit
   if (w.observer || w.ghost) return {};
   return {
     echoes: p.echoes ? async () => (await p.echoes!(area, 'run'))
-      .filter(r => Array.isArray(r.points)).map(r => ({ hero: paleStrip(heroStrip(w, r.look ?? {})), every: r.every, points: r.points })) : undefined,
+      .filter(r => Array.isArray(r.points)).map(r => ({ hero: paleStrip(heroStrip(w, sameLook(r.look ?? {}, currentLook(w.s)) ? strangerLook(currentLook(w.s)) : r.look ?? {})), every: r.every, points: r.points })) : undefined,
     recorded: p.kind === 'api' && p.addEcho ? points => { void p.addEcho!(area, { kind: 'run', every: RUN_EVERY, points, look: echoLook(w) }); } : undefined,
+  };
+}
+
+const LOOK_KEYS = ['base', 'head', 'chest', 'legs', 'shield', 'skin', 'hair', 'hairColor'] as const;
+function sameLook(look: Record<string, unknown>, mine: Look): boolean {
+  const l = { ...DEFAULT_LOOK, ...(look as Partial<Look>) };
+  return LOOK_KEYS.every(k => l[k] === mine[k]);
+}
+/** a random outfit from always-available pieces that differs from yours in hair colour, chest and legs */
+export function strangerLook(mine: Look): Record<string, unknown> {
+  const pick = (list: Cosmetic[], not: string) => {
+    const ok = list.filter(c => !c.unlock && !c.legacy && !c.path && c.id !== not);
+    return ok[Math.floor(Math.random() * ok.length)]?.id ?? not;
+  };
+  return {
+    base: 'custom', head: pick(HEAD, mine.head), chest: pick(CHEST, mine.chest), legs: pick(LEGS, mine.legs), shield: 'none',
+    skin: pick(SKIN, ''), hair: pick(HAIR, ''), hairColor: pick(HAIR_COLOR, mine.hairColor),
   };
 }
 

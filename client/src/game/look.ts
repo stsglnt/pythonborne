@@ -7,7 +7,7 @@
 import type { SaveState } from './state';
 import { canvas, type Palette } from '../art/pixel';
 import { heroPal } from '../art/sprites';
-import { HF, drawHeroFrame, type HeroParts, type HeroLayer } from '../art/hero';
+import { HF, drawHeroFrame, type HeroParts, type HeroLayer, type ShieldShape } from '../art/hero';
 import { CHAR_SHEETS } from '../art/chars';
 import { MONSTER_SHEETS } from '../art/monsters';
 import { PATHS } from '../content';
@@ -53,7 +53,7 @@ export interface Cosmetic {
   /** head pieces that cover the hair (helms and hoods) */
   helmet?: boolean;
   /** which drawn shape it uses (head: helm / hood / hat; chest: coat; legs: greaves; hair: long) */
-  shape?: 'helm' | 'hood' | 'hat' | 'coat' | 'greaves' | 'long' | 'buckler' | 'kite';
+  shape?: 'helm' | 'hood' | 'hat' | 'coat' | 'greaves' | 'long' | ShieldShape;
   /** drawn for the old 16 px hero, not redrawn yet: hidden from the wardrobe, drawn as the default */
   legacy?: boolean;
 }
@@ -200,6 +200,10 @@ export const SHIELD: Cosmetic[] = [
   { id: 'none', name: 'No Shield', desc: 'Both hands free.' },
   { id: 'buckler', name: 'Oak Buckler', desc: 'Small, round and iron-rimmed. Turns aside the odd off-by-one.', shape: 'buckler' },
   { id: 'kite', name: 'Kite Shield', desc: 'Tall steel with a gold sigil. It covers you from shoulder to shin.', shape: 'kite' },
+  { id: 'py-shield', name: 'Serpent Crest Shield', desc: 'Two serpents, blue and gold, coiled around each other. Every Pythonista knows the sign.', shape: 'python',
+    unlock: { boss: 'pc-ouroboros', hint: 'Fell Ouroboros' } },
+  { id: 'ng-shield', name: 'Crimson Crest Shield', desc: 'A red crest with a white A, the sign every hunter of the Ward fights under.', shape: 'angular', path: 'angular',
+    unlock: { boss: 'js-boss', hint: 'Fell Vicar Hoistwell' } },
 ];
 
 export const BASES: Cosmetic[] = [
@@ -251,7 +255,7 @@ export function isUnlocked(s: SaveState, c: Cosmetic, _campIds?: string[]): bool
 
 export function currentLook(s: SaveState): Look {
   const look = { ...DEFAULT_LOOK, ...(s.look ?? {}) };
-  // the Try/Except Shield used to be drawn on the hero: old saves start with the kite shield on
+  // the Try/Except Shield used to be drawn on the hero: old saves start with a shield on
   if (!s.look?.shield && s.gear?.['try-shield'] && (s.path ?? 'python') !== 'angular') look.shield = 'kite';
   return look;
 }
@@ -268,7 +272,7 @@ export function heroParts(look: Look): HeroParts {
     head: head.shape === 'helm' || head.shape === 'hood' || head.shape === 'hat' ? head.shape : 'hair',
     torso: drawn(CHEST, look.chest).shape === 'coat' ? 'coat' : 'tunic',
     legs: drawn(LEGS, look.legs).shape === 'greaves' ? 'greaves' : 'trousers',
-    shield: shield.shape === 'buckler' || shield.shape === 'kite' ? shield.shape : undefined,
+    shield: shield.shape === 'buckler' || shield.shape === 'kite' || shield.shape === 'python' || shield.shape === 'angular' ? shield.shape : undefined,
   };
 }
 
@@ -289,12 +293,12 @@ export function composeHero(target: HTMLCanvasElement, look: Look, gearLayers: (
   ctx.clearRect(0, 0, target.width, target.height);
   const sheet = look.base !== 'custom' ? sheetImg.get(look.base) : undefined;
   if (sheet) {
-    // ready-made 16 px characters, doubled to the hero's size. Frames 0-7: down A/B, up A/B,
-    // right A/B, left A/B; 8-15 the second half of each walk cycle
+    // ready-made 16 px characters, kept at their own size, feet on the bottom row. Frames 0-7:
+    // down A/B, up A/B, right A/B, left A/B; 8-15 the second half of each walk cycle
     const col = [0, 0, 1, 1, 3, 3, 2, 2];
     for (let i = 0; i < 16; i++) {
       const f = i % 8, row = (f % 2) + (i >= 8 ? 2 : 0);
-      ctx.drawImage(sheet, col[f] * 16, row * 16, 16, 16, i * HF, 0, HF, HF);
+      ctx.drawImage(sheet, col[f] * 16, row * 16, 16, 16, i * HF + (HF - 16) / 2, HF - 16, 16, 16);
     }
     return;
   }
@@ -313,10 +317,11 @@ export function previewItem(slot: Slot, item: Cosmetic, look: Look, scale = 4): 
   if (slot !== 'base') l.base = 'custom';
   const [c] = canvas(HF, HF);
   composeHero(c, l, []);
-  const size = 16 * scale;
+  // the grid cell is 16*scale px; draw the hero at the largest whole-pixel scale that fits
+  const size = 16 * scale, k = Math.max(1, Math.floor(size / HF)), d = HF * k;
   const [out, octx] = canvas(size, size);
   octx.imageSmoothingEnabled = false;
-  octx.drawImage(c, 0, 0, HF, HF, 0, 0, size, size);
+  octx.drawImage(c, 0, 0, HF, HF, Math.floor((size - d) / 2), size - d, d, d);
   return out.toDataURL();
 }
 
