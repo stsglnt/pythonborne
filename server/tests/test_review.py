@@ -57,3 +57,22 @@ async def test_save_with_nan_is_rejected_not_500(as_user):
         assert r.status_code == 422
         assert (await c.get("/v1/me/save")).status_code == 404
 
+
+@pytest.mark.asyncio
+async def test_leaderboard_entry_with_nan_is_rejected(as_user):
+    async with as_user("alice") as c:
+        r = await c.put("/v1/me/leaderboard", content='{"on": true, "entry": {"handle": "A", "lands": NaN}}',
+                        headers={"Content-Type": "application/json"})
+        assert r.status_code == 422
+    async with as_user(None) as c:
+        r = await c.get("/v1/leaderboard")
+    assert r.status_code == 200 and r.json() == []
+
+
+@pytest.mark.asyncio
+async def test_leaderboard_entry_size_is_capped(as_user):
+    async with as_user("alice") as c:
+        r = await c.put("/v1/me/leaderboard", json={"on": True, "entry": {"handle": "A", "lands": "x" * 100_000}})
+        assert r.status_code == 422
+        assert (await c.get("/v1/leaderboard")).json() == []
+
