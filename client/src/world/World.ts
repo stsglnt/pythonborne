@@ -291,7 +291,10 @@ export class World extends Phaser.Scene {
     cam.startFollow(this.player, true, 0.15, 0.15);
     cam.setRoundPixels(true);
     this.fitZoom();
-    this.scale.on('resize', () => this.fitZoom());
+    // the scale manager outlives the scene: drop this listener on restart or it piles up
+    const onResize = () => this.fitZoom();
+    this.scale.on('resize', onResize);
+    this.events.once('shutdown', () => this.scale.off('resize', onResize));
 
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys('W,A,S,D,E,UP,DOWN,LEFT,RIGHT,ENTER,ESC,SPACE,C', false) as any;
@@ -2108,7 +2111,8 @@ export class World extends Phaser.Scene {
     else if (a === 'coliseum') later(() => this.coliseum());
     else if (a === 'paths') later(() => this.guard(async () => { const to = await this.choosePath('switch'); if (to) this.walkPath(to, !this.s.paths?.[to]); }));
     else if (a === 'reset' || a === 'import') this.scene.restart({ region: this.s.region ?? firstRegionId(), spawn: 'camp' });
-    else if (a.startsWith('travel:')) this.travel(a.slice(7), 'camp');
+    // after the campfire's guard has finished, so its cleanup can't clear the busy flag travel sets for the fade
+    else if (a.startsWith('travel:')) later(() => this.travel(a.slice(7), 'camp'));
   }
 
   forge(f: Forge) {
