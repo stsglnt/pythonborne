@@ -3,15 +3,22 @@ from ..db import SessionLocal
 from ..models import CoopReward, Event, Player, Save
 
 
+FIRST_AREAS = {"python-core", "js-core"}  # each path's first land is open to everyone
+
+
 class DbStore:
     async def reached(self, player_id: str, area: str) -> bool:
-        if area == "python-core":
+        if area in FIRST_AREAS:
             return True
         async with SessionLocal() as db:
             save = await db.get(Save, player_id)
             if save is None:
                 return False
-            return bool((save.data or {}).get("visited", {}).get(area))
+            data = save.data or {}
+            if data.get("visited", {}).get(area):
+                return True
+            # lands of a path the player is not walking right now are kept in a dormant save
+            return any((p or {}).get("visited", {}).get(area) for p in (data.get("paths") or {}).values())
 
     async def credit(self, player_id: str, session_id: str, embers: int, event: str) -> None:
         async with SessionLocal() as db:

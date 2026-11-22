@@ -9,6 +9,7 @@ import { type SaveState, saveState, saving, maxHp } from '../game/state';
 import { game } from '../game/service';
 import { platform } from '../platform';
 import { regionById } from '../content';
+import { itemName } from '../content/keyitems';
 import { isBlocked } from '../world/map';
 import { esc, toast, banner, dialog, layer, closeLayer } from '../ui/overlay';
 import { runCoopBattle, muted } from '../ui/coopBattle';
@@ -98,11 +99,11 @@ export class CoopLayer {
       const f = this.myFlame;
       if (f) { this.w.tweens.add({ targets: f, alpha: 0, scale: 0.2, duration: 500, onComplete: () => this.drawMyFlame() }); this.w.floatText(f.x, f.y - 14, 'flame out', '#9a93a8'); }
       else this.drawMyFlame();
-      toast('Your flame of __init__ went out.');
+      toast(`Your ${itemName('pyre')} went out.`);
     });
     on('summon_req', m => this.request(m));
     on('summon_cancel', () => this.closeCard());
-    on('summon_fail', m => toast(({ declined: 'They declined your summons.', timeout: 'No answer came.', gone: 'They are no longer available.', no_pyre: 'They don\'t carry the Pyre of __init__ yet, so they can\'t be called.', unreached: 'They haven\'t reached this land in their own world yet.' } as Record<string, string>)[m.reason] ?? 'The summons failed.', 3500));
+    on('summon_fail', m => toast(({ declined: 'They declined your summons.', timeout: 'No answer came.', gone: 'They are no longer available.', no_pyre: 'They don\'t carry the summoning item yet, so they can\'t be called.', unreached: 'They haven\'t reached this land in their own world yet.' } as Record<string, string>)[m.reason] ?? 'The summons failed.', 3500));
     on('error', m => { if (m.code !== 'encounter') toast(m.text, 3500); });
     on('session', m => this.sessionStarted(m));
     on('ended', m => this.ended(m));
@@ -194,10 +195,10 @@ export class CoopLayer {
           } else {
             // items
             html += `<div class="sect"><h4>Your items</h4><div class="list">`;
-            html += row(hasPyre ? `<span><b class="gold">Pyre of __init__</b> · ${planted ? `your flame burns at ${esc(land)}'s campfire. Anyone with a mirror here can summon you. A solo fight or leaving the land puts it out.` : 'plant a flame in this land to be summonable here.'}</span><button class="btn tiny" data-a="pyre">${planted ? 'Put out' : 'Plant here'}</button>`
-              : `<span class="muted">Pyre of __init__ · Iterath, the wizard by the first campfire, carries it.</span>`);
-            html += row(hasMirror ? `<span><b class="coop-blue">Mirror of the REPL</b> · ${mirror ? 'raised: flames planted in this land are listed below (and glow by the campfire).' : 'raise it to see who has planted a flame in this land.'}</span><button class="btn tiny" data-a="mirror">${mirror ? 'Lower' : 'Raise'}</button>`
-              : `<span class="muted">Mirror of the REPL · Iterath carries it too.</span>`);
+            html += row(hasPyre ? `<span><b class="gold">${esc(itemName('pyre'))}</b> · ${planted ? `your flame burns at ${esc(land)}'s campfire. Anyone with a mirror here can summon you. A solo fight or leaving the land puts it out.` : 'plant a flame in this land to be summonable here.'}</span><button class="btn tiny" data-a="pyre">${planted ? 'Put out' : 'Plant here'}</button>`
+              : `<span class="muted">${esc(itemName('pyre'))} · the wizard at the first camp carries it.</span>`);
+            html += row(hasMirror ? `<span><b class="coop-blue">${esc(itemName('mirror'))}</b> · ${mirror ? 'raised: flames planted in this land are listed below (and glow by the campfire).' : 'raise it to see who has planted a flame in this land.'}</span><button class="btn tiny" data-a="mirror">${mirror ? 'Lower' : 'Raise'}</button>`
+              : `<span class="muted">${esc(itemName('mirror'))} · the same wizard carries it too.</span>`);
             html += `</div></div>`;
             if (mirror) {
               html += `<div class="sect"><h4>Flames in ${esc(land)}</h4><div class="list">${coop.flames.length ? coop.flames.map(f => row(`<span><b>${esc(f.handle)}</b> <small>level ${f.level}</small></span><button class="btn tiny primary" data-sum="${esc(f.id)}">Summon</button>`)).join('') : row('<span class="muted">No flames here yet. Players who plant one here while you look will show up.</span>')}</div></div>`;
@@ -213,7 +214,7 @@ export class CoopLayer {
               return row(`<span><b>${esc(p.handle)}</b> <small>level ${p.level}</small> · ${esc(where)}${here ? ' <small class="coop-blue">(here)</small>' : ''} · <span class="muted">${esc(STATUS[p.status] ?? p.status)}${p.status === 'flame' && p.flame ? ` in ${esc(regionById(p.flame)?.name ?? p.flame)}` : ''}</span></span>
                 ${callable ? `<button class="btn tiny" data-call="${esc(p.id)}" title="Call them into your world in ${esc(land)} (they must have reached it)">Call here</button>` : ''}`);
             }).join('') : row('<span class="muted">Nobody else is online right now.</span>')}</div>
-            ${!hasMirror ? '<p class="meta">Calling someone into your world needs the Mirror of the REPL; being called needs the Pyre.</p>' : ''}</div>`;
+            ${!hasMirror ? `<p class="meta">Calling someone into your world needs the ${esc(itemName('mirror'))}; being called needs the ${esc(itemName('pyre'))}.</p>` : ''}</div>`;
           }
         }
         html += `<div class="row" style="margin-top:12px"><button class="btn primary" data-a="close"><span class="kbd">Esc</span>Close</button></div>`;
@@ -304,16 +305,16 @@ export class CoopLayer {
       this.ownSprites.push(glow, spr);
       if (fresh === which) {
         spr.setScale(0.1); w.tweens.add({ targets: spr, scale: 1, duration: 450, ease: 'Back.out' });
-        this.plantFx(x, y, glowColor, which === 'flame' ? 'Flame of __init__ planted' : 'Mirror of the REPL raised');
+        this.plantFx(x, y, glowColor, which === 'flame' ? `${itemName('pyre')} lit` : `${itemName('mirror')} raised`);
       }
       const it = { kind: 'sign' as const, x: sp.x, y: sp.y, radius: 1.2, label, act };
       w.interactables.push(it); this.ownIts.push(it);
       if (which === 'flame') this.myFlame = spr;
     };
     if (spots.flame?.area === this.area && (coop.planted === this.area || (coop as any).lastPlant))
-      put(spots.flame, 'coop-flame', 0x4aa0ff, () => 'Your flame of __init__ (put it out)', () => { coop.extinguish(); this.drawMyFlame(); }, 'flame');
+      put(spots.flame, 'coop-flame', 0x4aa0ff, () => `Your ${itemName('pyre')} (put it out)`, () => { coop.extinguish(); this.drawMyFlame(); }, 'flame');
     if (spots.mirror?.area === this.area && coop.mirror === this.area)
-      put(spots.mirror, 'coop-mirror', 0x8fc8ff, () => `Your Mirror of the REPL · ${coop.flames.length} flame${coop.flames.length === 1 ? '' : 's'} (lower it)`, () => { coop.lowerMirror(); this.drawMyFlame(); this.drawFlames(); }, 'mirror');
+      put(spots.mirror, 'coop-mirror', 0x8fc8ff, () => `Your ${itemName('mirror')} · ${coop.flames.length} flame${coop.flames.length === 1 ? '' : 's'} (lower it)`, () => { coop.lowerMirror(); this.drawMyFlame(); this.drawFlames(); }, 'mirror');
   }
 
   /** other players' flames, in a ring around your mirror */

@@ -2,6 +2,7 @@
 // first use, the same runtime as the Forge); short code/command answers are compared as text.
 import type { WriteQuestion } from '../content/types';
 import { loadPyodide, runCode } from './forge';
+import { runJs } from './jsrun';
 
 export interface Grade { ok: boolean; detail: string; unavailable?: boolean }
 
@@ -35,12 +36,16 @@ def __sql(setup, user, sol, probe, ordered):
 `;
 let sqlReady: Promise<any> | null = null;
 
-export function isLoadingNeeded(q: WriteQuestion) { return q.mode !== 'text'; }
+export function isLoadingNeeded(q: WriteQuestion) { return q.mode === 'py' || q.mode === 'sql'; }
 
 export async function grade(q: WriteQuestion, answer: string): Promise<Grade> {
   if (q.mode === 'text') {
     const a = normalize(answer);
     return { ok: !!a && (q.accept ?? [q.solution]).some(x => normalize(x) === a), detail: '' };
+  }
+  if (q.mode === 'js') {
+    const r = await runJs(answer, q.check ?? '');
+    return { ok: r.status === 'pass', detail: r.status === 'pass' ? '' : r.detail };
   }
   try {
     if (q.mode === 'py') {

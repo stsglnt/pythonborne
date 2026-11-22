@@ -92,6 +92,79 @@ export const HERALDS: Herald[] = [
       'Through the rift the storm goes on forever. Fly through it, and the roots will bring you home, or anywhere else.',
     ],
   },
+  // ── The Angular path ──
+  {
+    region: 'js-core', name: 'Doll of the Lamplit Ward', sprite: 'Princess',
+    lines: [
+      'Ah, a hunter. Welcome to the Lamplit Ward, where every lamp burns on JavaScript and nothing else.',
+      'The beasts here are the language itself: values that change type when no one is looking, closures that remember, prototypes, the event loop and its two queues, promises that resolve one tick too late.',
+      'Every framework you will meet later is built on what lives in these streets. Learn them by heart and nothing upstairs will surprise you.',
+      'The gas pipes under the cobbles run to every other land, hunter. Some say a grate here is warm because something below is still burning.',
+    ],
+  },
+  {
+    region: 'ts-cathedral', name: 'Sister Annotata', sprite: 'Monk2',
+    lines: [
+      'Hush. This is the Cathedral of Strict Types, where every value must confess what it is.',
+      'Interfaces and unions, generics that take any shape, utility types, conditional types that pray in ternaries, narrowing, and the tsconfig that holds the whole liturgy together.',
+      'The compiler is the only priest here, and it forgives nothing. That is a mercy, in time.',
+      'Not every confessional has a priest behind it. Some have stairs.',
+    ],
+  },
+  {
+    region: 'hc-quarter', name: 'Madame Cascade', sprite: 'Woman',
+    lines: [
+      'Welcome to the Painted Quarter, dear. Everything here is markup underneath, and paint on top.',
+      'Semantic elements and the DOM, the cascade and specificity, flexbox and grid, responsive layout, how the browser lays out and paints, animation, and the people who browse without a mouse.',
+      'A senior frontend developer is judged here more than they think. Ugly, slow, unreadable pages are always someone\'s fault.',
+      'They keep painting over the walls in this quarter. Sometimes over doors.',
+    ],
+  },
+  {
+    region: 'ng-cathedral', name: 'Choir Elder Decorus', sprite: 'SorcererBlack',
+    lines: [
+      'You hear it? The Choir sings in components. This is the heart of the path: Angular itself.',
+      'Templates and control flow, lifecycle, dependency injection, the router, forms, HttpClient and interceptors, change detection with and without zones, standalone architecture, performance.',
+      'Most interview questions you will ever face about Angular are sung somewhere in this cathedral. Listen to all of them.',
+      'The organ has a chord nobody plays any more. Play it, and see what moves behind the pipes.',
+    ],
+  },
+  {
+    region: 'rx-hamlet', name: 'The Tidewatcher', sprite: 'Eskimo',
+    lines: [
+      'You came down to the hamlet. Here everything arrives in waves, and some waves never stop.',
+      'Observables and their operators, higher-order mapping, combining streams, subjects, errors and retries, and the newer tide: signals, computed and effect, and how the two meet.',
+      'You need not worship every operator. Know which wave to ride, and when to unsubscribe.',
+      'One trapdoor on the pier is rotten through. The water drains under it as if something below were drinking.',
+    ],
+  },
+  {
+    region: 'wp-wharf', name: 'Harbour Clerk Mott', sprite: 'Inspector',
+    lines: [
+      'Papers, please. This is the Fogbound Wharf, where everything the browser sends goes out to sea.',
+      'HTTP and REST, WebSockets and server-sent events, CORS and its preflights, XSS and CSRF, tokens and cookies, and what the browser lets you keep.',
+      'Frontend developers who never come here write apps that leak, break and get blamed on the backend.',
+      'The customs shed is never locked at night. Smugglers know why.',
+    ],
+  },
+  {
+    region: 'qa-clinic', name: 'Nurse Assertia', sprite: 'Villager5',
+    lines: [
+      'Another patient? This is the Clinic of the Last Vigil. We examine code here until it stops lying.',
+      'Unit tests and mocks, testing Angular components, end-to-end runs, linting, refactoring safely, and the devtools you diagnose with.',
+      'Nobody likes the clinic. Everybody needs it the night before a release.',
+      'One ward door is always left ajar. The staff pretend not to notice.',
+    ],
+  },
+  {
+    region: 'ar-clocktower', name: 'The Astral Watchman', sprite: 'Spirit',
+    lines: [
+      'You climbed the Clocktower. From here you can see the whole city, and how its parts were put together.',
+      'Architecture patterns and state management, build tools and monorepos, CI/CD and deployment, Node on the server, and the newest gears: AI in your daily work.',
+      'This is where a senior is told apart from a strong mid. Not by syntax, but by trade-offs.',
+      'At midnight the clock face is not as solid as it looks.',
+    ],
+  },
 ];
 
 export const heraldFor = (region: string) => HERALDS.find(h => h.region === region);

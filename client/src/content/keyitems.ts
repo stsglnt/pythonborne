@@ -1,3 +1,4 @@
+import { activePath } from './index';
 // Key items: owned once, never worn, never lost. The two co-op items come from Iterath,
 // the wizard at the Cradle's first camp. Co-op itself needs the server (see docs/coop-spec.md).
 export interface KeyItem { id: string; name: string; lore: string; use: string }
@@ -16,4 +17,22 @@ export const KEY_ITEMS: KeyItem[] = [
     use: 'Raise it at a land\'s entrance: the flames other wanderers planted there appear, and you can summon one of them into your world.',
   },
 ];
-export const keyItemById = (id: string) => KEY_ITEMS.find(k => k.id === id);
+/** the same two items on the Angular path, as a Lamplit Ward hunter would carry them */
+export const KEY_ITEMS_ANGULAR: KeyItem[] = [
+  {
+    id: 'pyre',
+    name: 'Lantern of constructor()',
+    lore: 'A small lantern of blue glass. Everything in the Ward is new until it has been lit once.',
+    use: 'Light it in a land you have reached. While it burns and you are idle, other hunters can call you into their world as a phantom.',
+  },
+  {
+    id: 'mirror',
+    name: 'Glass of the Console',
+    lore: 'A cracked hand glass that logs whatever you hold up to it.',
+    use: 'Raise it in a land: the lanterns other hunters lit there appear, and you can call one of them into your world.',
+  },
+];
+export const keyItemsFor = (path: string | undefined) => (path === 'angular' ? KEY_ITEMS_ANGULAR : KEY_ITEMS);
+export const keyItemById = (id: string, path?: string) => keyItemsFor(path).find(k => k.id === id);
+/** the name of a key item on the path being played */
+export const itemName = (id: 'pyre' | 'mirror') => keyItemById(id, activePath())?.name ?? id;

@@ -4,7 +4,8 @@
 
 import { rng } from '../art/pixel';
 
-export type SceneKind = 'forest' | 'autumn' | 'rot' | 'colosseum' | 'mist' | 'vault' | 'athenaeum' | 'golden' | 'storm' | 'depths' | 'frost' | 'forge' | 'bloomwood' | 'cloudreach' | 'eternal';
+export type SceneKind = 'forest' | 'autumn' | 'rot' | 'colosseum' | 'mist' | 'vault' | 'athenaeum' | 'golden' | 'storm' | 'depths' | 'frost' | 'forge' | 'bloomwood' | 'cloudreach' | 'eternal'
+  | 'lamplit' | 'cathedral' | 'painted' | 'choir' | 'hamlet' | 'wharf' | 'clinic' | 'clocktower';
 export interface SpriteArt { img: HTMLCanvasElement; sx: number; sy: number; w: number; h: number }
 
 interface Theme {
@@ -39,6 +40,22 @@ const THEMES: Record<SceneKind, Theme> = {
     tree: ['#8a7a5a', '#e0c050', '#fff0b0'], moon: '#fffaf0', tufts: ['#e2e2d4', '#aeae9c'], sil: 'tree' },
   cloudreach: { sky: ['#140c26', '#22163e', '#38225c', '#50347c', '#6e52a0'], far: '#2a1e44', mid: '#1e1634', floor: '#6a6070', floorLine: '#524a58', floorFar: '#4a4250', particle: 'wisps', props: 'ruins', outdoor: true,
     tree: ['#3a3048', '#5a4a6a', '#8a7aa0'], moon: '#e0d0ff', tufts: ['#7e7484', '#564e5c'], sil: 'ruins', lightning: '#c8a0ff' },
+  // ---------- the Angular path: a gothic city under a pale (and later bloody) moon ----------
+  lamplit: { sky: ['#06070c', '#0c0e16', '#141620', '#1e1e2a', '#2a2834'], far: '#121218', mid: '#0c0c12', floor: '#3c3a3e', floorLine: '#2e2c30', floorFar: '#28262a', particle: 'embers', props: 'torches', outdoor: true,
+    tree: ['#141216', '#262328', '#4a4048'], moon: '#f0ead8', tufts: ['#4c4a4e', '#2e2c30'], sil: 'city', bigMoon: 2.2 },
+  cathedral: { sky: ['#0a0a10', '#14141c', '#1e1e28', '#2a2a36', '#383646'], far: '#1a1a22', mid: '#121218', floor: '#4a4844', floorLine: '#3a3834', floorFar: '#34322e', particle: 'motes', props: 'braziers', outdoor: true,
+    tree: ['#151a16', '#232a24', '#3e4a3e'], moon: '#fff4d8', tufts: ['#5c5a54', '#3a3834'], sil: 'castle', bigMoon: 1.8 },
+  painted: { sky: ['#140a12', '#24121e', '#38202c', '#4e2e38', '#683e44'], far: '#26141e', mid: '#1c0e16', floor: '#4e3a40', floorLine: '#3c2c32', floorFar: '#34262a', particle: 'petals', props: 'torches', outdoor: true,
+    tree: ['#1e140e', '#3a4a34', '#5e7050'], moon: '#f8d8c8', tufts: ['#62484e', '#3c2c32'], sil: 'city' },
+  choir: { sky: ['#03040e', '#070a1e', '#0e1434', '#18204e', '#26306a'], far: '#0c1028', mid: '#080a1c', floor: '#2e3448', floorLine: '#22283a', floorFar: '#1e2232', particle: 'stars', props: 'ruins', outdoor: true,
+    tree: ['#121626', '#1c2236', '#4a5a8a'], moon: '#dce6ff', tufts: ['#3c445c', '#22283a'], sil: 'castle', bigMoon: 3 },
+  hamlet: { sky: ['#0a1214', '#121e20', '#1a2a2c', '#26383a', '#344a4a'], far: '#14201e', mid: '#0e1816', floor: '#4a524e', floorLine: '#3a423e', floorFar: '#323a36', particle: 'rain', props: 'torches', outdoor: true,
+    tree: ['#1a2624', '#2a3a36', '#4a6a60'], moon: '#d8f0e8', tufts: ['#5c6660', '#3a423e'], sil: 'ruins', lightning: '#b8fff0' },
+  wharf: { sky: ['#1a1c20', '#24272c', '#30343a', '#3e434a', '#4e545c'], far: '#2a2e34', mid: '#1e2226', floor: '#565a60', floorLine: '#46494e', floorFar: '#3e4146', particle: 'dust', props: 'torches', outdoor: true,
+    tree: ['#1e2124', '#2e3236', '#4e5458'], moon: '#e8eef4', tufts: ['#686c72', '#46494e'], sil: 'city' },
+  clinic: { sky: ['#060a06', '#0c140c', '#142014', '#1e2e1c', '#2a3e26'], far: '#101a10', mid: '#0a120a', floor: '#3e4a3a', floorLine: '#30392c', floorFar: '#2a3226', particle: 'wisps', props: 'braziers', outdoor: false, sil: 'castle', moon: '#d0ffc0' },
+  clocktower: { sky: ['#140406', '#2a080c', '#481014', '#6a1a1c', '#8e2a24'], far: '#24080a', mid: '#1a0608', floor: '#3e2428', floorLine: '#2e1a1e', floorFar: '#28161a', particle: 'embers', props: 'braziers', outdoor: true,
+    tree: ['#1a0a0e', '#2a1418', '#5a2a30'], moon: '#ff6a5a', tufts: ['#523036', '#2e1a1e'], sil: 'castle', bigMoon: 3.2, lightning: '#ffb0a0' },
   // scarlet rot: red sky, crimson ground, withered trees, rising spores
   rot: { sky: ['#1a0606', '#3a0a0a', '#6a1410', '#9a2a14', '#c0461c'], far: '#2a0808', mid: '#3a0c0c', floor: '#5a1e1a', floorLine: '#3e1210', floorFar: '#3a1210', particle: 'spores', props: 'trees', outdoor: true,
     tree: ['#1e0a08', '#521010', '#8a2424'], moon: '#ff9a60', tufts: ['#86352a', '#4a1614'] },

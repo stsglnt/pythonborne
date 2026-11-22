@@ -5,7 +5,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { regions } from '../src/content/index.ts';
+import { ALL_REGIONS as regions, pathOfRegion } from '../src/content/index.ts';
 import { LEGACY_QS, LEGACY_HARD, LEGACY_WRITES } from '../src/content/legacy.ts';
 import { SECRET_PLACES } from '../src/content/secrets.ts';
 import { BRUTAL } from '../src/content/brutal.ts';
@@ -53,6 +53,7 @@ function splitForge(c: ForgeChallenge) {
 }
 
 const publicRegions = regions.map(r => ({
+  path: pathOfRegion(r.id),
   ...r,
   quests: r.quests.map(q => ({
     ...q,

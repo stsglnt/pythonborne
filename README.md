@@ -139,6 +139,13 @@ Add to a quest's `questions` array. Answers are shuffled at runtime, so `answer:
 
 Ids must be unique (phantoms are tracked by id). Run `npm run check` after editing.
 
+## Paths (separate worlds)
+At a new game you pick a path; at any campfire (or the menu) "Walk another path" switches. Each path is its own world with its own save: level, embers, gear, lands and bosses. Nothing carries over except your looks. The other path's save sleeps inside the same save file (`SaveState.paths`).
+
+- **The Python Path**: the nine lands described below.
+- **The Angular Path**: eight gothic, lamplit lands (Bloodborne-inspired art, same mechanics): JavaScript (the Lamplit Ward, the first land), TypeScript, HTML & CSS, Angular (the biggest land), Reactivity (RxJS + signals), the Network (HTTP, realtime, CORS, web security, auth, storage), Testing & Quality, and Architecture & Delivery (patterns, state, build tools, monorepos, CI/CD, Node, AI in daily work). Content lives in `client/src/content/angular/`; forges run JavaScript in a Web Worker (`ui/jsrun.ts`) instead of Pyodide.
+- **The Oracle's Path** (LLM engineering): coming soon.
+
 ## The world: 9 regions
 
 Each region is its own 64×48 map. The **east gate** opens once the region's great enemy falls; the **west gate** always leads back. Every campfire you've rested at is linked: **Campfire → Fast travel**. Matrix progress at the campfire has a tab per region.

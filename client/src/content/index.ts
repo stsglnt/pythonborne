@@ -13,21 +13,48 @@ import { WRITES } from './writes';
 import { LEGACY_QS, LEGACY_HARD, LEGACY_WRITES } from './legacy';
 import { BRUTAL } from './brutal';
 import { SECRET_PLACES } from './secrets';
+import { ANGULAR_REGIONS } from './angular';
 
-/** Regions in travel order: each region's east gate leads to the next one. */
-export const regions: Region[] = [pythonCore, deepPython, webServices, fastapiRegion, rdbms, nosql, workshop, design, sky];
-regions.forEach(layoutRegion);
+/**
+ * Paths: separate worlds with their own lands and their own save progress (nothing carries over).
+ * Each path's lands are in travel order: a land's east gate leads to the next one.
+ */
+export type PathId = 'python' | 'angular';
+export const PATHS: Record<PathId, Region[]> = {
+  python: [pythonCore, deepPython, webServices, fastapiRegion, rdbms, nosql, workshop, design, sky],
+  angular: ANGULAR_REGIONS,
+};
+export const PATH_IDS = Object.keys(PATHS) as PathId[];
+/** every land of every path */
+export const ALL_REGIONS: Region[] = PATH_IDS.flatMap(p => PATHS[p]);
+/** the lands of the path being played (swapped in place by setActivePath, so every importer sees it) */
+export const regions: Region[] = [...PATHS.python];
+let active: PathId = 'python';
+export function setActivePath(p: PathId | undefined) {
+  const next = p && PATHS[p] ? p : 'python';
+  if (next === active && regions[0] === PATHS[next][0]) return;
+  active = next;
+  regions.splice(0, regions.length, ...PATHS[next]);
+}
+export const activePath = () => active;
+/** the starting land of the path being played */
+export const firstRegionId = () => regions[0].id;
+export const pathOfRegion = (id: string | undefined): PathId => PATH_IDS.find(p => PATHS[p].some(r => r.id === id)) ?? 'python';
+/** the first land of every path (always open to plant a co-op flame in) */
+export const FIRST_REGIONS = PATH_IDS.map(p => PATHS[p][0].id);
+
+ALL_REGIONS.forEach(layoutRegion);
 // a few camps in every land stand in poison lakes: fighting there drains HP while you think (see battle.ts)
-regions.forEach(r => r.quests.forEach((q, i) => { if (i % 4 === 2) q.timed = true; }));
+ALL_REGIONS.forEach(r => r.quests.forEach((q, i) => { if (i % 4 === 2) q.timed = true; }));
 // write-it-yourself questions for players who rush ahead (see game/difficulty.ts)
-regions.forEach(r => r.quests.forEach(q => { q.write = (WRITES[q.id] ?? []).map(w => ({ ...w, id: `${q.id}.${w.id}` })); }));
+ALL_REGIONS.forEach(r => r.quests.forEach(q => { q.write = [...(q.write ?? []), ...(WRITES[q.id] ?? []).map(w => ({ ...w, id: `${q.id}.${w.id}` }))]; }));
 
 /** kept for compatibility; every land is now forged */
 export const comingSoon: { name: string; note: string }[] = [];
 
 const index = new Map<string, Question>();
 const owner = new Map<string, string>();
-for (const r of regions) {
+for (const r of ALL_REGIONS) {
   for (const q of r.quests) for (const x of [...q.questions, ...(q.deep ?? []), ...(q.write ?? [])]) { index.set(x.id, x); owner.set(x.id, r.id); }
   for (const b of r.bosses) for (const x of [...b.hard, ...(BRUTAL[b.id] ?? [])]) { index.set(x.id, x); owner.set(x.id, r.id); }
 }
@@ -42,5 +69,5 @@ export function regionOfQuestion(id: string): string | undefined {
   return owner.get(id);
 }
 export function regionById(id: string | undefined): Region {
-  return regions.find(r => r.id === id) ?? regions[0];
+  return ALL_REGIONS.find(r => r.id === id) ?? regions[0];
 }

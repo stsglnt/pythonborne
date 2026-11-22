@@ -40,7 +40,7 @@ export interface WriteQuestion {
   id: string;
   type: 'write';
   level?: Level;
-  mode: 'py' | 'sql' | 'text';
+  mode: 'py' | 'sql' | 'text' | 'js';
   q: string;
   starter?: string;
   check?: string;
@@ -60,6 +60,8 @@ export type Question = McqQuestion | OrderQuestion | WriteQuestion;
 /** A Forge challenge: write Python that passes the tests (run in-browser with Pyodide). */
 export interface ForgeChallenge {
   id: string;
+  /** 'js' challenges run in a Web Worker (the Angular path); the default is Python (Pyodide) */
+  lang?: 'py' | 'js';
   title: string;
   prompt: string;
   starter: string;

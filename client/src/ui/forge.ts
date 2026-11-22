@@ -1,7 +1,9 @@
 import type { Forge, ForgeChallenge } from '../content/types';
 import { game } from '../game/service';
 import { type SaveState, saveState } from '../game/state';
+import { activePath } from '../content';
 import { layer, closeLayer, esc, richText, highlight, toast } from './overlay';
+import { runJs } from './jsrun';
 
 // Tried in order. The /pyodide/ path is the official CDN; the npm mirror is a fallback.
 const PYODIDE_URLS = [
@@ -72,7 +74,8 @@ export async function runCode(code: string, tests: string): Promise<{ status: st
 }
 
 const WEAPON_NAMES = ['Rusty Iterator', 'Iterator', 'Honed Iterator', 'Tempered Blade', 'Serpent Fang', 'Pythonic Edge', 'Zen Greatsword'];
-export const weaponName = (lvl: number) => `${WEAPON_NAMES[Math.min(lvl, WEAPON_NAMES.length - 1)]}${lvl ? ` +${lvl}` : ''}`;
+const WEAPON_NAMES_NG = ['Rusty Cleaver', 'Serrated Cleaver', 'Honed Cleaver', 'Whip-Cane', 'Closure Blade', 'Moonlit Selector', 'Blade of the Zoneless'];
+export const weaponName = (lvl: number) => { const names = activePath() === 'angular' ? WEAPON_NAMES_NG : WEAPON_NAMES; return `${names[Math.min(lvl, names.length - 1)]}${lvl ? ` +${lvl}` : ''}`; };
 
 export function openForge(forge: Forge, s: SaveState): Promise<void> {
   return new Promise(resolve => {
@@ -83,23 +86,24 @@ export function openForge(forge: Forge, s: SaveState): Promise<void> {
       if (e.key === 'Escape') { e.preventDefault(); if (body.dataset.view === 'list') close(); else list(); }
     };
     window.addEventListener('keydown', onKey, true);
-    loadPyodide().catch(() => {}); // warm up in the background
+    const js = forge.challenges.every(c => c.lang === 'js');
+    if (!js) loadPyodide().catch(() => {}); // warm up in the background
 
     function list() {
       body.dataset.view = 'list';
       body.innerHTML = `<div class="title">${esc(forge.name)}</div>
-        <div class="subtitle">Write real Python. Pass the tests to temper your weapon. Current weapon: <span class="gold">${weaponName(s.weapon)}</span></div>
+        <div class="subtitle">Write real ${js ? 'JavaScript' : 'Python'}. Pass the tests to temper your weapon. Current weapon: <span class="gold">${weaponName(s.weapon)}</span></div>
         <div class="list">${forge.challenges.map((c, i) => `
           <button class="btn item" data-i="${i}" style="width:100%">
             <span><b>${esc(c.title)}</b></span>
             <span>${s.forges[c.id] ? '<span class="ok">Tempered ✓</span>' : '<span class="muted">Unforged</span>'}</span>
           </button>`).join('')}</div>
         <div class="row" style="margin-top:16px"><button class="btn leave"><span class="kbd">Esc</span>Leave</button>
-        <span class="meta pyStatus">Loading the Python runtime…</span></div>`;
+        <span class="meta pyStatus">${js ? 'JavaScript runs right here in your browser.' : 'Loading the Python runtime…'}</span></div>`;
       body.querySelectorAll<HTMLButtonElement>('[data-i]').forEach(b => b.onclick = () => challenge(forge.challenges[+b.dataset.i!]));
       (body.querySelector('.leave') as HTMLButtonElement).onclick = close;
       const st = body.querySelector('.pyStatus') as HTMLElement;
-      loadPyodide().then(() => (st.textContent = 'Python ready.'), () => (st.innerHTML = '<span class="bad">Python runtime could not load here. Try the local version (npm run dev).</span>'));
+      if (!js) loadPyodide().then(() => (st.textContent = 'Python ready.'), () => (st.innerHTML = '<span class="bad">Python runtime could not load here. Try the local version (npm run dev).</span>'));
     }
 
     function challenge(c: ForgeChallenge) {
@@ -163,7 +167,7 @@ export function openForge(forge: Forge, s: SaveState): Promise<void> {
         out.style.display = 'block';
         out.textContent = 'Running…';
         try {
-          const r = await runCode(ta.value, c.tests);
+          const r = c.lang === 'js' ? await runJs(ta.value, c.tests) : await runCode(ta.value, c.tests);
           const printed = r.out ? `\n--- your output ---\n${r.out}` : '';
           if (r.status === 'pass') {
             out.innerHTML = `<span class="ok">All tests passed.</span>${esc(printed)}`;

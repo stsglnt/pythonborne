@@ -12,7 +12,7 @@ import { AMULETS } from '../content/amulets';
 import { publishEntry } from '../game/leaderboard';
 import { renderBoard } from './coliseum';
 import { accessoryImg } from '../art/accessories';
-export type CampfireAction = 'leave' | 'reset' | 'import' | 'omen' | 'coop' | 'menu' | 'map' | 'coliseum' | `travel:${string}`;
+export type CampfireAction = 'leave' | 'reset' | 'import' | 'omen' | 'coop' | 'menu' | 'map' | 'coliseum' | 'paths' | `travel:${string}`;
 
 /**
  * mode 'campfire': what only a fire can do (rest, the daily ember, level up, fast travel, the Phantom Bell).
@@ -57,6 +57,7 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
             <button class="btn" data-go="level">Level up <small>(${levelCost(s.level)} embers)</small></button>
             <button class="btn" data-go="travel" ${visited ? '' : 'disabled'}>Fast travel <small>(${visited ? `${visited} other campfire${visited > 1 ? 's' : ''}` : 'no other campfires yet'})</small></button>
             <button class="btn" data-go="bell">Ring the Phantom Bell <small>(${pending} restless)</small></button>
+            <button class="btn" data-go="paths">Walk another path <small>(Python · Angular, each with its own progress)</small></button>
             <button class="btn" data-go="menu">Menu <small>(character, co-op, tome, progress, save… also Esc anywhere)</small></button>
             ` : `
             <button class="btn" data-go="char">Character <small>(stats, appearance, charms · C)</small></button>
@@ -80,6 +81,7 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
         if (g === 'leave') close('leave');
         else if (g === 'coop') close('coop');
         else if (g === 'menu') close('menu');
+        else if (g === 'paths') close('paths');
         else if (g === 'map') close('map');
         else if (g === 'coliseum') close('coliseum');
         else if (g === 'level') level();
@@ -289,7 +291,12 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
       body.innerHTML = `<div class="title">Start over?</div>
         <div class="subtitle">This erases all progress: level, embers, cleared quests, bosses, phantoms. Consider copying your save code first.</div>
         <div class="row"><button class="btn yes" style="border-color:var(--bad);color:var(--bad)">Erase and start over</button><button class="btn back"><span class="kbd">Esc</span>Back</button></div>`;
-      (body.querySelector('.yes') as HTMLButtonElement).onclick = () => { onReplace(freshState()); close('reset'); };
+      (body.querySelector('.yes') as HTMLButtonElement).onclick = () => {
+        // start this path over; other paths' sleeping progress stays
+        const path = s.path ?? 'python';
+        onReplace({ ...freshState(path), seenIntro: path !== 'python', paths: s.paths, look: s.look });
+        close('reset');
+      };
       (body.querySelector('.back') as HTMLButtonElement).onclick = main;
     }
 

@@ -120,7 +120,9 @@ function drawTileset(ctx: CanvasRenderingContext2D, P: typeof C, ox0: number, fl
 }
 
 // ---------- biomes ----------
-export const BIOMES = ['meadow', 'autumn', 'rot', 'ash', 'athenaeum', 'golden', 'storm', 'depths', 'frost', 'forge', 'bloomwood', 'cloudreach'] as const;
+export const BIOMES = ['meadow', 'autumn', 'rot', 'ash', 'athenaeum', 'golden', 'storm', 'depths', 'frost', 'forge', 'bloomwood', 'cloudreach',
+  // the Angular path: a gothic, lamplit city under a pale moon (12-19)
+  'lamplit', 'cathedral', 'painted', 'choir', 'hamlet', 'wharf', 'clinic', 'clocktower'] as const;
 export type Biome = typeof BIOMES[number];
 const BIOME_PAL: Record<Biome, { pal: typeof C; flowers: string[] }> = {
   meadow: { pal: C, flowers: ['#e8d36a', '#e07a9a', '#e8e8f0'] },
@@ -143,6 +145,22 @@ const BIOME_PAL: Record<Biome, { pal: typeof C; flowers: string[] }> = {
   // Bloomwood: frosty white ground, golden-white leaves
   bloomwood: { pal: { ...C, grass: '#c8c8b8', grassD: '#aeae9c', grassL: '#e2e2d4', leaf: '#e8c860', leafD: '#b0902a', leafL: '#fff0b0', dirt: '#b0a890', dirtD: '#968e76', dirtL: '#ccc4aa', water: '#6a8ab0', waterD: '#4e6e94', waterL: '#c0d8f0', rock: '#a8a8a0', rockD: '#84847c', rockL: '#d0d0c8', stone: '#d0ccbc', stoneD: '#b0ac9c', stoneL: '#e8e4d4' }, flowers: ['#f8e070', '#ffffff', '#f0a0c0'] },
   // Cloudreach Ruins: pale ruins under a violet storm
+  // Lamplit Ward: wet cobbles, soot-black dead trees, gaslight amber
+  lamplit: { pal: { ...C, grass: '#3c3a3e', grassD: '#2e2c30', grassL: '#4c4a4e', leaf: '#262328', leafD: '#171518', leafL: '#4a4048', dirt: '#5e5852', dirtD: '#4a4540', dirtL: '#77706a', water: '#1e2a30', waterD: '#141c22', waterL: '#4a6470', rock: '#5a565a', rockD: '#3e3a3e', rockL: '#7c787c', stone: '#625e60', stoneD: '#4a4648', stoneL: '#7e7a7c' }, flowers: ['#e8b060', '#c0302a', '#d8d0c0'] },
+  // Cathedral of Strict Types: pale marble, candle gold, dark yew
+  cathedral: { pal: { ...C, grass: '#4a4844', grassD: '#3a3834', grassL: '#5c5a54', leaf: '#232a24', leafD: '#151a16', leafL: '#3e4a3e', dirt: '#a8a294', dirtD: '#8a8478', dirtL: '#c4beb0', water: '#26303a', waterD: '#1a222a', waterL: '#6a7a8a', rock: '#b0aaa0', rockD: '#888278', rockL: '#d4cec4', stone: '#bcb6aa', stoneD: '#99938a', stoneL: '#dad4c8' }, flowers: ['#f0d080', '#ffffff', '#a02a2a'] },
+  // Painted Quarter: faded rose plaster, ochre, ivy
+  painted: { pal: { ...C, grass: '#4e3a40', grassD: '#3c2c32', grassL: '#62484e', leaf: '#3a4a34', leafD: '#263222', leafL: '#5e7050', dirt: '#8a6a5a', dirtD: '#6e5446', dirtL: '#a6826e', water: '#3a2a3e', waterD: '#2a1e2e', waterL: '#8a6aa0', rock: '#9a7e72', rockD: '#765e54', rockL: '#bca094', stone: '#a88676', stoneD: '#86685a', stoneL: '#c8a696' }, flowers: ['#e86a8a', '#f0c060', '#80d0c0'] },
+  // Choir Cathedral: cold blue stone under a cosmic sky
+  choir: { pal: { ...C, grass: '#2e3448', grassD: '#22283a', grassL: '#3c445c', leaf: '#1c2236', leafD: '#121626', leafL: '#4a5a8a', dirt: '#6c7088', dirtD: '#54586e', dirtL: '#888ca4', water: '#141c3a', waterD: '#0e142a', waterL: '#6a84e0', rock: '#767c94', rockD: '#585e74', rockL: '#9aa0b8', stone: '#7e8498', stoneD: '#60667a', stoneL: '#a0a6ba' }, flowers: ['#a0b8ff', '#ffffff', '#c8a0ff'] },
+  // Tidewatch Hamlet: sea-grey planks, kelp, drowned lanterns
+  hamlet: { pal: { ...C, grass: '#4a524e', grassD: '#3a423e', grassL: '#5c6660', leaf: '#2a3a36', leafD: '#1a2624', leafL: '#4a6a60', dirt: '#6e665a', dirtD: '#58524a', dirtL: '#888072', water: '#1e3a3e', waterD: '#14282c', waterL: '#5a9a96', rock: '#646c6a', rockD: '#4a5250', rockL: '#868e8c', stone: '#5e6664', stoneD: '#464e4c', stoneL: '#7c8482' }, flowers: ['#9ae0d0', '#e0e8e0', '#d8c060'] },
+  // Fogbound Wharf: grey fog, wet black docks, signal lamps
+  wharf: { pal: { ...C, grass: '#565a60', grassD: '#46494e', grassL: '#686c72', leaf: '#2e3236', leafD: '#1e2124', leafL: '#4e5458', dirt: '#4a4440', dirtD: '#3a3532', dirtL: '#625a54', water: '#2a3640', waterD: '#1c262e', waterL: '#6a8090', rock: '#6a6e74', rockD: '#4e5258', rockL: '#8c9096', stone: '#5a5e64', stoneD: '#44484e', stoneL: '#74787e' }, flowers: ['#f0a040', '#e04040', '#c0d0e0'] },
+  // Clinic of the Last Vigil: sickly green lamplight, white tiles, rust
+  clinic: { pal: { ...C, grass: '#3e4a3a', grassD: '#30392c', grassL: '#4e5c48', leaf: '#2a3426', leafD: '#1a2218', leafL: '#5a7a4a', dirt: '#a4a89a', dirtD: '#868a7c', dirtL: '#c0c4b6', water: '#2a4030', waterD: '#1c2e22', waterL: '#8ad0a0', rock: '#8a8a80', rockD: '#6a6a60', rockL: '#acaca2', stone: '#b4b8ac', stoneD: '#93978b', stoneL: '#d0d4c8' }, flowers: ['#b0f090', '#ffffff', '#c04a3a'] },
+  // Astral Clocktower: blood moon over brass and black iron
+  clocktower: { pal: { ...C, grass: '#3e2428', grassD: '#2e1a1e', grassL: '#523036', leaf: '#2a1418', leafD: '#1a0a0e', leafL: '#5a2a30', dirt: '#5a4a3a', dirtD: '#463a2e', dirtL: '#76624c', water: '#4a1418', waterD: '#320c10', waterL: '#c04a4a', rock: '#5e5450', rockD: '#423a36', rockL: '#827672', stone: '#6a5a4a', stoneD: '#4e4236', stoneL: '#8a7660' }, flowers: ['#e0b050', '#ff5050', '#f0e0c0'] },
   cloudreach: { pal: { ...C, grass: '#6a6070', grassD: '#564e5c', grassL: '#7e7484', leaf: '#5a4a6a', leafD: '#3e3250', leafL: '#8a7aa0', dirt: '#8a8478', dirtD: '#706a60', dirtL: '#a49e92', water: '#2a2440', waterD: '#1c1830', waterL: '#7a6ac0', rock: '#9a9488', rockD: '#76706a', rockL: '#c0bab0', stone: '#a8a296', stoneD: '#8a8478', stoneL: '#c4beb2' }, flowers: ['#b0a0ff', '#f0e0ff', '#e8c070'] },
 };
 

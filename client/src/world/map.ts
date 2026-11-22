@@ -409,7 +409,10 @@ function buildRegionGrid(region: Region): number[][] {
       if (t !== undefined && BLOCKED.includes(t as any) && x * x + y * y <= rad * rad + 1) set(p.x + x, p.y + y, T.GRASS);
     }
   };
-  [...region.quests, ...region.forges, camp, PROVING].forEach(p => clear(p, 2));
+  // field bosses (outside the arena) stand in a clearing on a road
+  const field = region.bosses.filter(b => b.field && !b.hidden);
+  for (const b of field) path(slot(0) ?? camp, { x: b.x, y: b.y + 1 });
+  [...region.quests, ...region.forges, ...field, camp, PROVING].forEach(p => clear(p, 2));
   // boss arena
   for (let y = 1; y <= GATE.y; y++) for (let x = 22; x <= 42; x++) {
     const wall = y === 1 || y === GATE.y || x === 22 || x === 42;

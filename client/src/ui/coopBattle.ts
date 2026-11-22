@@ -274,7 +274,7 @@ export function runCoopBattle(o: CoopBattleOpts, enc?: Msg): Promise<CoopBattleR
       if (o.host) {
         const draft = (el?.querySelector('textarea.write') as HTMLTextAreaElement | null)?.value ?? mirror.text;
         html += `<textarea class="write code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8" ${running ? 'readonly' : ''}>${esc(draft || w.starter || '')}</textarea>
-          <div class="row" style="margin-top:10px"><button class="btn primary runCode" ${running ? 'disabled' : ''}><span class="kbd">Ctrl+Enter</span>${running ? 'Running…' : 'Run & strike'}</button><span class="meta">${running ? 'The first run loads Python, give it a few seconds.' : ''}</span></div>`;
+          <div class="row" style="margin-top:10px"><button class="btn primary runCode" ${running ? 'disabled' : ''}><span class="kbd">Ctrl+Enter</span>${running ? 'Running…' : 'Run & strike'}</button><span class="meta">${running && (w.mode ?? 'py') === 'py' ? 'The first run loads Python, give it a few seconds.' : ''}</span></div>`;
       } else {
         html += `<div class="meta" style="margin-top:6px">${esc(peerName)}'s editor (read-only, live):</div><pre class="code mirror" style="min-height:120px">${esc(mirror.text || w.starter || '')}</pre>${mirror.output ? `<pre class="code">${esc(mirror.output)}</pre>` : ''}`;
       }

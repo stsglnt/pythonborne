@@ -1,4 +1,4 @@
-import { regions } from '../content';
+import { regions, ALL_REGIONS, PATHS, type PathId } from '../content';
 
 export interface PhantomEntry { box: number; due: number; misses: number }
 
@@ -51,7 +51,9 @@ export interface SaveState {
   /** key items (co-op: pyre, mirror) */
   keyItems?: Record<string, boolean>;
   /** which learning path this save follows (only 'python' exists so far) */
-  path?: 'python' | 'angular' | 'llm';
+  path?: 'python' | 'angular';
+  /** the other paths' progress, asleep while you walk this one (nothing carries over between paths) */
+  paths?: Partial<Record<string, SaveState>>;
   /** found the Rootway: hidden roads between every land, under each land's hidden way */
   roots?: boolean;
   /** heralds who have greeted you, by land */
@@ -96,16 +98,19 @@ export const CAMPFIRE = { x: 32, y: 43 };
 export const ENTRY_CAMPFIRE = { x: 7, y: 26 };
 export const campfireOf = (regionId: string) => (regionId === 'python-core' ? CAMPFIRE : ENTRY_CAMPFIRE);
 
-export function freshState(): SaveState {
+export function freshState(path: PathId = 'python'): SaveState {
+  const first = PATHS[path]?.[0]?.id ?? 'python-core';
+  const fire = campfireOf(first);
   return {
+    path,
     version: 1, updatedAt: Date.now(),
     level: 1, embers: 0, vigor: 1, strength: 1, weapon: 0,
     hp: maxHp({ vigor: 1 } as SaveState), flasks: 3, maxFlasks: 3,
     items: { fifty: 1, ward: 1, scroll: 1 },
-    pos: { ...CAMPFIRE, y: CAMPFIRE.y - 1 },
+    pos: { x: fire.x, y: fire.y - 1 },
     quests: {}, bosses: {}, forges: {}, phantoms: {},
     drop: null, stats: { answered: 0, correct: 0, deaths: 0 }, seenIntro: false,
-    skip: { 1: 0, 2: 0, 3: 0 }, broken: [], cutBushes: [], chests: {}, tome: [], gear: {}, arena: {}, towerDrops: {}, minis: {}, npcs: {}, charms: {}, charm: null, amulets: {}, amulet: null, wornCharms: [], wornAmulets: [], slotPicks: {}, maps: {}, seenSteles: {}, duels: { wins: 0, losses: 0, beaten: {} }, startedAt: Date.now(), leaderboard: { on: false, handle: '' }, ember: { level: 0, lastDay: null }, legacy: { wardens: {} }, region: 'python-core', visited: { 'python-core': true }, look: { head: 'none', chest: 'crimson', legs: 'charcoal', skin: 'fair', hair: 'short', hairColor: 'brown' },
+    skip: { 1: 0, 2: 0, 3: 0 }, broken: [], cutBushes: [], chests: {}, tome: [], gear: {}, arena: {}, towerDrops: {}, minis: {}, npcs: {}, charms: {}, charm: null, amulets: {}, amulet: null, wornCharms: [], wornAmulets: [], slotPicks: {}, maps: {}, seenSteles: {}, duels: { wins: 0, losses: 0, beaten: {} }, startedAt: Date.now(), leaderboard: { on: false, handle: '' }, ember: { level: 0, lastDay: null }, legacy: { wardens: {} }, region: first, visited: { [first]: true }, look: { head: 'none', chest: 'crimson', legs: 'charcoal', skin: 'fair', hair: 'short', hairColor: 'brown' },
   };
 }
 
@@ -113,14 +118,21 @@ export function freshState(): SaveState {
 /** Your official position on the Path, by how many lands' great enemies you have felled. */
 export const RANKS = ['Frontend Wanderer', 'Squire of Syntax', 'Adept of the Deep', 'Courier of the Web', 'Knight of Endpoints',
   'Keeper of Tables', 'Warden of the Cache', 'Artisan of the Workshop', 'Architect of Systems', 'Full-Stack Paladin'];
-export const landsCleared = (s: SaveState) => MAIN_BOSSES_LIST().filter(id => s.bosses?.[id]?.defeated).length;
-export const rankTitle = (lands: number) => RANKS[Math.max(0, Math.min(RANKS.length - 1, lands))];
-function MAIN_BOSSES_LIST() { return MAIN_BOSSES; }
+/** the Angular path's ranks: a backend wanderer learning the other half */
+export const RANKS_ANGULAR = ['Backend Wanderer', 'Lamplighter of Scope', 'Acolyte of Types', 'Painter of the Quarter', 'Chorister of Components',
+  'Watcher of the Tide', 'Wharfmaster of Requests', 'Surgeon of Tests', 'Keeper of the Clocktower', 'Full-Stack Hunter'];
+/** the great enemies of the path being played */
+export const pathMainBosses = () => regions.flatMap(r => r.bosses.filter(b => !b.field && !b.hidden).map(b => b.id));
+export const landsCleared = (s: SaveState) => pathMainBosses().filter(id => s.bosses?.[id]?.defeated).length;
+export const rankTitle = (lands: number, path: string = 'python') => {
+  const list = path === 'angular' ? RANKS_ANGULAR : RANKS;
+  return list[Math.max(0, Math.min(list.length - 1, lands))];
+};
 
 // ---------- charms and amulets ----------
 // You start able to wear one charm and one amulet. Every great enemy (a land's main boss) you fell
 // grants one more slot, and you choose whether it holds a charm or an amulet.
-export const MAIN_BOSSES = regions.flatMap(r => r.bosses.filter(b => !b.field && !b.hidden).map(b => b.id));
+export const MAIN_BOSSES = ALL_REGIONS.flatMap(r => r.bosses.filter(b => !b.field && !b.hidden).map(b => b.id));
 const picks = (s: SaveState, k: 'charm' | 'amulet') => Object.values(s.slotPicks ?? {}).filter(v => v === k).length;
 export const charmSlots = (s: SaveState) => 1 + picks(s, 'charm');
 export const amuletSlots = (s: SaveState) => 1 + picks(s, 'amulet');
@@ -241,7 +253,7 @@ function readLocal(): SaveState | null {
 }
 
 function migrate(s: any): SaveState {
-  const base = freshState();
+  const base = freshState(s?.path === 'angular' ? 'angular' : 'python');
   const m: SaveState = { ...base, ...s, items: { ...base.items, ...(s?.items ?? {}) }, stats: { ...base.stats, ...(s?.stats ?? {}) }, skip: { ...base.skip, ...(s?.skip ?? {}) }, ember: { ...base.ember, ...(s?.ember ?? {}) }, amulets: { ...(s?.amulets ?? {}) } };
   // single-slot saves move into the worn lists
   if (!Array.isArray(s?.wornCharms)) m.wornCharms = [s?.charm, s?.charm2].filter((x: unknown): x is string => typeof x === 'string');
@@ -298,4 +310,20 @@ export function importSave(code: string): SaveState | null {
     if (s?.version !== 1) return null;
     return migrate(s);
   } catch { return null; }
+}
+
+/**
+ * Walk another path: this path's progress goes to sleep inside the save, and the other path's
+ * wakes up (or starts fresh). Only your appearance and leaderboard name travel with you.
+ */
+export function switchPath(s: SaveState, to: PathId): SaveState {
+  const from = (s.path ?? 'python') as PathId;
+  if (from === to) return s;
+  const dormant: Partial<Record<string, SaveState>> = { ...(s.paths ?? {}) };
+  const { paths: _drop, ...current } = s;
+  void _drop;
+  dormant[from] = { ...(current as SaveState), path: from };
+  const woke = dormant[to] ? migrate(dormant[to]) : { ...freshState(to), seenIntro: true };
+  delete dormant[to];
+  return { ...woke, path: to, paths: dormant, look: s.look, leaderboard: s.leaderboard, updatedAt: Date.now() };
 }

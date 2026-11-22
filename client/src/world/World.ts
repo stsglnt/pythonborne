@@ -1,16 +1,26 @@
 import Phaser from 'phaser';
-import { regions, questionById, regionById, regionOfQuestion } from '../content';
+import { regions, questionById, regionById, regionOfQuestion, setActivePath, activePath, pathOfRegion, firstRegionId, PATHS, type PathId } from '../content';
 import type { Quest, Boss, Forge, Question, Region } from '../content/types';
 import * as A from '../art/sprites';
 import { toDataUrl } from '../art/pixel';
 import { game, describeReward, type Reward } from '../game/service';
-import { KEY_ITEMS } from '../content/keyitems';
+import { keyItemsFor } from '../content/keyitems';
 import { heraldFor } from '../content/heralds';
 import { TREE_LINES, TREE_LAST, TREE_HINTS } from '../content/treelines';
 import { keyItemImg } from '../art/accessories';
 
 /** the Cradle's first camp: Iterath, who gives the co-op items */
-const WIZARD_CAMP = 'pc-zen';
+/** the first camp of each path holds a wizard who gives the two co-op items */
+const WIZARDS: Record<string, { camp: string; name: string; staff: string; now: string; late: string }> = {
+  python: { camp: 'pc-zen', name: 'Iterath, the Wandering Interpreter', staff: 'lowers the serpent staff',
+    now: '"Good. You read before you speak. Most do not. Take these. One lets another wanderer find you; the other lets you find them. Two minds debugging one problem see further than one."',
+    late: '"You answered me well, long ago. I forgot to give you these. No one should walk these lands alone if they do not wish to."' },
+  angular: { camp: 'js-vars', name: 'Vesper, the Lamplit Interpreter', staff: 'sets down a cane topped with a tiny gas flame',
+    now: '"Hm. You check what a name is bound to before you call it. That is rare in this Ward. Take these, hunter: a lantern so others can find you, a glass so you can find them. The night is long, and bugs hunt in pairs."',
+    late: '"I owed you these from our first meeting. The Ward is kinder with two lanterns lit."' },
+};
+const wizardFor = (path: string | undefined) => WIZARDS[path === 'angular' ? 'angular' : 'python'];
+const WIZARD_CAMP_IDS = Object.values(WIZARDS).map(w => w.camp);
 import { territories, territoryAt } from './map';
 import { buildMap, MAP_W, MAP_H, GATE, GATES, PROVING, isBlocked, key, biomeOf, BIOME_INFO, type WorldMap, type ChestDef } from './map';
 import { pythonTips, techTips, funFacts, breaks, type Tip } from '../content/tips';
@@ -21,7 +31,7 @@ import { openCharacter } from '../ui/character';
 import { studyPrompt } from '../content/prompt';
 import { Fauna } from './fauna';
 import {
-  type SaveState, MAIN_BOSSES, draughtCamp, hasDraught, CAMPFIRE, campfireOf, rankTitle, landsCleared, saving, maxHp, saveState, wears, charmSlots, amuletSlots, wornAmulets, hasAmulet, toggleAmulet, wearIfFree, pendingSlots, pickSlot, mastery, bossDamage, bossHit, duePhantoms, emberNow, tendEmber, EMBER_MAX,
+  type SaveState, MAIN_BOSSES, pathMainBosses, switchPath, freshState, draughtCamp, hasDraught, CAMPFIRE, campfireOf, rankTitle, landsCleared, saving, maxHp, saveState, wears, charmSlots, amuletSlots, wornAmulets, hasAmulet, toggleAmulet, wearIfFree, pendingSlots, pickSlot, mastery, bossDamage, bossHit, duePhantoms, emberNow, tendEmber, EMBER_MAX,
   QUEST_ENEMY_HITS, QUEST_QUESTIONS, QUEST_HIT, PHANTOM_HIT,
 } from '../game/state';
 import { isOpen, dialog, esc, toast, banner, shuffle, layer, closeLayer } from '../ui/overlay';
@@ -73,7 +83,8 @@ const PARTICLES: Record<number, Fx> = {
   11: { chance: 0.5, colors: [0xf8e8a0, 0xffffff], w: 1, h: 1, dx: [-3, 6], dy: [-6, 12], alpha: 1, hold: 300, ms: 1200 },
 };
 /** camp monsters in later regions take on their land's colours */
-const REGION_TINT: Record<number, number> = { 4: 0xb8c8ff, 5: 0xffe8a0, 6: 0xc0d0e8, 7: 0xa0d0b8, 8: 0xd8f0ff, 9: 0xffb890, 10: 0xffd0e0, 11: 0xe8e0c0 };
+const REGION_TINT: Record<number, number> = { 4: 0xb8c8ff, 5: 0xffe8a0, 6: 0xc0d0e8, 7: 0xa0d0b8, 8: 0xd8f0ff, 9: 0xffb890, 10: 0xffd0e0, 11: 0xe8e0c0,
+  12: 0xe8d0b0, 13: 0xf0e8d0, 14: 0xf0c8d0, 15: 0xc0d0ff, 16: 0xb8e8e0, 17: 0xd0d8e0, 18: 0xc8f0b8, 19: 0xffc0b0 };
 
 /** A stone stele with a carved map, 16x32, two frames: unread (gold glow) and read (dim). */
 function makeStele(): HTMLCanvasElement {
@@ -192,13 +203,17 @@ export class World extends Phaser.Scene {
     return k.startsWith(pre) ? (k.slice(pre.length).split(',').map(Number) as [number, number]) : null;
   }
 
-  create(data?: { region?: string; spawn?: 'east' | 'west' | 'camp' | 'root'; observer?: boolean; ghost?: boolean; coopReturn?: { reason: string; embers: number; summary?: unknown } }) {
+  create(data?: { region?: string; spawn?: 'east' | 'west' | 'camp' | 'root'; observer?: boolean; ghost?: boolean; pathOpening?: boolean; coopReturn?: { reason: string; embers: number; summary?: unknown } }) {
     this.s = this.registry.get('state');
-    this.s.visited ??= { 'python-core': true };
     this.ghost = !!data?.ghost && !!coop.session;
+    // the lands of the path you walk (a phantom sees its host's path)
+    setActivePath(this.ghost ? pathOfRegion(data?.region) : (this.s.path ?? 'python'));
+    this.s.visited ??= { [firstRegionId()]: true };
     this.observer = !!data?.observer || this.ghost;
     saving.off = this.observer;
-    this.region = regionById(data?.region ?? this.s.region ?? 'python-core') ?? regions[0];
+    this.region = regionById(data?.region ?? this.s.region ?? firstRegionId()) ?? regions[0];
+    // a save pointing at a land of another path (or a removed one) starts at this path's first land
+    if (!this.ghost && !regions.includes(this.region)) this.region = regions[0];
     if (!this.observer) { this.s.region = this.region.id; this.s.visited[this.region.id] = true; }
     if (data?.spawn === 'west') this.s.pos = { x: GATES[1].x + 2, y: GATES[1].y };
     else if (data?.spawn === 'east') this.s.pos = { x: GATES[0].x - 2, y: GATES[0].y };
@@ -313,6 +328,7 @@ export class World extends Phaser.Scene {
     if (this.ghost) { /* the co-op layer shows "<host>'s world" */ }
     else if (this.observer) this.areaTitle('Observer', this.region.name);
     else if (!this.s.seenIntro) this.intro();
+    else if (data?.pathOpening && (this.s.path ?? 'python') === 'angular') this.time.delayedCall(300, () => this.guard(() => this.angularOpening()));
     else if (this.region.id !== 'python-core' && data?.spawn) this.areaTitle(this.region.name, this.region.tagline ?? '');
   }
 
@@ -487,7 +503,7 @@ export class World extends Phaser.Scene {
     this.placeExtras();
     this.placeLift();
     // saves that beat the first camp before Iterath carried gifts get them now
-    if (region.id === 'python-core' && !this.observer && this.s.quests[WIZARD_CAMP]?.cleared && !(this.s.keyItems?.pyre && this.s.keyItems?.mirror))
+    if (region.id === regions[0].id && !this.observer && this.s.quests[wizardFor(this.s.path).camp]?.cleared && !(this.s.keyItems?.pyre && this.s.keyItems?.mirror))
       this.time.delayedCall(1800, () => this.guard(() => this.wizardGifts(true)));
     this.placeSteles();
     this.buildMapFog();
@@ -495,7 +511,7 @@ export class World extends Phaser.Scene {
     for (const f of region.forges) {
       const p = at(f.x, f.y);
       this.add.image(p.x, p.y, 'anvil').setDepth(p.y);
-      this.interactables.push({ kind: 'forge', x: f.x, y: f.y, radius: 1.7, label: () => `${f.name} · write real Python`, act: () => this.forge(f) });
+      this.interactables.push({ kind: 'forge', x: f.x, y: f.y, radius: 1.7, label: () => `${f.name} · write real ${f.challenges.every(c => c.lang === 'js') ? 'JavaScript' : 'Python'}`, act: () => this.forge(f) });
     }
 
     for (const b of region.bosses) {
@@ -594,10 +610,11 @@ export class World extends Phaser.Scene {
       const blocker = this.physics.add.staticImage(p.x, p.y, 'sealed').setVisible(false);
       this.gateObjs.push(blocker);
       this.time.delayedCall(0, () => { if (!this.observer && blocker.active) this.gateObjs.push(this.physics.add.collider(this.player, blocker) as unknown as Phaser.GameObjects.GameObject); });
-      const title = target ? target.name : g.dir < 0 ? 'The Cradle\'s Edge' : 'The Throne of the Full Stack';
+      const ng = activePath() === 'angular';
+      const title = target ? target.name : g.dir < 0 ? (ng ? 'The Ward\'s Last Lamp' : 'The Cradle\'s Edge') : (ng ? 'The Waking Moon' : 'The Throne of the Full Stack');
       const text = target && main
         ? `<p>Fell <b class="gold">${esc(main.name)}</b> and this gate will open onto ${esc(target.name)}.</p>`
-        : g.dir < 0 ? '<p>Nothing lies west of where every Pythonista begins.</p>'
+        : g.dir < 0 ? (ng ? '<p>Beyond the last lamp there is only the night every hunter wakes from.</p>' : '<p>Nothing lies west of where every Pythonista begins.</p>')
         : '<p>You stand at the edge of everything this world teaches. Beyond is real work: build something.</p>';
       this.interactables.push({ kind: 'sealed', data: 'gate', x: g.x, y: g.y, radius: 1.7, label: () => `Sealed: ${title}`,
         act: () => { dialog(`<div class="title">${esc(title)}</div><div class="subtitle">The way is sealed.</div>${text}`, [{ label: 'Leave', value: 'ok', primary: true, key: 'Enter' }]); } });
@@ -1269,17 +1286,16 @@ export class World extends Phaser.Scene {
   async wizardGifts(late: boolean) {
     const s = this.s;
     if (s.keyItems?.pyre && s.keyItems?.mirror) return;
-    await game.unlock(s, { kind: 'key', id: 'pyre', source: 'camp:' + WIZARD_CAMP });
-    await game.unlock(s, { kind: 'key', id: 'mirror', source: 'camp:' + WIZARD_CAMP });
+    const wz = wizardFor(s.path);
+    await game.unlock(s, { kind: 'key', id: 'pyre', source: 'camp:' + wz.camp });
+    await game.unlock(s, { kind: 'key', id: 'mirror', source: 'camp:' + wz.camp });
     saveState(s, true);
     const face = this.portraits.wizard;
-    const items = KEY_ITEMS.map(k => `<div class="item acc-row" style="margin-top:8px">${keyItemImg(k.id, 40)}<span><b class="gold">${esc(k.name)}</b><br><small>${esc(k.use)}</small></span></div>`).join('');
+    const items = keyItemsFor(s.path).map(k => `<div class="item acc-row" style="margin-top:8px">${keyItemImg(k.id, 40)}<span><b class="gold">${esc(k.name)}</b><br><small>${esc(k.use)}</small></span></div>`).join('');
     await dialog(`<div style="display:flex;gap:12px;align-items:center;margin-bottom:6px"><img src="${face}" width="72" height="72" style="image-rendering:pixelated" alt=""><div>
-        <div class="title" style="margin:0">Iterath, the Wandering Interpreter</div>
-        <div class="subtitle" style="margin:0">${late ? 'left something by the campfire for you' : 'lowers the serpent staff'}</div></div></div>
-      <p style="line-height:1.6;font-style:italic">${late
-        ? '"You answered me well, long ago. I forgot to give you these. No one should walk these lands alone if they do not wish to."'
-        : '"Good. You read before you speak. Most do not. Take these. One lets another wanderer find you; the other lets you find them. Two minds debugging one problem see further than one."'}</p>
+        <div class="title" style="margin:0">${esc(wz.name)}</div>
+        <div class="subtitle" style="margin:0">${late ? 'left something by the campfire for you' : esc(wz.staff)}</div></div></div>
+      <p style="line-height:1.6;font-style:italic">${late ? esc(wz.late) : esc(wz.now)}</p>
       ${items}
       <p class="meta">Both are key items: see them on the Character screen (C). Summoning wakes up with the co-op update.</p>`,
       [{ label: 'Take them', value: 'ok', primary: true, key: 'Enter' }]);
@@ -1812,7 +1828,7 @@ export class World extends Phaser.Scene {
     const phantoms = this.phantomSprites.reduce((n, p) => n + p.ids.length, 0);
     this.hudEl.innerHTML = `
       <div class="bar hp"><i style="width:${Math.max(0, (100 * s.hp) / max)}%"></i></div>
-      <div class="line"><span class="gold" title="Your rank on the Path">${esc(rankTitle(landsCleared(s)))}</span></div>
+      <div class="line"><span class="gold" title="Your rank on the Path">${esc(rankTitle(landsCleared(s), s.path))}</span></div>
       <div class="line"><span>${Math.max(0, s.hp)}/${max} HP</span><span>Lv ${s.level}</span><span class="embers">◆ ${s.embers}</span><span>Flasks ${s.flasks}</span></div>
       <div class="line" style="color:#9a93a8;margin-top:2px"><span>${esc(r.stat)} mastery ${mastery(s, r.id)}/${r.quests.length}</span><span>${weaponName(s.weapon)}</span>${s.skip[1] + s.skip[2] + s.skip[3] ? `<span>Skip ${s.skip[1]}/${s.skip[2]}/${s.skip[3]}</span>` : ''}${phantoms ? `<span style="color:#b8b0f0">${phantoms} phantoms</span>` : ''}</div>
       ${s.drop && (s.drop.region ?? 'python-core') === r.id ? `<div class="line" style="color:#f09a30;margin-top:2px">Your lost embers (${s.drop.embers}) await where you fell.</div>` : ''}`;
@@ -1937,35 +1953,82 @@ export class World extends Phaser.Scene {
     }));
   }
 
-  /** a new game starts by choosing a path; only the Python path exists so far */
-  choosePath(): Promise<void> {
+  /** the path picker: at a new game, and from the campfire ("Walk another path") */
+  choosePath(mode: 'new' | 'switch' = 'new'): Promise<PathId | null> {
     return new Promise(resolve => {
+      const cur = this.s.path ?? 'python';
+      const asleep = (id: string) => !!this.s.paths?.[id];
       const paths = [
         { id: 'python', name: 'The Python Path', sub: 'Full-stack, from an Angular developer\'s side of the road', text: 'Python from the first line to specialist depth, then FastAPI, SQL and NoSQL, testing, design, Docker and the cloud. Nine lands, one stack.', ready: true },
-        { id: 'angular', name: 'The Angular Path', sub: 'Full-stack, from a Pythonista\'s side of the road', text: 'TypeScript, components and signals, RxJS, routing, forms and testing, then the browser and the build. For those who know the backend and want the other half.', ready: false },
+        { id: 'angular', name: 'The Angular Path', sub: 'Full-stack, from a Pythonista\'s side of the road', text: 'JavaScript to the bone, TypeScript, HTML and CSS, Angular, signals and RxJS, the network, testing and architecture. Eight lands of a lamplit, gothic city.', ready: true },
         { id: 'llm', name: 'The Oracle\'s Path', sub: 'Becoming an LLM engineer', text: 'Tokens and prompts, embeddings and retrieval, tools and agents, evals, guardrails and running models in production.', ready: false },
       ];
+      const state = (id: string) => mode === 'new' ? 'Begin' : id === cur ? 'You walk this path' : asleep(id) ? 'Resume where you left it' : 'Begin fresh';
       const el = layer(`<div class="panel" style="width:min(860px,95vw)">
-        <div class="title">Choose your path</div>
-        <div class="subtitle">Every path is a full world of lands and enemies. You can only walk one per save.</div>
+        <div class="title">${mode === 'new' ? 'Choose your path' : 'Walk another path'}</div>
+        <div class="subtitle">${mode === 'new' ? 'Every path is a full world of lands and enemies.' : 'Each path keeps its own progress: level, embers, gear and lands. Nothing carries over; only your looks travel with you.'} You can switch paths later at any campfire.</div>
         <div class="paths" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:14px">
-          ${paths.map((p, i) => `<button class="btn path-card ${p.ready ? 'primary' : ''}" data-p="${p.id}" ${p.ready ? '' : 'disabled'} style="display:block;text-align:left;padding:14px;white-space:normal;line-height:1.5;${p.ready ? '' : 'opacity:.5'}">
-            <div style="font-size:17px">${p.ready ? `<span class="kbd">${i + 1}</span>` : ''}${esc(p.name)}</div>
+          ${paths.map((p, i) => {
+            const on = p.ready && !(mode === 'switch' && p.id === cur);
+            return `<button class="btn path-card ${on ? 'primary' : ''}" data-p="${p.id}" ${on ? '' : 'disabled'} style="display:block;text-align:left;padding:14px;white-space:normal;line-height:1.5;${p.ready ? '' : 'opacity:.5'}">
+            <div style="font-size:17px">${on ? `<span class="kbd">${i + 1}</span>` : ''}${esc(p.name)}</div>
             <div class="meta" style="margin:4px 0 8px">${esc(p.sub)}</div>
             <div style="font-size:13px">${esc(p.text)}</div>
-            <div class="meta" style="margin-top:10px">${p.ready ? '<span class="gold">Begin</span>' : 'Coming soon'}</div>
-          </button>`).join('')}
-        </div></div>`);
-      const pick = (id: string) => { window.removeEventListener('keydown', onKey, true); closeLayer(el); this.s.path = id as 'python'; saveState(this.s); resolve(); };
-      const onKey = (e: KeyboardEvent) => { if (e.key === '1' || e.key === 'Enter') { e.preventDefault(); pick('python'); } };
+            <div class="meta" style="margin-top:10px">${p.ready ? `<span class="gold">${state(p.id)}</span>` : 'Coming soon'}</div>
+          </button>`; }).join('')}
+        </div>
+        ${mode === 'switch' ? '<div class="row" style="margin-top:14px"><button class="btn stay"><span class="kbd">Esc</span>Stay on this path</button></div>' : ''}</div>`);
+      const done = (v: PathId | null) => { window.removeEventListener('keydown', onKey, true); closeLayer(el); resolve(v); };
+      const onKey = (e: KeyboardEvent) => {
+        const i = +e.key - 1;
+        if (paths[i]?.ready && !(mode === 'switch' && paths[i].id === cur)) { e.preventDefault(); done(paths[i].id as PathId); }
+        else if (e.key === 'Escape' && mode === 'switch') { e.preventDefault(); done(null); }
+        else if (e.key === 'Enter' && mode === 'new') { e.preventDefault(); done('python'); }
+      };
       window.addEventListener('keydown', onKey, true);
-      el.querySelectorAll<HTMLButtonElement>('[data-p]').forEach(b => b.onclick = () => { if (!b.disabled) pick(b.dataset.p!); });
+      el.querySelectorAll<HTMLButtonElement>('[data-p]').forEach(b => b.onclick = () => { if (!b.disabled) done(b.dataset.p as PathId); });
+      el.querySelector<HTMLButtonElement>('.stay')?.addEventListener('click', () => done(null));
     });
+  }
+
+  /** leave this path's world (its progress goes to sleep) and wake another */
+  walkPath(to: PathId, opening = false) {
+    if (coop.session) { toast('Finish your co-op session first.'); return; }
+    coop.extinguish(); coop.lowerMirror();
+    if (!this.observer) saveState(this.s, true);
+    const next = switchPath(this.s, to);
+    for (const k of Object.keys(this.s)) delete (this.s as unknown as Record<string, unknown>)[k];
+    Object.assign(this.s, next);
+    setActivePath(to);
+    saveState(this.s, true);
+    this.scene.restart({ region: this.s.region ?? PATHS[to][0].id, spawn: this.s.quests && Object.keys(this.s.quests).length ? undefined : 'camp', pathOpening: opening || undefined });
+  }
+
+  /** the first night on the Angular path */
+  async angularOpening() {
+    const r = regions[0];
+    await dialog(`<div class="title">${esc(r.name)}</div>
+      <div class="subtitle">Your rank: ${esc(rankTitle(0, 'angular'))}</div>
+      <p style="line-height:1.6">The gas lamps are lit, but nobody is in the streets. Behind shuttered windows, things that used to be functions mutter about scope and <b>this</b>. Each camp you clear earns you gear; every great enemy you fell raises your rank.</p>
+      <p style="line-height:1.6">At the top of the Ward, past the iron gate, <b class="gold">${esc(r.bosses.find(b => !b.field && !b.hidden)?.name ?? 'something')}</b> waits. Hunters who rush it rarely come back.</p>
+      <p class="meta">${isTouch ? 'Drag on the left half to move · ⚔ sword · E interact · ☰ menu.' : 'WASD / arrows to move · E to interact · Esc for the menu.'} The figure by the lamp-fire will tell you what this place teaches.</p>`,
+      [{ label: 'Rise, hunter', value: 'go', primary: true, key: 'Enter' }]);
   }
 
   intro() {
     this.guard(async () => {
-      if (!this.s.path) await this.choosePath();
+      const path = await this.choosePath('new');
+      if (path && path !== (this.s.path ?? 'python')) {
+        // a brand-new save on another path: start it there
+        const look = this.s.look;
+        const fresh = freshState(path);
+        for (const k of Object.keys(this.s)) delete (this.s as unknown as Record<string, unknown>)[k];
+        Object.assign(this.s, fresh, { look, seenIntro: true });
+        setActivePath(path);
+        saveState(this.s, true);
+        this.scene.restart({ region: regions[0].id, spawn: 'camp', pathOpening: true });
+        return;
+      }
       await playOpening(this.canvases['hero']);
       await dialog(`<div class="title">The Cradle of Syntax</div>
         <div class="subtitle">Your rank: Frontend Wanderer</div>
@@ -2019,7 +2082,8 @@ export class World extends Phaser.Scene {
     else if (a === 'menu') later(() => this.openMenu());
     else if (a === 'map') later(() => this.toggleMap());
     else if (a === 'coliseum') later(() => this.coliseum());
-    else if (a === 'reset' || a === 'import') this.scene.restart({ region: this.s.region ?? 'python-core', spawn: 'camp' });
+    else if (a === 'paths') later(() => this.guard(async () => { const to = await this.choosePath('switch'); if (to) this.walkPath(to, !this.s.paths?.[to]); }));
+    else if (a === 'reset' || a === 'import') this.scene.restart({ region: this.s.region ?? firstRegionId(), spawn: 'camp' });
     else if (a.startsWith('travel:')) this.travel(a.slice(7), 'camp');
   }
 
@@ -2069,7 +2133,7 @@ export class World extends Phaser.Scene {
           this.refreshBanners();
           await this.awardGear();
           if (CAMP_AMULETS[q.id]) await this.grantAmulet(CAMP_AMULETS[q.id]);
-          if (q.id === WIZARD_CAMP) await this.wizardGifts(false);
+          if (WIZARD_CAMP_IDS.includes(q.id)) await this.wizardGifts(false);
           if (draughtCamp(this.region.id) === q.id) {
             const main = this.region.bosses.find(bb => MAIN_BOSSES.includes(bb.id));
             await dialog(`<div style="text-align:center;font-size:44px;margin-bottom:4px">⏳</div><div class="title">Draught of Unhurried Thought</div>
@@ -2295,12 +2359,12 @@ export class World extends Phaser.Scene {
     if (outcome === 'win') {
       const bonus = (await game.claim(this.s, { reason: 'boss-defeated', ref: b.id, field: !!b.field })).embers ?? 0;
       await banner(b.field ? 'ENEMY FELLED' : 'GREAT ENEMY FELLED', 'felled', `${b.name} · +${bonus} embers · +1 flask · items found`, 3500);
-      if (!b.field && !b.hidden) await banner('NEW RANK', 'felled', `You are now ${rankTitle(landsCleared(this.s))}`, 3000);
+      if (!b.field && !b.hidden) await banner('NEW RANK', 'felled', `You are now ${rankTitle(landsCleared(this.s), this.s.path)}`, 3000);
       this.markBossDefeated(b);
       await this.awardGear();
       if (BOSS_AMULETS[b.id]) await this.grantAmulet(BOSS_AMULETS[b.id]);
       await this.offerSlot();
-      if (!b.field && !b.hidden && !this.s.finale && landsCleared(this.s) >= MAIN_BOSSES.length) await this.finale();
+      if (!b.field && !b.hidden && !this.s.finale && landsCleared(this.s) >= pathMainBosses().length) await this.finale();
       if (b.id === 'pc-hoarder') toast('New look unlocked: Ember Plate. Press C to try it on.', 5000);
       if (b.id === 'pc-wyrm') await dialog(`<div class="title">Ashwing</div><div class="subtitle">The wyrm yields</div>
         <p style="line-height:1.6">Pyrrhax lowers its head. From the embers of the fight a young dragon uncurls and lets you climb onto its back.</p>

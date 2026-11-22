@@ -357,7 +357,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
       let html = `<div style="margin-top:14px;font-size:16px;line-height:1.5">${richText(q.q)}</div>`;
       if (q.type === 'write') {
         const draft = (qbox.querySelector('textarea.write') as HTMLTextAreaElement | null)?.value;
-        const lang = q.mode === 'sql' ? 'SQL' : q.mode === 'py' ? 'Python' : 'one line';
+        const lang = q.mode === 'sql' ? 'SQL' : q.mode === 'py' ? 'Python' : q.mode === 'js' ? 'JavaScript' : 'one line';
         html += `<div class="meta" style="margin-top:6px">Write it yourself (${lang}). ${q.mode === 'text' ? 'Spaces, case and quote style don\'t matter.' : 'Your code is run and checked.'}</div>
           <textarea class="write code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="${q.mode === 'text' ? 3 : 8}">${esc(fresh ? (q.starter ?? '') : (draft ?? q.starter ?? ''))}</textarea>
           <div class="row" style="margin-top:10px"><button class="btn primary submitWrite"><span class="kbd">Ctrl+Enter</span>Strike</button><span class="meta gradeNote"></span></div>`;
@@ -428,7 +428,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
       ta.readOnly = true;
       ($('.submitWrite') as HTMLButtonElement).disabled = true;
       const note = $('.gradeNote');
-      if (q.mode !== 'text') note.textContent = ' Running your code… (the first run loads Python, give it a few seconds)';
+      if (q.mode === 'py' || q.mode === 'sql') note.textContent = ' Running your code… (the first run loads Python, give it a few seconds)';
       const g = await grade(q, code);
       grading = false;
       lastTick = performance.now();

@@ -3,6 +3,7 @@ import { loadCharacters } from './game/look';
 import { World } from './world/World';
 import { initOverlay } from './ui/overlay';
 import { loadState, saveState } from './game/state';
+import { setActivePath } from './content';
 import { admin } from './game/admin';
 import { apiMode, currentSession, signInWithGoogle, initPlatform } from './platform';
 import { dialog } from './ui/overlay';
@@ -21,6 +22,7 @@ async function boot() {
   }
   const p = await initPlatform(session);
   const [{ state, cloud }] = await Promise.all([loadState(), loadCharacters()]);
+  setActivePath(state.path ?? 'python');
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
