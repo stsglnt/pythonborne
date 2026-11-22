@@ -206,7 +206,8 @@ export function recordWrong(s: SaveState, qid: string) {
 /** Correct answer in a phantom fight moves it up a box; after the last box it is laid to rest. */
 export function phantomCorrect(s: SaveState, qid: string) {
   const p = s.phantoms[qid];
-  if (!p) return;
+  // only a due phantom moves up: answering one early (e.g. in the daily omen) doesn't skip its wait
+  if (!p || p.due > Date.now()) return;
   const box = p.box + 1;
   if (box >= PHANTOM_DAYS.length) { delete s.phantoms[qid]; s.stats.rested = (s.stats.rested ?? 0) + 1; }
   else s.phantoms[qid] = { ...p, box, due: Date.now() + PHANTOM_DAYS[box] * DAY };
@@ -268,6 +269,8 @@ function migrate(s: any): SaveState {
   m.startedAt = typeof s?.startedAt === 'number' ? s.startedAt : Date.now();
   m.leaderboard = { on: false, handle: '', ...(s?.leaderboard ?? {}) };
   m.hp = Math.min(m.hp, maxHp(m)); // HP got harsher: old saves keep at most the new maximum
+  // a save written mid-fight (tab closed) can hold 0 or less: wake with 1 HP instead of dead
+  if (!Number.isFinite(m.hp)) m.hp = maxHp(m); else if (m.hp < 1) m.hp = 1;
   return m;
 }
 

@@ -1,7 +1,7 @@
 // The behaviour these tests pin down is the spec for the server port (phase 3):
 // the pytest suite in server/tests must check the same cases.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { freshState, maxHp, levelCost, type SaveState } from './state';
+import { freshState, maxHp, levelCost, recordWrong, phantomCorrect, importSave, type SaveState } from './state';
 import * as R from './rules';
 
 const fixed = (...v: number[]) => { let i = 0; return () => v[i++ % v.length]; };
@@ -192,4 +192,20 @@ describe('review fixes: replays, flasks, phantoms, mid-fight saves', () => {
     expect(s.flasks).toBe(s.maxFlasks + 1);
   });
 
+  it('a phantom answered before it is due keeps its box and wait', () => {
+    recordWrong(s, 'q1');
+    const due = s.phantoms.q1.due;
+    phantomCorrect(s, 'q1');
+    expect(s.phantoms.q1).toMatchObject({ box: 0, due });
+    s.phantoms.q1.due = Date.now() - 1;
+    phantomCorrect(s, 'q1');
+    expect(s.phantoms.q1.box).toBe(1);
+  });
+
+  it('a save written mid-fight with 0 or negative HP loads with 1 HP', () => {
+    const code = (o: unknown) => btoa(JSON.stringify(o));
+    expect(importSave(code({ ...freshState(), hp: -12 }))!.hp).toBe(1);
+    expect(importSave(code({ ...freshState(), hp: null }))!.hp).toBe(1);
+    expect(importSave(code({ ...freshState(), hp: 7 }))!.hp).toBe(7);
+  });
 });
