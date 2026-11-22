@@ -4,7 +4,7 @@ export const TREE_LINES: string[] = [
   'Ow. Not me. I\'m a perfectly ordinary tree with a perfectly ordinary glow.',
   'Wrong tree. Right enthusiasm.',
   '404: secret not found. Have you tried the next one?',
-  'Try/except: try this tree, except it\'s the wrong one.',
+  'Exception caught: wrong tree. Try the next one.',
   'I\'m a decorator. I only wrap the real thing.',
   'Warmer… no. Colder. Definitely colder.',
   'Did you just cut me to see if I was hollow? I am full. Of opinions.',

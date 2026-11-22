@@ -184,7 +184,7 @@ export const breaks: Tip[] = [
   { id: 'br-stretch', title: 'A moment of rest', text: `Stand up, stretch your back and shoulders, and refill your water.` },
   { id: 'br-walk', title: 'A moment of rest', text: `Take a 5-minute walk, even if it's just around the flat.` },
   { id: 'br-eyes', title: 'A moment of rest', text: `20-20-20: look at something 20 feet (6 m) away for 20 seconds. Your eyes will thank you.` },
-  { id: 'br-tea', title: 'A moment of rest', text: `Make yourself a tea or coffee. The serpent will wait.` },
+  { id: 'br-tea', title: 'A moment of rest', text: `Make yourself a tea or coffee. The monsters will wait.` },
   { id: 'br-song', title: 'A moment of rest', text: `Listen to one song you love, start to finish, doing nothing else.` },
   { id: 'br-squats', title: 'A moment of rest', text: `10 squats and 10 push-ups. Blood to the brain, then back to the code.` },
   { id: 'br-breathe', title: 'A moment of rest', text: `Close your eyes and take ten slow breaths.` },
