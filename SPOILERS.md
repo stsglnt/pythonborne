@@ -49,7 +49,7 @@ Same rules as above. The Lamplit Ward has no spirit of its own: its hidden way i
 | The Astral Clocktower | the clock face | Through the Gearstorm | flyer | The Moon Presence of Systems | frontend system design | Thinker's Cage |
 
 ## The Old Ward (hidden, below the Lamplit Ward)
-The Angular path's Eternal City: the same rooftop run, mirrored, in a burning AngularJS quarter under a blood moon.
+The Angular path's Eternal City: the same platforming on its own burned rooftops (an AngularJS quarter under a blood moon). Warden one waits up two ledges early on; warden two and the root door sit on the high ledges after the scorched chest.
 - **Finding it:** one shimmering forest-edge tree in the Lamplit Ward hides a rusted grate. Cut it and climb down.
 - **Inside:** street lamps are checkpoints. Two optional wardens (the Endless Digest, the Two-Way Bind) ask about AngularJS and migrating it; each one you beat softens the final beast. The scorched chest drops a bell when opened: step back at once. The root door behind the high warden's ledge is the Rootway.
 - **The beast:** the Ashen Hound of $rootScope, behind the fog at the far end. First win: +800 embers, Skip Flask III, +1 flask and the Halo of the Waning Moon.

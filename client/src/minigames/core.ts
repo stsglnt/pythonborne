@@ -23,6 +23,10 @@ export interface MiniApi {
   rng(): number;
   /** a DOM area under the canvas for custom controls */
   dom: HTMLElement;
+  /** keys held down right now (lower case: 'arrowleft', 'a', ' ' …), for continuous controls */
+  held: Set<string>;
+  /** the pointer (mouse or finger) in logical coordinates, and whether it is pressed */
+  pointer: { x: number; y: number; down: boolean; seen: boolean };
 }
 export interface MiniInstance {
   update?(dt: number): void;
@@ -30,6 +34,8 @@ export interface MiniInstance {
   tap?(x: number, y: number): void;
   key?(k: string): void;
   button?(id: string): void;
+  /** the pointer was released */
+  release?(): void;
 }
 export interface MiniGame {
   id: string;
@@ -115,7 +121,7 @@ export function playMini(game: MiniGame, opts: { best: number; hostImg?: string;
     let inst: MiniInstance | null = null, running = false, raf = 0, last = 0;
     let floats: { s: string; x: number; y: number; c: string; t: number }[] = [];
     const api: MiniApi = {
-      t: 0, score: 0, lives: game.lives ?? 0, dom,
+      t: 0, score: 0, lives: game.lives ?? 0, dom, held: new Set<string>(), pointer: { x: W / 2, y: H / 2, down: false, seen: false },
       add(n) { api.score = Math.max(0, api.score + n); },
       hurt(msg) {
         if (!game.lives) return;
@@ -133,7 +139,18 @@ export function playMini(game: MiniGame, opts: { best: number; hostImg?: string;
       const r = canvas.getBoundingClientRect();
       return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H] as const;
     };
-    canvas.addEventListener('pointerdown', e => { if (!running || !inst?.tap) return; e.preventDefault(); const [x, y] = toLogical(e); inst.tap(x, y); });
+    canvas.addEventListener('pointerdown', e => {
+      if (!running) return;
+      e.preventDefault();
+      const [x, y] = toLogical(e);
+      Object.assign(api.pointer, { x, y, down: true, seen: true });
+      try { canvas.setPointerCapture(e.pointerId); } catch { /* not supported */ }
+      inst?.tap?.(x, y);
+    });
+    canvas.addEventListener('pointermove', e => { if (!running) return; const [x, y] = toLogical(e); Object.assign(api.pointer, { x, y, seen: true }); });
+    const up = () => { if (api.pointer.down) { api.pointer.down = false; inst?.release?.(); } };
+    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+    canvas.style.touchAction = 'none';
 
     function intro() {
       running = false;
@@ -155,7 +172,7 @@ export function playMini(game: MiniGame, opts: { best: number; hostImg?: string;
 
     function start() {
       cover.style.display = 'none';
-      api.t = 0; api.score = 0; api.lives = game.lives ?? 0; floats = [];
+      api.t = 0; api.score = 0; api.lives = game.lives ?? 0; floats = []; api.held.clear(); Object.assign(api.pointer, { down: false, seen: false });
       dom.innerHTML = '';
       btnBar.innerHTML = (game.buttons ?? []).map(b => `<button class="btn mini-b" data-b="${b.id}">${b.key ? `<span class="kbd">${esc(b.key)}</span>` : ''}${esc(b.label)}</button>`).join('');
       btnBar.querySelectorAll<HTMLButtonElement>('[data-b]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); if (running) inst?.button?.(b.dataset.b!); }));
@@ -215,6 +232,7 @@ export function playMini(game: MiniGame, opts: { best: number; hostImg?: string;
     function close() {
       running = false; cancelAnimationFrame(raf);
       window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('keyup', onKeyUp, true);
       closeLayer(el);
       resolve({ best: sessionBest, runs });
     }
@@ -228,9 +246,12 @@ export function playMini(game: MiniGame, opts: { best: number; hostImg?: string;
       const b = (game.buttons ?? []).find(b => b.key?.toLowerCase() === k);
       if (b) { e.preventDefault(); inst?.button?.(b.id); return; }
       if ([' ', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) e.preventDefault();
+      api.held.add(k);
       inst?.key?.(k);
     }
+    function onKeyUp(e: KeyboardEvent) { api.held.delete(e.key.toLowerCase()); }
     window.addEventListener('keydown', onKey, true);
+    window.addEventListener('keyup', onKeyUp, true);
     (el.querySelector('.mini-quit') as HTMLButtonElement).onclick = () => { if (running) finish(); else close(); };
     intro();
   });

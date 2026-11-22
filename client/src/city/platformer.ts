@@ -1,7 +1,7 @@
 // The Eternal City of Legacy: a side-scrolling rooftop run under a false night sky.
 // Runs in its own overlay; World supplies callbacks for the warden fights and the boss.
 import { layer, closeLayer, esc, toast } from '../ui/overlay';
-import { LEVEL } from './level';
+import { LEVEL, OLD_WARD_LEVEL } from './level';
 import { isTouch } from '../ui/touch';
 
 const TS = 16, VW = 480, VH = 272;
@@ -39,6 +39,9 @@ export interface CityTheme {
   enemies: { s: string; b: string };
   mote: string;
   backdrop: 'eternal' | 'oldward';
+  /** the trap over the chest, the lamp posts, the fog gate and the chest's glint */
+  trap: { kind: 'hammer' | 'bell'; chain: string; body: string; top: string; band: string; glow: string; crack: string };
+  post: string; unlit: string; fog: string; glint: string;
   lines: { fall: string; lantern: string; hammer: string; scatter: string; burn: string; drag: string; leave: string; chest: string };
 }
 export const ETERNAL_CITY: CityTheme = {
@@ -49,19 +52,20 @@ export const ETERNAL_CITY: CityTheme = {
   roof: { top: '#3a4466', body: '#1a2038', edge: '#5a6a98', stud: '#2a3252', window: '150,190,255' },
   ledge: { top: '#4a5684', edge: '#7a8ac0', leg: '#2a3252' },
   lantern: '#9ad8ff', flame: ['#2a6ad0', '#6ab0f0', '#d8f0ff'], enemies: { s: 'SkullBlue', b: 'BlueBat' }, mote: '#bfe4ff', backdrop: 'eternal',
+  trap: { kind: 'hammer', chain: '#5a5a70', body: '#2a2a38', top: '#4a4a62', band: '#6a6a88', glow: '154,216,255', crack: '220,235,255' }, post: '#2a3252', unlit: '#3a4a6a', fog: '#cfe8ff', glint: '#9ad8ff',
   lines: { fall: 'You fell into the dark between the roofs.', lantern: 'A spirit lantern flickers to life.', hammer: 'The hammer of backward compatibility sends you flying.',
     scatter: 'The spirit scatters.', burn: 'The spirit flame burns you.', drag: 'A spirit drags you back.', leave: 'Press Leave again to ride the lift back up. Your lanterns will go dark.', chest: 'Open the old chest' },
 };
-/** the Old Ward under the Lamplit Ward: the same roofs mirrored, burning under a blood moon */
-const mirror = (rows: string[]) => rows.map(r => [...r].reverse().join('').replace(/[PG]/g, c => (c === 'P' ? 'G' : 'P')));
+/** the Old Ward under the Lamplit Ward: its own burned roofs under a blood moon */
 export const OLD_WARD: CityTheme = {
   title: 'The Old Ward', subtitle: 'An AngularJS quarter that burned and was never rebuilt. Something still feeds on its scopes.',
-  level: mirror(LEVEL),
+  level: OLD_WARD_LEVEL,
   wardens: { W: 'warden-digest', V: 'warden-bind', names: { 'warden-digest': 'Warden of the Endless Digest', 'warden-bind': 'Warden of the Two-Way Bind' } },
   sky: ['#1a0608', '#4a1210', '#8a2a14'], star: '#ffb070',
   roof: { top: '#4a3230', body: '#22161a', edge: '#7a5048', stud: '#341e20', window: '255,150,60' },
   ledge: { top: '#5a3a30', edge: '#a0684a', leg: '#341e20' },
   lantern: '#ffb050', flame: ['#a02a10', '#ff7a20', '#ffe080'], enemies: { s: 'Skull', b: 'YellowsBat' }, mote: '#ffa050', backdrop: 'oldward',
+  trap: { kind: 'bell', chain: '#4a3028', body: '#5a3a1e', top: '#a87a3a', band: '#d8a858', glow: '255,140,60', crack: '255,210,170' }, post: '#2a1a16', unlit: '#4a2a22', fog: '#f0c8b0', glint: '#ffb050',
   lines: { fall: 'You fell into the embers between the roofs.', lantern: 'An old street lamp sputters back to life.', hammer: 'The bell of the burned church knocks you clean off the roof.',
     scatter: 'The ash scatters.', burn: 'The fire takes you.', drag: 'A cinder-thing drags you back.', leave: 'Press Leave again to climb back up the grate. Your lamps will go out.', chest: 'Open the scorched chest' },
 };
@@ -288,7 +292,7 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
         g.globalAlpha = 0.18; g.fillStyle = '#ffd0b0'; g.beginPath(); g.arc(mx, my, 54, 0, 7); g.fill();
         g.globalAlpha = 1; g.fillStyle = '#f0d8c8'; g.beginPath(); g.arc(mx, my, 38, 0, 7); g.fill();
         g.fillStyle = 'rgba(200,120,110,.35)'; g.beginPath(); g.arc(mx + 10, my - 6, 9, 0, 7); g.fill(); g.beginPath(); g.arc(mx - 14, my + 12, 6, 0, 7); g.fill();
-        for (let k = 0; k < 5; k++) { g.globalAlpha = 0.25; g.fillStyle = '#2a1012'; g.fillRect(((k * 130 + t * 8 - camX * 0.03) % (VW + 200)) - 100, 30 + k * 18, 160, 8); }
+        for (let k = 0; k < 5; k++) { g.globalAlpha = 0.18; g.fillStyle = '#2a1012'; g.beginPath(); g.ellipse(((k * 130 + t * 8 - camX * 0.03) % (VW + 200)) - 20, 34 + k * 18, 90, 5, 0, 0, 7); g.fill(); }
         g.globalAlpha = 1;
       }
       for (const s of stars) { const x = ((s.x - camX * 0.05) % (VW * 2) + VW * 2) % (VW * 2); g.globalAlpha = (th.backdrop === 'oldward' ? 0.3 : 0.5) + 0.5 * Math.sin(t * 2 + s.p); g.fillStyle = th.star; g.fillRect(Math.floor(x), Math.floor(s.y), s.s, s.s); }
@@ -330,8 +334,8 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
       // lanterns
       for (const l of lanterns) {
         const x = l.x - camX;
-        g.fillStyle = '#2a3252'; g.fillRect(x - 1, l.y - 18, 2, 18);
-        g.fillStyle = l.lit ? th.lantern : '#3a4a6a'; g.fillRect(x - 3, l.y - 24, 6, 6);
+        g.fillStyle = th.post; g.fillRect(x - 1, l.y - 18, 2, 18);
+        g.fillStyle = l.lit ? th.lantern : th.unlit; g.fillRect(x - 3, l.y - 24, 6, 6);
         if (l.lit) { g.globalAlpha = 0.25 + 0.1 * Math.sin(t * 3); g.fillStyle = th.lantern; g.beginPath(); g.arc(x, l.y - 21, 12, 0, 7); g.fill(); g.globalAlpha = 1; }
       }
       // the old chest
@@ -339,7 +343,7 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
         const x = chest.x - camX, y = chest.y;
         g.fillStyle = '#3a2a1a'; g.fillRect(x - 7, y - 10, 14, 10);
         g.fillStyle = '#6a4a28'; g.fillRect(x - 7, y - 10, 14, 2); g.fillRect(x - 7, y - 5, 14, 1);
-        g.fillStyle = '#9ad8ff'; g.fillRect(x - 1, y - 7, 2, 3);
+        g.fillStyle = th.glint; g.fillRect(x - 1, y - 7, 2, 3);
         if (chest.open) { g.fillStyle = '#2a1c10'; g.fillRect(x - 7, y - 14, 14, 4); g.fillStyle = '#6a4a28'; g.fillRect(x - 7, y - 14, 14, 1); }
         else if (Math.sin(t * 3) > 0.6) { g.fillStyle = 'rgba(232,193,112,.7)'; g.fillRect(x + 3 + Math.sin(t * 7) * 2, y - 13, 1, 1); }
       }
@@ -363,7 +367,7 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
         g.globalAlpha = 1;
       }
       // fog gate
-      { const x = gate.x - camX; for (let k = 0; k < 10; k++) { g.globalAlpha = 0.15 + 0.1 * Math.sin(t * 2 + k); g.fillStyle = '#cfe8ff'; g.fillRect(x - 6 + Math.sin(t + k) * 3, gate.y - 48 + k * 5, 12, 6); } g.globalAlpha = 1; }
+      { const x = gate.x - camX; for (let k = 0; k < 10; k++) { g.globalAlpha = 0.15 + 0.1 * Math.sin(t * 2 + k); g.fillStyle = th.fog; g.fillRect(x - 6 + Math.sin(t + k) * 3, gate.y - 48 + k * 5, 12, 6); } g.globalAlpha = 1; }
       // enemies
       for (const e of ents) {
         if (e.dead) continue;
@@ -416,7 +420,7 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
       if (reveal <= 0) return;
       g.globalAlpha = reveal;
       // chain, thickening as it comes closer
-      g.fillStyle = '#5a5a70';
+      g.fillStyle = th.trap.chain;
       const links = 14;
       for (let k = 0; k <= links; k++) {
         const f = k / links, sz = Math.max(1, Math.round(1 + (sp.s - 1) * f * 0.6));
@@ -424,21 +428,33 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
       }
       // motion blur when it rushes toward you
       if (hm.state === 'swing' && Math.abs(hm.vel) > 2 && sp.z > -20) {
-        g.globalAlpha = 0.12; g.fillStyle = '#cfe8ff';
+        g.globalAlpha = 0.12; g.fillStyle = `rgb(${th.trap.glow})`;
         g.fillRect(sp.x - w * 0.4, sp.y - hh * 0.4, w * 0.8, hh * 0.8);
         g.globalAlpha = 1;
       }
       g.save(); g.translate(sp.x, sp.y);
       // a cold glow so it can be seen hanging in the dark before it falls
-      g.globalAlpha = (0.18 + 0.08 * Math.sin(t * 3)) * reveal; g.fillStyle = '#9ad8ff';
+      g.globalAlpha = (0.18 + 0.08 * Math.sin(t * 3)) * reveal; g.fillStyle = `rgb(${th.trap.glow})`;
       g.beginPath(); g.ellipse(0, 0, w * 0.9, hh * 0.95, 0, 0, 7); g.fill();
       g.globalAlpha = shade * reveal;
-      g.fillStyle = 'rgba(190,225,255,.8)'; g.fillRect(-w / 2 - 1, -hh / 2 - 1, w + 2, hh + 2);
-      g.fillStyle = '#2a2a38'; g.fillRect(-w / 2, -hh / 2, w, hh);
-      g.fillStyle = '#4a4a62'; g.fillRect(-w / 2, -hh / 2, w, Math.max(1, hh * 0.16));
-      g.fillStyle = '#6a6a88'; g.fillRect(-w / 2 + w * 0.12, -hh / 2, Math.max(1, w * 0.12), hh); g.fillRect(w / 2 - w * 0.24, -hh / 2, Math.max(1, w * 0.12), hh);
-      g.fillStyle = '#1a1a26'; g.fillRect(-w / 2, hh / 2 - Math.max(1, hh * 0.14), w, Math.max(1, hh * 0.14));
-      g.fillStyle = 'rgba(154,216,255,.55)'; g.fillRect(-w * 0.12, -hh * 0.08, w * 0.24, hh * 0.16);
+      if (th.trap.kind === 'bell') {
+        // a church bell: narrow crown, flaring to a heavy lip
+        const bw = w * 0.9, bh = hh * 1.5;
+        g.fillStyle = `rgba(${th.trap.glow},.7)`;
+        g.beginPath(); g.moveTo(-bw * 0.22 - 1, -bh / 2 - 1); g.lineTo(bw * 0.22 + 1, -bh / 2 - 1); g.quadraticCurveTo(bw * 0.3, bh * 0.1, bw / 2 + 1, bh / 2 + 1); g.lineTo(-bw / 2 - 1, bh / 2 + 1); g.quadraticCurveTo(-bw * 0.3, bh * 0.1, -bw * 0.22 - 1, -bh / 2 - 1); g.fill();
+        g.fillStyle = th.trap.body;
+        g.beginPath(); g.moveTo(-bw * 0.22, -bh / 2); g.lineTo(bw * 0.22, -bh / 2); g.quadraticCurveTo(bw * 0.3, bh * 0.1, bw / 2, bh / 2); g.lineTo(-bw / 2, bh / 2); g.quadraticCurveTo(-bw * 0.3, bh * 0.1, -bw * 0.22, -bh / 2); g.fill();
+        g.fillStyle = th.trap.top; g.fillRect(-bw * 0.22, -bh / 2, bw * 0.44, Math.max(1, bh * 0.1));
+        g.fillStyle = th.trap.band; g.fillRect(-bw * 0.42, bh * 0.28, bw * 0.84, Math.max(1, bh * 0.07)); g.fillRect(-bw / 2, bh / 2 - Math.max(1, bh * 0.08), bw, Math.max(1, bh * 0.08));
+        g.fillStyle = 'rgba(255,230,180,.35)'; g.fillRect(-bw * 0.16, -bh * 0.3, Math.max(1, bw * 0.06), bh * 0.5);
+      } else {
+        g.fillStyle = `rgba(${th.trap.crack},.8)`; g.fillRect(-w / 2 - 1, -hh / 2 - 1, w + 2, hh + 2);
+        g.fillStyle = th.trap.body; g.fillRect(-w / 2, -hh / 2, w, hh);
+        g.fillStyle = th.trap.top; g.fillRect(-w / 2, -hh / 2, w, Math.max(1, hh * 0.16));
+        g.fillStyle = th.trap.band; g.fillRect(-w / 2 + w * 0.12, -hh / 2, Math.max(1, w * 0.12), hh); g.fillRect(w / 2 - w * 0.24, -hh / 2, Math.max(1, w * 0.12), hh);
+        g.fillStyle = '#1a1a26'; g.fillRect(-w / 2, hh / 2 - Math.max(1, hh * 0.14), w, Math.max(1, hh * 0.14));
+        g.fillStyle = `rgba(${th.trap.glow},.55)`; g.fillRect(-w * 0.12, -hh * 0.08, w * 0.24, hh * 0.16);
+      }
       g.restore();
       g.globalAlpha = 1;
     }
@@ -446,8 +462,8 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
     const cracks = Array.from({ length: 11 }, (_, i) => ({ a: (i / 11) * Math.PI * 2 + Math.random() * 0.4, len: 60 + Math.random() * 140, kink: Math.random() * 0.5 - 0.25 }));
     function drawCracks() {
       const a = Math.min(1, impact * 1.4);
-      if (impact > 0.85) { g.fillStyle = `rgba(230,240,255,${(impact - 0.85) * 3})`; g.fillRect(0, 0, VW, VH); }
-      g.strokeStyle = `rgba(220,235,255,${0.7 * a})`; g.lineWidth = 1;
+      if (impact > 0.85) { g.fillStyle = `rgba(${th.trap.crack},${(impact - 0.85) * 3})`; g.fillRect(0, 0, VW, VH); }
+      g.strokeStyle = `rgba(${th.trap.crack},${0.7 * a})`; g.lineWidth = 1;
       g.beginPath();
       for (const c of cracks) {
         const mx = impactX + Math.cos(c.a) * c.len * 0.45, my = impactY + Math.sin(c.a) * c.len * 0.45;
@@ -553,7 +569,7 @@ export function playDescent(hero: HTMLCanvasElement, th: CityTheme = ETERNAL_CIT
       const ly = 150 + open * 40;
       g.fillStyle = '#4a4458'; g.fillRect(VW / 2 - 34, ly, 68, 6);
       g.fillStyle = '#6a6480'; g.fillRect(VW / 2 - 34, ly, 68, 2);
-      g.fillStyle = `rgba(154,216,255,${0.4 + 0.3 * Math.sin(t * 4)})`; g.fillRect(VW / 2 - 20, ly + 2, 40, 2);
+      g.fillStyle = `rgba(${th.trap.glow},${0.4 + 0.3 * Math.sin(t * 4)})`; g.fillRect(VW / 2 - 20, ly + 2, 40, 2);
       g.drawImage(hero, 0, 0, 16, 16, VW / 2 - 16, ly - 32, 32, 32);
       // title
       if (t > 4.6) {

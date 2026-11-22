@@ -17136,7 +17136,8 @@
     ],
     "sprite": "imp",
     "study": [
-     "Default change detection checks the whole tree after async events (zone.js)",
+     "With zone.js (older apps, still common): change detection checks the tree after async events",
+     "Zoneless: the default for new apps since Angular 21; signals, events and the async pipe tell Angular what changed",
      "OnPush: checks only on input reference change, events from the component, async pipe, or signals read in the template",
      "Signals as the reactive primitive driving fine-grained updates",
      "runOutsideAngular for noisy events; zoneless change detection",
@@ -17148,7 +17149,7 @@
      {
       "id": "ng-cd.1",
       "type": "mcq",
-      "q": "What does zone.js do for Angular?",
+      "q": "In an app that still uses zone.js, what does zone.js do?",
       "options": [
        "Bundles the code",
        "Patches async APIs so Angular knows when to run change detection",
@@ -17238,6 +17239,54 @@
        "{{ count$ | async }}",
        "{{ count }}",
        "{{ count.value }}"
+      ],
+      "level": "expert"
+     },
+     {
+      "id": "ng-cd.9",
+      "type": "mcq",
+      "q": "Since Angular 21, a new app created with `ng new`…",
+      "options": [
+       "Cannot use OnPush",
+       "Is zoneless by default: no zone.js polyfill, provideZonelessChangeDetection() is no longer needed",
+       "Still requires zone.js",
+       "Uses the old View Engine"
+      ],
+      "level": "expert"
+     },
+     {
+      "id": "ng-cd.10",
+      "type": "mcq",
+      "q": "In a zoneless app, `setTimeout(() => this.name = \"Bo\")` changes a plain field. What happens?",
+      "options": [
+       "The page reloads",
+       "Angular throws",
+       "It updates instantly, like with zone.js",
+       "The view may not update: nothing told Angular; use a signal (or markForCheck)"
+      ],
+      "level": "expert"
+     },
+     {
+      "id": "ng-cd.11",
+      "type": "mcq",
+      "q": "Moving an existing zone.js app to zoneless, a sensible order:",
+      "options": [
+       "Rewrite the app",
+       "Delete zone.js first and see what breaks in production",
+       "Switch every component to Default change detection",
+       "Make state signal/async-pipe/OnPush friendly, enable zoneless, remove zone.js from polyfills, run the tests"
+      ],
+      "level": "expert"
+     },
+     {
+      "id": "ng-cd.12",
+      "type": "mcq",
+      "q": "What does `NgZone.onStable` or `runOutsideAngular` mean in a zoneless app?",
+      "options": [
+       "They are required",
+       "Little: they only matter while zone.js is present",
+       "They enable SSR",
+       "They make apps faster in zoneless mode"
       ],
       "level": "expert"
      }
@@ -17633,6 +17682,18 @@
       "tier": "hard"
      },
      {
+      "id": "ng-boss.h9",
+      "type": "mcq",
+      "q": "A component uses zone.js today. After switching the app to zoneless, which still updates the view without changes?",
+      "options": [
+       "A click handler that sets a signal",
+       "A third-party callback that pushes into an array field",
+       "A setInterval that mutates a plain field",
+       "A Promise.then that assigns a plain field"
+      ],
+      "tier": "hard"
+     },
+     {
       "id": "ng-boss.h8",
       "type": "order",
       "q": "Order the lines: a functional interceptor that adds a token.",
@@ -17734,6 +17795,18 @@
        "A read-only computed",
        "An Observable",
        "A writable signal that resets from a source signal when the source changes"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "brutal.ng-boss.9",
+      "type": "mcq",
+      "q": "With zone.js, which of these triggered change detection automatically?",
+      "options": [
+       "Only DOM events",
+       "Nothing; you always called detectChanges",
+       "setTimeout, Promise resolution, DOM events and XHR completion: everything zone.js patched",
+       "Only signals"
       ],
       "tier": "hard"
      },

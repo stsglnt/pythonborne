@@ -126,6 +126,25 @@ details.prompt-box textarea { margin-top:8px; min-height:220px; font-size:12px; 
 #biomeTint.b11 { opacity:1; background: radial-gradient(ellipse at center, rgba(255,240,200,.05) 30%, rgba(60,50,80,.40)); }
 textarea.write { display:block; width:100%; box-sizing:border-box; margin-top:8px; font:13px/1.55 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; background:#0d0b12; color:#e8e0f0; border:1px solid var(--line); padding:10px 12px; resize:vertical; tab-size:4; -webkit-user-select:text; user-select:text; }
 textarea.write:focus { outline:1px solid var(--gold); }
+
+/* ── the Angular path: a gothic, blood-and-brass skin (body.path-angular) ── */
+body.path-angular { --gold:#d8b878; --gold-d:#8a2a2a; --red:#a01e22; --panel:rgba(14,8,10,.94); --line:#4a2a2c; --text:#ece4d6; --muted:#a0948e; }
+body.path-angular .panel { border-color:#5a2a2a; outline:1px solid #000; box-shadow:0 0 0 1px #2a1416, 0 0 0 4px rgba(138,30,34,.18), inset 0 0 40px rgba(90,10,14,.25), 0 24px 70px rgba(0,0,0,.75);
+  background-image:linear-gradient(180deg, rgba(60,14,18,.35), rgba(10,6,8,0) 120px); }
+body.path-angular .title { font-family:'Cinzel', Georgia, serif; letter-spacing:.12em; text-transform:uppercase; font-size:21px; text-shadow:0 0 18px rgba(160,30,34,.35); }
+body.path-angular .title::after { content:''; display:block; height:1px; margin-top:6px; background:linear-gradient(90deg, #8a2a2a, rgba(138,42,42,0)); }
+body.path-angular .btn { background:#1a1012; border-color:#3e2224; }
+body.path-angular .btn:hover:not(:disabled), body.path-angular .btn:focus-visible { background:#2a1416; border-color:#a03a32; }
+body.path-angular .btn.primary { border-color:#a03a32; color:#e8cc90; background:linear-gradient(180deg, #2a1214, #1a0c0e); }
+body.path-angular .kbd { border-color:#5a2a2a; color:#d8b878; }
+body.path-angular .explain { border-left-color:#8a2a2a; background:rgba(138,30,34,.08); }
+body.path-angular .banner.felled h1 { color:#e8cc90; text-shadow:0 0 30px rgba(160,30,34,.6); letter-spacing:.2em; }
+body.path-angular #toast div { border-color:#8a2a2a; color:#e8cc90; background:rgba(16,8,10,.92); }
+body.path-angular .sect h4 { border-bottom-color:#8a2a2a; }
+body.path-angular .tile.on { border-color:#d8b878; box-shadow: inset 0 0 0 1px #8a2a2a; }
+body.path-angular .city-hud { color:#f0c8a8; }
+body.path-angular .city-prompt { border-color:#8a2a2a; background:rgba(20,8,10,.88); color:#ecd8c0; }
+body.path-angular .mini-stage canvas { box-shadow:0 0 0 1px #5a2a2a, 0 0 24px rgba(138,30,34,.25); }
 /* the Eternal City */
 #ui .city-layer { position:absolute; inset:0; background:#000; pointer-events:auto; }
 .city-root { position:absolute; inset:0; background:#000; }

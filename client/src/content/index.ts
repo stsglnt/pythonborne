@@ -36,6 +36,8 @@ export function setActivePath(p: PathId | undefined) {
   if (next === active && regions[0] === PATHS[next][0]) return;
   active = next;
   regions.splice(0, regions.length, ...PATHS[next]);
+  // the Angular path wears its own gothic UI skin (see ui/overlay.ts)
+  if (typeof document !== 'undefined') document.body?.classList.toggle('path-angular', next === 'angular');
 }
 export const activePath = () => active;
 /** the starting land of the path being played */

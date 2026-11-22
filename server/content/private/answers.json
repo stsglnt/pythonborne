@@ -5185,7 +5185,7 @@
  },
  "ng-cd.4": {
   "answer": 2,
-  "explain": "provideZonelessChangeDetection() removes zone.js and makes updates explicit and cheaper."
+  "explain": "Older apps opt in with provideZonelessChangeDetection(); since Angular 21 new apps are zoneless by default."
  },
  "ng-cd.5": {
   "answer": 2,
@@ -5202,6 +5202,22 @@
  "ng-cd.8": {
   "answer": 0,
   "explain": "Signals are getter functions; the template subscribes to what it reads."
+ },
+ "ng-cd.9": {
+  "answer": 1,
+  "explain": "Existing apps keep zone.js until they migrate; a schematic helps."
+ },
+ "ng-cd.10": {
+  "answer": 3,
+  "explain": "With zone.js the timer would have triggered change detection; zoneless needs an explicit notification."
+ },
+ "ng-cd.11": {
+  "answer": 3,
+  "explain": "Apps that already use OnPush and signals usually need few changes."
+ },
+ "ng-cd.12": {
+  "answer": 1,
+  "explain": "Code relying on zone hooks needs another trigger (afterNextRender, signals) after the migration."
  },
  "ng-arch.1": {
   "answer": 1,
@@ -5295,6 +5311,10 @@
   "answer": 1,
   "explain": "Route-level providers create an environment injector for the lazy part of the app."
  },
+ "ng-boss.h9": {
+  "answer": 0,
+  "explain": "Events and signals notify Angular; plain-field mutations from timers or callbacks no longer do."
+ },
  "ng-boss.h8": {
   "explain": "Read the token via inject(), pass through untouched requests, clone to add the header.",
   "lines": [
@@ -5333,6 +5353,10 @@
  "brutal.ng-boss.7": {
   "answer": 3,
   "explain": "Useful for \"selected item\" state that should reset when the list changes."
+ },
+ "brutal.ng-boss.9": {
+  "answer": 2,
+  "explain": "That convenience is exactly what zoneless gives up in exchange for fewer, targeted checks."
  },
  "brutal.ng-boss.8": {
   "answer": 2,
