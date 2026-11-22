@@ -24,6 +24,8 @@ if TYPE_CHECKING:
 
 HOST, PHANTOM = "host", "phantom"
 OTHER = {HOST: PHANTOM, PHANTOM: HOST}
+# what a player who reconnects mid-question is sent again (a result is not: the host's game would count it twice)
+RESYNC = {"phase", "shadow", "shadow_wait", "debate", "struck"}
 
 
 class Encounter:
@@ -65,6 +67,8 @@ class Encounter:
         # "ready"s) arriving together can't resolve a phase twice
         self.lock = asyncio.Lock()
         self._gen = 0  # bumped on every disarm: a clock that went off just before it was replaced does nothing
+        self.deadline: float | None = None  # loop time when the running clock goes off
+        self.seen: dict[str, list[dict]] = {HOST: [], PHANTOM: []}  # this step's messages per player, for resync
         self.correct = {HOST: 0, PHANTOM: 0}
         self.total = 0
         self.outcome: str | None = None
@@ -99,6 +103,7 @@ class Encounter:
     def _arm(self, seconds: float, fn) -> None:
         self._disarm()
         gen = self._gen
+        self.deadline = asyncio.get_running_loop().time() + seconds
 
         async def run():
             try:
@@ -118,6 +123,7 @@ class Encounter:
 
     def _disarm(self) -> None:
         self._gen += 1
+        self.deadline = None
         if self.timer and not self.timer.done() and self.timer is not asyncio.current_task():
             self.timer.cancel()
         self.timer = None
@@ -147,11 +153,35 @@ class Encounter:
         return C.MECHANIC_BY_TAG.get(self.tag, "lock")
 
     # ---------- flow ----------
+    def enc_msg(self) -> dict:
+        return {"t": "enc", "kind": self.kind, "tag": self.tag, "ref": self.fight.id, "name": self.fight.name,
+                "enemy_hp": self.enemy, "enemy_max": self.enemy_max, "hp": self.hp_view(), "dmg": self.dmg,
+                "hit": self.hit, "hearts": self.hearts, "boss": self.boss, "charges": self.s.charges, **self.look}
+
     async def start(self) -> None:
-        await self.send({"t": "enc", "kind": self.kind, "tag": self.tag, "ref": self.fight.id, "name": self.fight.name,
-                         "enemy_hp": self.enemy, "enemy_max": self.enemy_max, "hp": self.hp_view(), "dmg": self.dmg,
-                         "hit": self.hit, "hearts": self.hearts, "boss": self.boss, "charges": self.s.charges, **self.look})
+        await self.send(self.enc_msg())
         await self.next_phase()
+
+    def remember(self, role: str, msg: dict) -> None:
+        if msg.get("t") not in RESYNC:
+            return
+        if msg["t"] in ("phase", "shadow", "shadow_wait"):
+            self.seen[role] = []  # a new step
+        self.seen[role].append(msg)
+
+    async def resync(self, role: str) -> None:
+        """A player came back mid-fight: the fight again, and the running question with what is left of its clock."""
+        if self.state == "over" or (role == PHANTOM and not self.s.phantom_alive):
+            return
+        await self.s.send_role(role, self.enc_msg())
+        if self.state not in ("asking", "shadow", "debate"):
+            return  # between questions: the next one comes by itself
+        left = math.ceil(self.deadline - asyncio.get_running_loop().time()) if self.deadline else None
+        for m in self.seen[role]:
+            m = dict(m)
+            if "seconds" in m and left is not None:
+                m["seconds"] = max(1, min(m["seconds"], left))
+            await self.s.send_role(role, m, remember=False)
 
     def _draw(self) -> Mcq | None:
         if self.boss and not self.in_phase2 and self.enemy <= self.enemy_max / 2 and self.hard:

@@ -137,3 +137,19 @@ async def test_phantom_that_fell_while_offline_does_not_end_the_session_later(fa
     assert not s.phantom_alive
     await asyncio.sleep(C.RECONNECT_GRACE + 0.05)
     assert not s.ended and not h.of("ended")
+
+
+async def test_reconnecting_mid_question_resends_the_fight(fast, monkeypatch):
+    monkeypatch.setattr(C, "QUESTION_TIME", 5)
+    monkeypatch.setattr(C, "RECONNECT_GRACE", 5)
+    hub = Hub(FakeStore(), random.Random(8))
+    h, p = await summoned(hub)
+    ph = await start_quest(hub, h)
+    await hub.disconnect("ph", p)
+    await asyncio.sleep(1.05)
+    p2 = FakeWs()
+    await hub.connect("ph", p2)
+    assert p2.last("enc")["ref"] == "pc-zen"
+    again = p2.last("phase")
+    assert again["n"] == ph["n"] and again["q"]["id"] == ph["q"]["id"] and "answer" not in again["q"]
+    assert 0 < again["seconds"] < 5  # what is left of the same clock, not a fresh one

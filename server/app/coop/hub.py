@@ -111,9 +111,11 @@ class Session:
     def role_of(self, pid: str) -> str | None:
         return HOST if pid == self.host else PHANTOM if pid == self.phantom else None
 
-    async def send_role(self, role: str, msg: dict) -> None:
+    async def send_role(self, role: str, msg: dict, remember: bool = True) -> None:
         if role == PHANTOM and not self.phantom_alive:
             return
+        if remember and self.encounter is not None:
+            self.encounter.remember(role, msg)
         c = self.hub.conns.get(self.pid(role))
         if c and c.session is self:
             await c.send(msg)
@@ -223,6 +225,11 @@ class Hub:
             conn.session = s
             await conn.send(self.session_msg(s, s.role_of(pid)))
             await s.send_role(PHANTOM if s.role_of(pid) == HOST else HOST, {"t": "peer_back"})
+            e = s.encounter
+            if e:
+                async with e.lock:
+                    if s.encounter is e:
+                        await e.resync(s.role_of(pid))
         return conn
 
     async def disconnect(self, pid: str, ws: Sender) -> None:

@@ -115,7 +115,8 @@ export class CoopLayer {
     on('peer_lost', m => toast(`${coop.session?.peer.handle ?? 'Your partner'} lost connection. Waiting ${m.seconds}s…`, 4000));
     on('peer_back', () => toast(`${coop.session?.peer.handle ?? 'Your partner'} is back.`));
     on('peer_gone', () => { this.removePeer(); toast(`${coop.session?.peer.handle ?? 'Your phantom'} fell and was sent home.`, 4000); });
-    on('enc', m => { if (coop.session?.role === 'phantom') void this.phantomFight(m); });
+    // the server sends the fight again when you reconnect mid-fight: don't open a second battle screen
+    on('enc', m => { if (coop.session?.role === 'phantom' && !this.inFight) void this.phantomFight(m); });
     w.events.once('shutdown', () => this.destroy());
     on('online', () => this.refreshButton());
     on('online_changed', () => this.refreshButton());
