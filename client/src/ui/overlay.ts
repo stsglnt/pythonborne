@@ -61,6 +61,8 @@ code { font-family:'JetBrains Mono', ui-monospace, monospace; font-size:.92em; c
 #toast div { background:rgba(10,8,14,.9); border:1px solid var(--gold-d); color:var(--gold); padding:8px 16px; margin-bottom:6px; animation: fadein .3s; font-size:14px; }
 #help { position:fixed; right:14px; top:12px; z-index:5; font-size:12px; color:var(--muted); text-align:right; pointer-events:auto; text-shadow:0 1px 2px #000; }
 #help button { pointer-events:auto; }
+/* the page turns text selection off (index.html); Safari then won't let you type in fields that inherit it */
+input, textarea { -webkit-user-select:text; user-select:text; }
 textarea.editor { width:100%; min-height:240px; background:#0a0910; color:#e0dcef; border:1px solid var(--line); font-family:'JetBrains Mono', ui-monospace, monospace; font-size:14px; line-height:1.5; padding:10px; resize:vertical; tab-size:4; box-sizing:border-box; }
 .out { background:#07060a; border:1px solid var(--line); padding:10px; font-family:'JetBrains Mono', monospace; font-size:13px; white-space:pre-wrap; max-height:180px; overflow:auto; margin-top:8px; }
 .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
