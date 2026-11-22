@@ -5,6 +5,8 @@
 import type { SupabaseClient, Session } from '@supabase/supabase-js';
 
 export interface BoardRow { id: string; data: Record<string, unknown> }
+/** someone else's recorded footsteps: [x, y] pixel positions, one every `every` ms (see world/echoes.ts) */
+export interface EchoRec { kind: 'walk' | 'run'; every: number; points: number[][]; look: Record<string, unknown> }
 export interface Platform {
   kind: 'api' | 'artifact' | 'local';
   userId: string | null;
@@ -20,6 +22,10 @@ export interface Platform {
   token?(): Promise<string | null>;
   /** embers earned as a phantom that this save hasn't received yet (handed out once) */
   claimCoop?(): Promise<number>;
+  /** a few random recordings of this area by other players (api only; never your own) */
+  echoes?(area: string, kind: 'walk' | 'run'): Promise<EchoRec[]>;
+  /** upload one of your own recordings (api only; fire and forget) */
+  addEcho?(area: string, rec: EchoRec): Promise<void>;
 }
 
 const env = import.meta.env as Record<string, string | undefined>;
@@ -98,6 +104,15 @@ async function apiPlatform(session: Session): Promise<Platform> {
     token,
     async claimCoop() {
       try { const r = await call('/v1/me/coop/claim', { method: 'POST' }); return r.ok ? (await r.json()).embers ?? 0 : 0; } catch { return 0; }
+    },
+    async echoes(area, kind) {
+      try {
+        const r = await call(`/v1/echoes?area=${encodeURIComponent(area)}&kind=${kind}`);
+        return r.ok ? ((await r.json()) as EchoRec[]) : [];
+      } catch { return []; }
+    },
+    async addEcho(area, rec) {
+      await call('/v1/me/echoes', { method: 'POST', body: JSON.stringify({ area, ...rec }) }).catch(() => {});
     },
   };
 }

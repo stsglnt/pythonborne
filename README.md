@@ -262,6 +262,12 @@ A race against a rival (`src/ui/duel.ts`), drawn in a coliseum with tiers of arc
 2. **The race:** a little arena with both fighters face to face. Answer multiple-choice questions; every right answer fires a bolt that lands a strike (5 to win), every wrong answer stuns you for 7 seconds (stars circle your head, and the time counts). The rival answers at its own pace, makes its own mistakes and gets stunned too. Both clocks are shown.
 Winning pays 120 / 240 / 400 embers (plus a Skip Flask II the first time you beat The Recursive Knight); losing costs nothing. Your record is kept in the save (`duels`). Wrong answers become phantoms as usual.
 
+## Echoes (other wanderers' footsteps)
+
+When you are signed in, now and then a faint, pale figure walks past you on the map. It is a few seconds of another player's walk through the same land, recorded earlier: not live, no name, and it fades away if you walk up to it. At most two at a time, roughly one every two minutes, only in the land you are walking. In the hidden platformer cities at least one ghost always runs beside you whenever anyone else has run that city; one that falls behind or races ahead catches up to where you are.
+
+Your own walks are recorded the same way (short stretches, at most one upload every two minutes; your whole run in a hidden city). Echoes never walk near hidden ways, decoys or hidden groves, and those steps are never recorded. While nobody else has walked a land yet, an "old" echo walks a path across open ground instead. Code: `src/world/echoes.ts` (map), `src/city/platformer.ts` (runs), `src/game/echo.ts` (helpers), server `app/routers/echoes.py`.
+
 ## Leaderboard (optional)
 
 At the campfire, **Leaderboard** shows how far other wanderers have come: lands cleared (and the furthest one), feats (🐉 the hidden wyrm, 🦌 Elderhorn, 🥇 gold shrine medals) and the date they started, with no time-played figures. Anyone signed in can look at it; you appear on it only if you tick *Show my progress on the leaderboard*, and you can pick the name shown (default `Wanderer-XXXX`). Unticking removes your entry.

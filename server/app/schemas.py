@@ -39,3 +39,20 @@ class LeaderboardRow(BaseModel):
 class CoopClaimOut(BaseModel):
     embers: int
     answers: int
+
+
+class EchoIn(BaseModel):
+    """One recording. `points` are [x, y] pixel positions sampled at a fixed rate (`every` milliseconds)."""
+    area: str = Field(pattern=r"^[a-z0-9][a-z0-9:-]{0,39}$")
+    kind: str = Field(pattern=r"^(walk|run)$")
+    every: int = Field(ge=50, le=1000)
+    points: list[list[int]] = Field(min_length=10, max_length=8000)
+    look: dict[str, Any] = Field(default_factory=dict)
+
+
+class EchoOut(BaseModel):
+    id: int
+    kind: str
+    every: int
+    points: list[list[int]]
+    look: dict[str, Any]
