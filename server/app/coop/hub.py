@@ -566,7 +566,11 @@ class Hub:
             await self.conns[pid].send({"t": "error", "code": code, "text": text})
 
     # ---------- dispatch ----------
-    async def handle(self, pid: str, msg: dict) -> None:
+    async def handle(self, pid: str, msg: dict, ws: Sender | None = None) -> None:
+        if ws is not None:
+            c = self.conns.get(pid)
+            if c is None or c.ws is not ws:
+                return  # an older socket of a player who connected again (another tab): it no longer speaks for them
         t = msg.get("t")
         if t == "plant":
             await self.plant(pid, msg)

@@ -70,7 +70,7 @@ async def ws(socket: WebSocket) -> None:
             except ValueError:
                 continue
             if isinstance(msg, dict):
-                await hub.handle(pid, msg)
+                await hub.handle(pid, msg, socket)
     except WebSocketDisconnect:
         pass
     finally:

@@ -53,3 +53,18 @@ async def test_both_ready_at_the_same_moment_in_debate_resolves_once(fast):
     assert h.last("debate")
     await asyncio.gather(hub.handle("host", {"t": "ready", "n": ph["n"]}), hub.handle("ph", {"t": "ready", "n": ph["n"]}))
     assert len(h.of("result")) == 1
+
+
+async def test_a_replaced_socket_can_no_longer_act_for_the_player(fast):
+    store = FakeStore()
+    hub = Hub(store, random.Random(4))
+    h, p = await summoned(hub)
+    ph = await start_quest(hub, h)
+    p2 = FakeWs()
+    await hub.connect("ph", p2)  # a second tab took over
+    assert p.last("replaced")
+    a = answer_of(ph["q"]["id"])
+    await hub.handle("ph", {"t": "answer", "n": ph["n"], "option": a}, ws=p)  # the old tab
+    assert not h.of("peer_locked")
+    await hub.handle("ph", {"t": "answer", "n": ph["n"], "option": a}, ws=p2)
+    assert h.last("peer_locked")
