@@ -153,3 +153,17 @@ async def test_reconnecting_mid_question_resends_the_fight(fast, monkeypatch):
     again = p2.last("phase")
     assert again["n"] == ph["n"] and again["q"]["id"] == ph["q"]["id"] and "answer" not in again["q"]
     assert 0 < again["seconds"] < 5  # what is left of the same clock, not a fresh one
+
+
+async def test_hello_says_whether_the_session_is_still_there(fast):
+    hub = Hub(FakeStore())
+    h, p = await summoned(hub)
+    await hub.disconnect("host", h)
+    h2 = FakeWs()
+    await hub.connect("host", h2)
+    assert h2.last("hello")["in_session"] is True
+    await hub.disconnect("host", h2)
+    await asyncio.sleep(C.RECONNECT_GRACE + 0.05)  # gone too long: the session ends while the host is offline
+    h3 = FakeWs()
+    await hub.connect("host", h3)
+    assert h3.last("hello")["in_session"] is False and not h3.of("session")

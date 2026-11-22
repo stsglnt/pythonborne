@@ -216,8 +216,9 @@ class Hub:
         self.conns[pid] = conn
         if old:
             await old.send({"t": "replaced"})
-        await conn.send({"t": "hello", "id": pid, "presets": C.QUICK_CHAT})
         s = self.sessions.get(pid)
+        # in_session false tells a game that came back after its session ended (while it was offline) to let go of it
+        await conn.send({"t": "hello", "id": pid, "presets": C.QUICK_CHAT, "in_session": bool(s and not s.ended)})
         if s and not s.ended:
             t = s.gone.pop(pid, None)
             if t:

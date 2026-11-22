@@ -411,8 +411,9 @@ export function runCoopBattle(o: CoopBattleOpts, enc?: Msg): Promise<CoopBattleR
     listen('peer_back', () => line(`${peer} is back.`));
     listen('error', m => { if (!el && m.code === 'encounter') done('refused'); else if (m.code === 'chat') line(`<span class="muted">${esc(m.text)}</span>`); });
     listen('enc_end', m => { hp = m.hp; done(m.outcome); });
-    // the session can end under you (phantom fell or left, host left): leave the fight
-    listen('ended', () => { if (!o.host || !el) done('ended'); });
+    // the session can end under you (phantom fell or left, host left, connection lost): the server has stopped
+    // the fight, so leave it (the host too: no enc_end will come)
+    listen('ended', () => done('ended'));
 
     let finished = false;
     async function done(outcome: CoopBattleResult['outcome']) {

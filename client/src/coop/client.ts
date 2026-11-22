@@ -128,6 +128,12 @@ class CoopClient {
         if (this.chatMine) this.ws?.send(JSON.stringify({ t: 'chat_pref', on: true }));
         for (const q of this.queue.splice(0)) this.ws?.send(JSON.stringify(q));
         this.emit({ t: 'socket', on: true });
+        // the session ended while this game was offline (the 30 s wait ran out): nobody will say so, so end it here
+        if (m.in_session === false && this.session) {
+          this.emit(m);
+          this.receive({ t: 'ended', reason: 'disconnected', embers: this.session.embers });
+          return;
+        }
         break;
       case 'planted': this.planted = m.area; break;
       case 'extinguished': this.planted = null; this.lastPlant = null; break;
