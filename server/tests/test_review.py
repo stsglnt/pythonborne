@@ -76,3 +76,21 @@ async def test_leaderboard_entry_size_is_capped(as_user):
         assert r.status_code == 422
         assert (await c.get("/v1/leaderboard")).json() == []
 
+
+@pytest.mark.asyncio
+async def test_concurrent_coop_claims_hand_out_rewards_once(as_user):
+    from app.coop.store import DbStore
+    async with as_user("alice") as c:
+        await c.get("/v1/me")
+        for i in range(5):
+            await DbStore().credit("u-alice", "s1", 10, f"quest:pc-zen:{i}")
+        rs = await asyncio.gather(*[c.post("/v1/me/coop/claim") for _ in range(4)])
+    assert sum(r.json()["embers"] for r in rs) == 50
+
+
+def test_ws_non_object_auth_message_closes_with_4401():
+    with TestClient(app) as client, client.websocket_connect("/ws") as s:
+        s.send_text("[1, 2]")
+        with pytest.raises(WebSocketDisconnect) as e:
+            s.receive_json()
+    assert e.value.code == 4401
