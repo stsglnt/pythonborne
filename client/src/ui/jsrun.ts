@@ -1,6 +1,6 @@
 // Runs JavaScript challenges (the Angular path's forges and write-it-yourself questions) in a throwaway
 // Web Worker: your code, then the tests, with a time limit so an endless loop can't freeze the game.
-const WORKER = `
+export const WORKER = `
 self.onmessage = async (e) => {
   const { code, tests } = e.data;
   const out = [];
@@ -9,8 +9,11 @@ self.onmessage = async (e) => {
   const assert = (cond, msg) => { if (!cond) throw new Error(msg || 'assertion failed'); };
   const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   try {
-    const run = new Function('console', 'assert', 'eq', '"use strict";\\nreturn (async () => {\\n' + code + '\\n;\\n' + tests + '\\n})();');
-    await run(console, assert, eq);
+    // __done is set only after the tests: a bare \`return\` in the answer must not skip them and pass
+    const done = { ok: false };
+    const run = new Function('console', 'assert', 'eq', '__done', '"use strict";\\nreturn (async () => {\\n' + code + '\\n;\\n' + tests + '\\n;__done.ok = true;\\n})();');
+    await run(console, assert, eq, done);
+    if (!done.ok) throw new Error('Your code returned before the tests could run');
     self.postMessage({ status: 'pass', detail: '', out: out.join('\\n') });
   } catch (err) {
     const msg = err && err.message ? (err.name && err.name !== 'Error' ? err.name + ': ' : '') + err.message : String(err);
