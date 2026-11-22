@@ -42,3 +42,18 @@ def test_valid_hs_token_still_accepted():
     c = verify_token(token, _settings())
     assert c.sub == "u1" and c.email == "a@x.io"
 
+
+@pytest.mark.asyncio
+async def test_save_timestamp_beyond_bigint_is_rejected_not_500(as_user):
+    async with as_user("alice") as c:
+        r = await c.put("/v1/me/save", json={"state": {"embers": 1}, "updated_at": 2**63})
+    assert r.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_save_with_nan_is_rejected_not_500(as_user):
+    async with as_user("alice") as c:
+        r = await c.put("/v1/me/save", content='{"state": {"embers": NaN}, "updated_at": 1}', headers={"Content-Type": "application/json"})
+        assert r.status_code == 422
+        assert (await c.get("/v1/me/save")).status_code == 404
+
