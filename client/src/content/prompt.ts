@@ -1,7 +1,7 @@
 import type { Quest, Region } from './types';
 import { pathOfRegion } from './index';
 
-/** A structured prompt to paste into Claude to learn a camp's topic (explanations only, no quiz). */
+/** A structured prompt to paste into any AI assistant to learn a camp's topic (explanations only, no quiz). */
 export function studyPrompt(q: Quest, region?: Region): string {
   const study = q.study?.length ? q.study : q.covers;
   if (region && pathOfRegion(region.id) === 'angular') return frontendPrompt(q, region.subject ?? 'Angular', study);

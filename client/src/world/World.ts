@@ -2132,7 +2132,7 @@ export class World extends Phaser.Scene {
         <div class="sect" style="margin-top:4px"><h4>Good to learn before this fight</h4>
           <ul class="study">${study.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
         </div>
-        <details class="prompt-box"><summary>Study prompt for Claude <small>(click to show)</small></summary>
+        <details class="prompt-box"><summary>Study prompt <small>(click to show)</small></summary>
           <textarea class="editor prompt-text" readonly>${esc(studyPrompt(q, this.region))}</textarea>
         </details>
         <div class="row" style="margin-top:8px"><button class="btn copy-prompt">Copy study prompt</button><span class="meta copied"></span></div>
@@ -2191,14 +2191,14 @@ export class World extends Phaser.Scene {
     ta?.addEventListener('keydown', e => e.stopPropagation());
     if (!btn) return;
     btn.onclick = async () => {
-      try { await navigator.clipboard.writeText(text); if (note) note.textContent = 'Copied. Paste it into a new Claude chat.'; }
+      try { await navigator.clipboard.writeText(text); if (note) note.textContent = 'Copied. Paste it into a new chat with any AI assistant.'; }
       catch {
         const d = btn.closest('.panel')?.querySelector('details') as HTMLDetailsElement | null;
         if (d) d.open = true;
         ta?.focus(); ta?.select();
         let ok = false;
         try { ok = document.execCommand('copy'); } catch { /* ignore */ }
-        if (note) note.textContent = ok ? 'Copied. Paste it into a new Claude chat.' : 'Selected. Press Ctrl/Cmd+C to copy.';
+        if (note) note.textContent = ok ? 'Copied. Paste it into a new chat with any AI assistant.' : 'Selected. Press Ctrl/Cmd+C to copy.';
       }
     };
   }
