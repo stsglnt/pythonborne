@@ -295,7 +295,7 @@ function physician(p: Pen) {
   p.shape(box(3, 28, 9, 11), P('#5a2a1a', '#3a160c', '#7a4a2a')); p.rect(5, 30, 5, 1, '#e8c170'); p.rect(5, 33, 5, 1, '#e8c170');
 }
 
-/** The Moon Presence of Systems: a red moon with one vast eye and tendrils hanging down */
+/** The Pale Moon of Systems: a red moon with one vast eye and tendrils hanging down */
 function moon(p: Pen) {
   p.shape(ell(24, 18, 16, 16), P('#a02a2a', '#601414', '#e05a4a'));
   for (const [x, y, r] of [[14, 12, 2], [30, 26, 3], [32, 10, 1.5]] as [number, number, number][]) p.shape(ell(x, y, r, r), P('#801e1e', '#4a0e0e', '#a83030'));

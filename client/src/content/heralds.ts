@@ -94,9 +94,9 @@ export const HERALDS: Herald[] = [
   },
   // ── The Angular path ──
   {
-    region: 'js-core', name: 'Doll of the Lamplit Ward', sprite: 'Princess',
+    region: 'js-core', name: 'The Porcelain Maiden of the Ward', sprite: 'Princess',
     lines: [
-      'Ah, a hunter. Welcome to the Lamplit Ward, where every lamp burns on JavaScript and nothing else.',
+      'Ah, a wanderer of the night. Welcome to the Lamplit Ward, where every lamp burns on JavaScript and nothing else.',
       'The beasts here are the language itself: values that change type when no one is looking, closures that remember, prototypes, the event loop and its two queues, promises that resolve one tick too late.',
       'Every framework you will meet later is built on what lives in these streets. Learn them by heart and nothing upstairs will surprise you.',
       'The gas pipes under the cobbles run to every other land, hunter. Some say a grate here is warm because something below is still burning.',

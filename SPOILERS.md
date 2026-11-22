@@ -46,7 +46,7 @@ Same rules as above. The Lamplit Ward has no spirit of its own: its hidden way i
 | The Tidewatch Hamlet | a rotten trapdoor on the pier | The Undertow | flyer | The Drowned Cantor | state sync, races, optimistic UI | Cantor's Veil |
 | The Fogbound Wharf | an unlocked customs shed | The Smugglers' Run | lane runner | The Wrecker | frontend incidents and security | Wrecker's Oilskin |
 | The Clinic of the Last Vigil | a ward door left ajar | The Specimen Line | platformer | The Head Physician | testing strategy and releases | Physician's Beak |
-| The Astral Clocktower | the clock face | Through the Gearstorm | flyer | The Moon Presence of Systems | frontend system design | Thinker's Cage |
+| The Celestial Clocktower | the clock face | Through the Gearstorm | flyer | The Pale Moon of Systems | frontend system design | Thinker's Cage |
 
 ## The Old Ward (hidden, below the Lamplit Ward)
 The Angular path's Eternal City: the same platforming on its own burned rooftops (an AngularJS quarter under a blood moon). Warden one waits up two ledges early on; warden two and the root door sit on the high ledges after the scorched chest.

@@ -190,7 +190,7 @@ export const ANGULAR_SECRETS: SecretPlace[] = [
   {
     region: 'ar-clocktower', door: 'A clock face that swings open', doorLine: 'At midnight the great clock face swings inward, and beyond it, a storm made of gears.',
     trial: { mode: 'flyer', name: 'Through the Gearstorm', line: 'Fly through the spinning gears. Touch one and the whole design grinds to a halt.', theme: 'storm' },
-    boss: { id: 'sx-ng-system', name: 'The Moon Presence of Systems', title: 'Asker of the Frontend Design Round', sprite: 'ng-moon', hp: 260, hit: 34,
+    boss: { id: 'sx-ng-system', name: 'The Pale Moon of Systems', title: 'Asker of the Frontend Design Round', sprite: 'ng-moon', hp: 260, hit: 34,
       intro: 'Above the clocktower the red moon opens an eye. It asks you to design things you have only ever used.',
       phase2Text: 'The moon fills the sky. Now it wants the trade-offs.' },
     reward: { look: 'ng-cage', name: 'Thinker\'s Cage' }, hint: 0xff7070,

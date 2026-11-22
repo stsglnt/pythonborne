@@ -605,7 +605,7 @@ export const bugWard: MiniGame = {
   },
 };
 
-// =============== the Astral Clocktower ===============
+// =============== the Celestial Clocktower ===============
 /** stop the clock hand inside the lit arc */
 export const clockStop: MiniGame = {
   id: 'clock-stop', name: 'Stop the Clock', shrine: 'Shrine of the Turning Gears', region: 'ar-clocktower', host: 'DragonYellow', hostName: 'Cog, Who Keeps the Hour',

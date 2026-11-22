@@ -2440,7 +2440,7 @@ export class World extends Phaser.Scene {
     const s = this.s;
     const { dropped, lostForever } = await game.die(s, at ?? { ...s.pos }, this.region.id, this.camp);
     if (lostForever) toast(`Your earlier lost embers (${lostForever}) are gone forever.`, 4000);
-    await banner('YOU DIED', 'died', dropped ? `${dropped} embers lie where you fell` : '', 3000);
+    await banner('FLAME EXTINGUISHED', 'died', dropped ? `${dropped} embers lie where you fell` : '', 3000);
     this.player.setPosition(s.pos.x * TS + 8, s.pos.y * TS + 8);
     this.refreshDrop();
     saveState(s, true);

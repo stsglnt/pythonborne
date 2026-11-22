@@ -1,4 +1,4 @@
-// The Astral Clocktower: frontend architecture and delivery. Patterns, state management, builds,
+// The Celestial Clocktower: frontend architecture and delivery. Patterns, state management, builds,
 // monorepos and micro-frontends, CI/CD, Node basics and working with AI.
 import type { Region } from '../types';
 import { mc, hard, order, camp, boss } from '../dsl';
@@ -121,7 +121,7 @@ const ai = camp('ar-ai', 'The Automaton Scribe', 'Working with GenAI as a fronte
 
 export const clocktowerRegion: Region = {
   id: 'ar-clocktower',
-  name: 'The Astral Clocktower',
+  name: 'The Celestial Clocktower',
   subtitle: 'Architecture and Delivery',
   stat: 'Architecture',
   theme: 19, style: 'castle', scene: 'clocktower',
