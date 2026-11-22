@@ -46,7 +46,7 @@ async def ws(socket: WebSocket) -> None:
     await socket.accept()
     try:
         first = json.loads(await asyncio.wait_for(socket.receive_text(), timeout=10))
-        claims = await authenticate(str(first.get("token", ""))) if first.get("t") == "auth" else None
+        claims = await authenticate(str(first.get("token", ""))) if isinstance(first, dict) and first.get("t") == "auth" else None
     except (asyncio.TimeoutError, ValueError, HTTPException, WebSocketDisconnect):
         claims = None
     if claims is None:
