@@ -40,7 +40,9 @@ export function loadPyodide(): Promise<any> {
 }
 
 // Runs user code + tests in a fresh namespace, captures stdout and the first failure.
-const HARNESS = `
+// BaseException, not Exception: exit() / sys.exit() must count as an error, not escape the harness
+// (it would leave stdout redirected and make the grader think the runtime failed to load).
+export const HARNESS = `
 import sys, io, traceback
 def __run(user_code, tests):
     buf = io.StringIO()
@@ -50,14 +52,14 @@ def __run(user_code, tests):
     status, detail = "pass", ""
     try:
         exec(compile(user_code, "your_code.py", "exec"), ns)
-    except Exception:
+    except BaseException:
         status, detail = "error", traceback.format_exc(limit=2)
     if status == "pass":
         try:
             exec(compile(tests, "tests.py", "exec"), ns)
         except AssertionError as e:
             status, detail = "fail", "Test failed: " + (str(e) or "assertion failed")
-        except Exception:
+        except BaseException:
             status, detail = "error", traceback.format_exc(limit=2)
     sys.stdout = old
     return status, detail, buf.getvalue()
