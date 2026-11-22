@@ -11,6 +11,7 @@ Words used here:
 from __future__ import annotations
 
 import asyncio
+import math
 import random
 import re
 import secrets
@@ -164,6 +165,18 @@ class Session:
             await self.hub.end(self, "phantom_died")
 
 
+def as_int(v: Any, default: int) -> int:
+    """A number from a client message; anything odd (text, lists, Infinity) gives the default."""
+    try:
+        return int(v or default)
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
+def as_dict(v: Any) -> dict:
+    return dict(v) if isinstance(v, dict) else {}
+
+
 def clean_handle(h: Any) -> str:
     h = re.sub(r"[^\w .'-]", "", str(h or ""))[:24].strip()
     return h or "Wanderer"
@@ -261,11 +274,8 @@ class Hub:
                 await self.push_online()
             return
         def num(k: str, d: int) -> int:
-            try:
-                return int(msg.get(k) or d)
-            except (TypeError, ValueError):
-                return d
-        self.online[pid] = Presence(pid, clean_handle(msg.get("handle")), num("level", 1), dict(msg.get("look") or {}),
+            return as_int(msg.get(k), d)
+        self.online[pid] = Presence(pid, clean_handle(msg.get("handle")), num("level", 1), as_dict(msg.get("look")),
                                     str(msg.get("area", "python-core"))[:40], max(10, min(2000, num("max_hp", 100))), bool(msg.get("pyre")))
         await self.push_online()
 
@@ -284,7 +294,7 @@ class Hub:
         if not await self.store.reached(target, me.area):
             return await self.conns[host].send({"t": "summon_fail", "target": target, "reason": "unreached"})
         profile = {"handle": me.handle, "look": me.look, "level": me.level}
-        p = Pending(host, target, me.area, dict(msg.get("world") or {}), profile, via="call")
+        p = Pending(host, target, me.area, as_dict(msg.get("world")), profile, via="call")
         self.pending[target] = p
         await self.conns[target].send({"t": "summon_req", "from": host, "area": me.area, **profile, "seconds": C.SUMMON_TIMEOUT, "via": "call"})
         await self.push_online()
@@ -315,8 +325,8 @@ class Hub:
         if not await self.store.reached(pid, area):
             return await self.err(pid, "unreached", "You can only plant a flame in a land you have reached.")
         await self.extinguish(pid, push=False)
-        self.flames.setdefault(area, {})[pid] = Flame(pid, area, clean_handle(msg.get("handle")), dict(msg.get("look") or {}),
-                                                      int(msg.get("level") or 1), max(10, min(2000, int(msg.get("max_hp") or 100))))
+        self.flames.setdefault(area, {})[pid] = Flame(pid, area, clean_handle(msg.get("handle")), as_dict(msg.get("look")),
+                                                      as_int(msg.get("level"), 1), max(10, min(2000, as_int(msg.get("max_hp"), 100))))
         await self.conns[pid].send({"t": "planted", "area": area})
         await self.push_flames(area)
         await self.push_online()
@@ -348,8 +358,8 @@ class Hub:
             return await self.err(host, "busy", "You are already summoning someone.")
         if not area or not flame or target in self.pending or target in self.sessions or target not in self.conns:
             return await self.conns[host].send({"t": "summon_fail", "target": target, "reason": "gone"})
-        profile = {"handle": clean_handle(msg.get("handle")), "look": dict(msg.get("look") or {}), "level": int(msg.get("level") or 1)}
-        p = Pending(host, target, area, dict(msg.get("world") or {}), profile)
+        profile = {"handle": clean_handle(msg.get("handle")), "look": as_dict(msg.get("look")), "level": as_int(msg.get("level"), 1)}
+        p = Pending(host, target, area, as_dict(msg.get("world")), profile)
         self.pending[target] = p
         await self.conns[target].send({"t": "summon_req", "from": host, "area": area, **profile, "seconds": C.SUMMON_TIMEOUT})
         await self.push_flames(area)
@@ -452,6 +462,8 @@ class Hub:
                 pos = {"x": float(msg["x"]), "y": float(msg["y"]), "f": str(msg.get("f", "down"))[:6], "m": bool(msg.get("m"))}
             except (KeyError, TypeError, ValueError):
                 return
+            if not (math.isfinite(pos["x"]) and math.isfinite(pos["y"])):
+                return  # NaN / Infinity would reach the other browser as JSON it can't parse
             await s.send_role(other, {"t": "peer_pos", **pos})
         elif t == "quick":
             i = msg.get("preset")
@@ -477,7 +489,7 @@ class Hub:
         elif s.encounter:
             try:
                 n = int(msg.get("n") or 0)
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 return
             e = s.encounter
             async with e.lock:
@@ -486,7 +498,7 @@ class Hub:
                 if t == "answer":
                     try:
                         await e.answer(role, n, int(msg.get("option", -1)))
-                    except (TypeError, ValueError):
+                    except (TypeError, ValueError, OverflowError):
                         return
                 elif t == "ready":
                     await e.ready_up(role, n)
@@ -506,10 +518,7 @@ class Hub:
         c = load()
 
         def num(k: str, default: int = 1) -> int:
-            try:
-                return int(msg.get(k) or default)
-            except (TypeError, ValueError):
-                return default
+            return as_int(msg.get(k), default)
 
         rng = random.Random(self.rng.random())
         common = dict(host_hp=num("hp"), host_max=num("max"), dmg=num("dmg"), hit=num("hit"))
@@ -522,8 +531,9 @@ class Hub:
         elif kind == "custom":
             # any other fight in the land (map guardians, review phantoms, mimics, hidden spirits, wardens):
             # the host's game names the questions, the server owns their answers
-            ids = [str(i) for i in (msg.get("qids") or [])][:80]
-            hard = [str(i) for i in (msg.get("hard") or [])][:80]
+            qids, hard_ids = msg.get("qids"), msg.get("hard")
+            ids = [str(i) for i in (qids if isinstance(qids, list) else [])][:80]
+            hard = [str(i) for i in (hard_ids if isinstance(hard_ids, list) else [])][:80]
             pool = [c.mcq[i] for i in ids if i in c.mcq]
             if not pool:
                 return await self.err(s.host, "encounter", "That fight can't be shared.")

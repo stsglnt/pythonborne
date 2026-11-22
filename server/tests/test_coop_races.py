@@ -87,3 +87,25 @@ async def test_a_host_who_joined_a_session_cannot_also_become_a_phantom(fast):
     await hub.handle("c", {"t": "summon_reply", "from": "a", "accept": True})
     assert hub.sessions["c"] is first and "a" not in hub.sessions
     assert a.last("summon_fail")["target"] == "c"
+
+
+async def test_odd_message_fields_do_not_break_the_handler(fast):
+    hub = Hub(FakeStore(), random.Random(5))
+    h, p = await summoned(hub)
+    other = FakeWs()
+    await hub.connect("x", other)
+    for msg in ({"t": "plant", "area": "python-core", "level": "abc"},
+                {"t": "plant", "area": "python-core", "max_hp": [1]},
+                {"t": "plant", "area": "python-core", "look": [1, 2]},
+                {"t": "summon", "target": "y", "level": "high"},
+                {"t": "presence", "on": True, "look": "x", "level": math.inf}):
+        await hub.handle("x", msg)
+    await hub.handle("host", {"t": "enc_start", "kind": "custom", "qids": 5})
+    await hub.handle("host", {"t": "enc_start", "kind": "quest", "ref": "pc-zen", "hp": math.inf})
+    ph = h.last("phase")
+    await hub.handle("ph", {"t": "answer", "n": math.inf, "option": 0})
+    await hub.handle("ph", {"t": "answer", "n": ph["n"], "option": math.inf})
+    await hub.handle("ph", {"t": "answer", "n": ph["n"], "option": math.nan})
+    assert not h.of("peer_locked")
+    await hub.handle("host", {"t": "pos", "x": math.nan, "y": math.inf})
+    assert not p.of("peer_pos")  # the peer's browser can't parse NaN
