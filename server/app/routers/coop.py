@@ -8,7 +8,7 @@ import time
 
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 from fastapi import HTTPException
-from sqlalchemy import select, update
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth import Claims, current_player, verify_token
@@ -80,8 +80,10 @@ async def ws(socket: WebSocket) -> None:
 @router.post("/v1/me/coop/claim", response_model=CoopClaimOut)
 async def claim(player: Player = Depends(current_player), session: AsyncSession = Depends(get_session)) -> CoopClaimOut:
     """Embers earned as a phantom and not yet added to the save. Each row is handed out once."""
-    rows = (await session.execute(select(CoopReward).where(CoopReward.player_id == player.id, CoopReward.claimed.is_(False)))).scalars().all()
-    if rows:
-        await session.execute(update(CoopReward).where(CoopReward.id.in_([r.id for r in rows])).values(claimed=True))
-        await session.commit()
-    return CoopClaimOut(embers=sum(r.embers for r in rows), answers=len(rows))
+    # one statement: two claims at once (two tabs, a retry) can't both hand out the same rows
+    got = (await session.execute(
+        update(CoopReward).where(CoopReward.player_id == player.id, CoopReward.claimed.is_(False))
+        .values(claimed=True).returning(CoopReward.embers)
+    )).scalars().all()
+    await session.commit()
+    return CoopClaimOut(embers=sum(got), answers=len(got))

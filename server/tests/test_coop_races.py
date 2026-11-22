@@ -167,3 +167,22 @@ async def test_hello_says_whether_the_session_is_still_there(fast):
     h3 = FakeWs()
     await hub.connect("host", h3)
     assert h3.last("hello")["in_session"] is False and not h3.of("session")
+
+
+async def test_two_claims_at_once_hand_out_the_embers_once():
+    from types import SimpleNamespace
+
+    from app.coop.store import DbStore
+    from app.db import SessionLocal
+    from app.models import Player
+    from app.routers.coop import claim
+
+    async with SessionLocal() as db:
+        db.add(Player(id="u-ph", email="ph@example.com"))
+        await db.commit()
+    await DbStore().credit("u-ph", "s1", 10, "lock:pc-zen:zen1")
+    await DbStore().credit("u-ph", "s1", 20, "split:pc-ouroboros:x")
+    me = SimpleNamespace(id="u-ph")
+    async with SessionLocal() as a, SessionLocal() as b:
+        r1, r2 = await asyncio.gather(claim(me, a), claim(me, b))
+    assert r1.embers + r2.embers == 30
