@@ -41,19 +41,22 @@ async def add_echo(body: EchoIn, player: Player = Depends(current_player), sessi
     data = {"every": body.every, "points": body.points, "look": _clean_look(body.look)}
     if len(json.dumps(data)) > MAX_BYTES:
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "echo too large")
-    session.add(Echo(player_id=player.id, area=body.area, kind=body.kind, data=data))
+    echo = Echo(player_id=player.id, area=body.area, kind=body.kind, data=data)
+    session.add(echo)
     await session.flush()
+    new_id = echo.id
     # keep only the newest few per player and area, and forget anything old
     keep = (
         select(Echo.id).where(Echo.player_id == player.id, Echo.area == body.area, Echo.kind == body.kind)
         .order_by(Echo.id.desc()).limit(KEEP[body.kind])
     )
+    # (no session sync: the new row stays loaded, and comparing its timestamp in Python trips over time zones)
     await session.execute(delete(Echo).where(
         Echo.player_id == player.id, Echo.area == body.area, Echo.kind == body.kind, Echo.id.not_in(keep.scalar_subquery())
-    ))
-    await session.execute(delete(Echo).where(Echo.at < datetime.now(timezone.utc) - MAX_AGE))
+    ).execution_options(synchronize_session=False))
+    await session.execute(delete(Echo).where(Echo.at < datetime.now(timezone.utc) - MAX_AGE).execution_options(synchronize_session=False))
     await session.commit()
-    return {"ok": True}
+    return {"ok": True, "id": new_id}
 
 
 @router.get("/echoes", response_model=list[EchoOut])

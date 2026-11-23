@@ -15,7 +15,8 @@ async def test_echoes_need_sign_in(as_user):
 
 async def test_you_never_see_your_own_echo(as_user):
     async with as_user("alice") as c:
-        assert (await c.post("/v1/me/echoes", json=walk())).status_code == 201
+        r = await c.post("/v1/me/echoes", json=walk())
+        assert r.status_code == 201 and isinstance(r.json()["id"], int)
         assert (await c.get("/v1/echoes", params={"area": "python-core"})).json() == []
     async with as_user("owner") as c:
         rows = (await c.get("/v1/echoes", params={"area": "python-core"})).json()

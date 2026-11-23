@@ -8,9 +8,8 @@ import { composeHero, currentLook, DEFAULT_LOOK, heroCanvas, HEAD, CHEST, LEGS, 
 import { HF, HERO_ORIGIN_Y } from '../art/hero';
 import { LAYER_ORDER } from '../game/gear';
 import { isOpen } from '../ui/overlay';
-import { MAP_W, MAP_H, isBlocked } from './map';
 import type { CityEcho } from '../city/platformer';
-import { RUN_EVERY, WALK_EVERY, WALK_MAX, finishWalk, idleTail, nearIndex, sampleAt, synthWalk, type Pt } from '../game/echo';
+import { RUN_EVERY, WALK_EVERY, WALK_MAX, finishWalk, idleTail, othersOnly, pickEcho, sampleAt, type Pt } from '../game/echo';
 
 const TS = 16;
 const MAX_ON_SCREEN = 2;
@@ -24,6 +23,8 @@ const LONGEST = 30_000;                                   // ms an echo stays at
 
 /** survives scene restarts (travelling between lands) */
 let lastUpload = 0;
+/** ids of recordings this browser uploaded: never replayed back to you */
+const uploaded = new Set<number>();
 const fetched = new Map<string, EchoRec[]>();
 
 interface Ghost { rec: EchoRec; t: number; spr: Phaser.GameObjects.Sprite; tex: string; fade: number; leaving: boolean; life: number }
@@ -41,17 +42,23 @@ export class EchoLayer {
 
   constructor(private w: World) {
     this.area = w.region.id;
-    this.nextAt = w.time.now + rnd(FIRST_AFTER);
+    this.nextAt = Infinity; // nothing to replay until a fetch brings other players' recordings
     w.events.once('shutdown', () => { this.flush(); this.ghosts.forEach(g => g.spr.destroy()); this.ghosts = []; });
     if (w.observer) return;
     const p = platform();
     const have = fetched.get(this.area);
-    if (have) this.pool = have;
+    // no server (local mode): no echoes at all
+    if (have) this.setPool(have);
     else if (p.echoes) void p.echoes(this.area, 'walk').then(list => {
       const ok = list.filter(r => Array.isArray(r.points) && r.points.length >= 10);
       fetched.set(this.area, ok);
-      this.pool = ok;
+      this.setPool(ok);
     });
+  }
+
+  private setPool(list: EchoRec[]) {
+    this.pool = othersOnly(list, uploaded);
+    this.nextAt = this.pool.length ? this.w.time.now + rnd(FIRST_AFTER) : Infinity;
   }
 
   /** hidden ways, decoys and the hidden grove: echoes never walk there, and your walks there are never recorded */
@@ -99,28 +106,17 @@ export class EchoLayer {
     const walk = finishWalk(pts);
     if (!walk || Date.now() - lastUpload < UPLOAD_GAP) return;
     lastUpload = Date.now();
-    void platform().addEcho?.(this.area, { kind: 'walk', every: WALK_EVERY, points: walk, look: echoLook(this.w) });
+    void platform().addEcho?.(this.area, { kind: 'walk', every: WALK_EVERY, points: walk, look: echoLook(this.w) }).then(id => { if (id != null) uploaded.add(id); });
   }
 
   // ---------- replaying other players' walks ----------
   private spawn() {
     const w = this.w;
+    if (!this.pool.length) { this.nextAt = Infinity; return; } // nobody else has walked this land: it stays empty
     this.nextAt = w.time.now + rnd(BETWEEN);
-    const px = w.player.x, py = w.player.y;
-    // a recording that passes near you, starting a little way off so it walks into view
-    const fresh = Phaser.Utils.Array.Shuffle(this.pool.filter(r => !this.used.has(r)));
-    let rec: EchoRec | undefined, from = -1;
-    for (const r of fresh) {
-      const i = nearIndex(r.points, px, py, 70, 190);
-      if (i >= 0 && !this.hiddenAt(r.points[i][0], r.points[i][1])) { rec = r; from = i; break; }
-    }
-    if (!rec && !this.pool.length) {
-      // nobody else has walked this land yet: an older echo, walking off somewhere from near you
-      const start = { x: Math.round(px / TS - 0.5) + Phaser.Math.Between(-4, 4), y: Math.round((py + 4) / TS - 0.5) + Phaser.Math.Between(-4, 4) };
-      const pts = synthWalk((x, y) => isBlocked(w.grid, x, y), MAP_W, MAP_H, start, Math.random);
-      if (pts && Math.hypot(pts[0][0] - px, pts[0][1] - py) > 50) { rec = { kind: 'walk', every: WALK_EVERY, points: pts, look: strangerLook(currentLook(w.s)) }; from = 0; }
-    }
-    if (!rec) { this.nextAt = w.time.now + 20_000; return; } // nothing nearby this time: look again soon
+    const got = pickEcho(this.pool, this.used, w.player.x, w.player.y, (x, y) => this.hiddenAt(x, y), a => Phaser.Utils.Array.Shuffle(a));
+    if (!got) { this.nextAt = w.time.now + 20_000; return; } // nothing nearby this time: look again soon
+    const { rec, from } = got;
     this.used.add(rec);
     if (this.used.size >= this.pool.length) this.used.clear();
     // never meet a copy of yourself: an echo dressed exactly like you gets other clothes
@@ -190,9 +186,9 @@ export function cityEchoes(w: World, area: string): { echoes?: () => Promise<Cit
   const p = platform();
   if (w.observer || w.ghost) return {};
   return {
-    echoes: p.echoes ? async () => (await p.echoes!(area, 'run'))
+    echoes: p.echoes ? async () => othersOnly(await p.echoes!(area, 'run'), uploaded)
       .filter(r => Array.isArray(r.points)).map(r => ({ hero: paleStrip(heroStrip(w, sameLook(r.look ?? {}, currentLook(w.s)) ? strangerLook(currentLook(w.s)) : r.look ?? {})), every: r.every, points: r.points })) : undefined,
-    recorded: p.kind === 'api' && p.addEcho ? points => { void p.addEcho!(area, { kind: 'run', every: RUN_EVERY, points, look: echoLook(w) }); } : undefined,
+    recorded: p.kind === 'api' && p.addEcho ? points => { void p.addEcho!(area, { kind: 'run', every: RUN_EVERY, points, look: echoLook(w) }).then(id => { if (id != null) uploaded.add(id); }); } : undefined,
   };
 }
 

@@ -6,7 +6,7 @@ import type { SupabaseClient, Session } from '@supabase/supabase-js';
 
 export interface BoardRow { id: string; data: Record<string, unknown> }
 /** someone else's recorded footsteps: [x, y] pixel positions, one every `every` ms (see world/echoes.ts) */
-export interface EchoRec { kind: 'walk' | 'run'; every: number; points: number[][]; look: Record<string, unknown> }
+export interface EchoRec { id?: number; kind: 'walk' | 'run'; every: number; points: number[][]; look: Record<string, unknown> }
 export interface Platform {
   kind: 'api' | 'artifact' | 'local';
   userId: string | null;
@@ -24,8 +24,8 @@ export interface Platform {
   claimCoop?(): Promise<number>;
   /** a few random recordings of this area by other players (api only; never your own) */
   echoes?(area: string, kind: 'walk' | 'run'): Promise<EchoRec[]>;
-  /** upload one of your own recordings (api only; fire and forget) */
-  addEcho?(area: string, rec: EchoRec): Promise<void>;
+  /** upload one of your own recordings (api only; fire and forget); resolves to the new recording's id */
+  addEcho?(area: string, rec: EchoRec): Promise<number | null>;
 }
 
 const env = import.meta.env as Record<string, string | undefined>;
@@ -112,7 +112,10 @@ async function apiPlatform(session: Session): Promise<Platform> {
       } catch { return []; }
     },
     async addEcho(area, rec) {
-      await call('/v1/me/echoes', { method: 'POST', body: JSON.stringify({ area, ...rec }) }).catch(() => {});
+      try {
+        const r = await call('/v1/me/echoes', { method: 'POST', body: JSON.stringify({ area, ...rec }) });
+        return r.ok ? ((await r.json()).id ?? null) : null;
+      } catch { return null; }
     },
   };
 }

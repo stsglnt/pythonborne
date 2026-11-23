@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { finishWalk, idleTail, nearIndex, pathLength, sampleAt, synthWalk, WALK_MIN } from './echo';
+import { finishWalk, idleTail, nearIndex, othersOnly, pathLength, pickEcho, sampleAt, WALK_MIN } from './echo';
 
 const line = (n: number, step = 5) => Array.from({ length: n }, (_, i) => [100 + i * step, 200]);
 
@@ -35,16 +35,20 @@ describe('echoes', () => {
     expect(nearIndex(pts, 9999, 200, 70, 190)).toBe(-1);
   });
 
-  it('makes an old walk over open ground only', () => {
-    const W = 40, H = 20;
-    const wall = (x: number, y: number) => x === 20 && y !== 10; // one gap in a wall
-    let r = 0.3;
-    const pts = synthWalk(wall, W, H, { x: 5, y: 5 }, () => (r = (r * 9301 + 49297) % 233280 / 233280))!;
-    expect(pts.length).toBeGreaterThanOrEqual(10);
-    for (const [x, y] of pts) {
-      const tx = Math.floor(x / 16), ty = Math.floor(y / 16);
-      expect(wall(tx, ty)).toBe(false);
-    }
-    expect(synthWalk(() => true, W, H, { x: 5, y: 5 }, Math.random)).toBeNull();
+  it('never invents an echo: an empty pool gives nothing', () => {
+    expect(pickEcho([], new Set(), 100, 200, () => false)).toBeNull();
+  });
+
+  it('picks a real recording from another player when one passes nearby', () => {
+    const rec = { id: 7, points: line(80) };
+    expect(pickEcho([rec], new Set(), 100, 200, () => false)).toEqual({ rec, from: 14 });
+    expect(pickEcho([rec], new Set([rec]), 100, 200, () => false)).toBeNull();      // already shown
+    expect(pickEcho([rec], new Set(), 100, 200, () => true)).toBeNull();            // starts in a hidden place
+    expect(pickEcho([rec], new Set(), 9999, 9999, () => false)).toBeNull();         // nowhere near you
+  });
+
+  it('never shows a recording you uploaded yourself', () => {
+    const a = { id: 1, points: line(80) }, b = { id: 2, points: line(80) }, old = { points: line(80) };
+    expect(othersOnly([a, b, old], new Set([1]))).toEqual([b, old]);
   });
 });
