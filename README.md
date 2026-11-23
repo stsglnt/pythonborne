@@ -43,7 +43,7 @@ npm run typecheck
 | **Skip Flasks I/II/III** | Skip one question in battle: I = entry, II = up to specialist, III = any level. Counts as a hit, no embers. Questions take `level: 'entry' \| 'specialist' \| 'expert'` (default entry). |
 | **Chests** | 7 visible + 9 hidden inside breakables. Contents: Python Tricks tip, backend tip, fun fact, a break (restores HP/flasks), or a **Fanged Coffer**, a chest with teeth that attacks at once (no retreat: win 2 hits or die; drops a Skip Flask). Tips collect in the Tome at the campfire. Tips live in `src/content/tips.ts`. |
 
-Saves go to `localStorage`. When running as a published claude.ai artifact, saves also go to your private per-user artifact database. The campfire has a save code to move progress between versions/devices.
+Saves go to `localStorage`. When running as a published claude.ai artifact, saves also go to your private per-user artifact database. Signed-in players save to their account, so progress follows them between devices (the old save code is gone from the menu).
 
 ## Path of the Full-Stack (story & gear)
 
@@ -145,7 +145,9 @@ Add to a quest's `questions` array. Answers are shuffled at runtime, so `answer:
 Ids must be unique (phantoms are tracked by id). Run `npm run check` after editing.
 
 ## Paths (separate worlds)
-At a new game you pick a path; at any campfire (or the menu) "Walk another path" switches. Each path is its own world with its own save: level, embers, gear, lands and bosses. Nothing carries over except your looks. The other paths' saves sleep inside the same save file (`SaveState.paths`).
+The menu (Esc) is kept short: Character, gear, progress, Tome, journal, leaderboard, switching path or game, help and start over. Co-op and the Coliseum have their own buttons on the bottom bar; the map is the zoom (− / +, or M).
+
+At a new game you pick a path; at any campfire, or from the menu ("Switch path or game"), you can switch. Each path is its own world with its own save: level, embers, gear, lands and bosses. Nothing carries over except your looks. The other paths' saves sleep inside the same save file (`SaveState.paths`).
 
 - **The Python Path**: the nine lands described below.
 - **The Angular Path**: eight gothic, lamplit lands (Bloodborne-inspired art, same mechanics): JavaScript (the Lamplit Ward, the first land), TypeScript, HTML & CSS, Angular (the biggest land), Reactivity (RxJS + signals), the Network (HTTP, realtime, CORS, web security, auth, storage), Testing & Quality, and Architecture & Delivery (patterns, state, build tools, monorepos, CI/CD, Node, AI in daily work). Content lives in `client/src/content/angular/`; forges run JavaScript in a Web Worker (`ui/jsrun.ts`) instead of Pyodide.

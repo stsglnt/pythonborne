@@ -1615,7 +1615,7 @@ export class World extends Phaser.Scene {
     document.getElementById('zoomctl')?.remove();
     const z = document.createElement('div');
     z.id = 'zoomctl';
-    z.innerHTML = `<button class="btn coop-quick" data-z="coop" title="Co-op: go online, plant your flame, raise your mirror"></button><button class="btn" data-z="menu" title="Menu (Esc)">☰ Menu</button><button class="btn" data-z="in" title="Zoom in (+ or mouse wheel)">+</button><button class="btn" data-z="out" title="Zoom out (-)">−</button><button class="btn" data-z="map" title="Whole map (M)">Map</button><button class="btn ${this.labelsOn ? '' : 'off'}" data-z="labels" title="Show or hide monster names on the map (L)">Labels</button><button class="btn col-quick" data-z="coliseum" title="The Coliseum: duels and the leaderboard (P)">⚔ Coliseum</button>`;
+    z.innerHTML = `<button class="btn coop-quick" data-z="coop" title="Co-op: go online, plant your flame, raise your mirror"></button><button class="btn" data-z="menu" title="Menu (Esc)">☰ Menu</button><button class="btn" data-z="in" title="Zoom in (+ or mouse wheel)">+</button><button class="btn" data-z="out" title="Zoom out (-)">−</button><button class="btn ${this.labelsOn ? '' : 'off'}" data-z="labels" title="Show or hide monster names on the map (L)">Labels</button><button class="btn col-quick" data-z="coliseum" title="The Coliseum: duels and the leaderboard (P)">⚔ Coliseum</button>`;
     document.body.appendChild(z);
     z.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => {
       if (isOpen()) return;
@@ -2154,7 +2154,7 @@ export class World extends Phaser.Scene {
       const tag = (g: 'pythonborne' | 'hearthwood') => mode === 'new' ? 'Begin' : g === cur ? (g === 'pythonborne' ? 'Choose another path' : 'You are here') : asleep(g) ? 'Resume where you left it' : 'Begin fresh';
       const el = layer(`<div class="panel game-pick" style="width:min(900px,96vw)">
         <div class="title" style="text-align:center">${mode === 'new' ? 'Which tale will you walk?' : 'Visit the other tale'}</div>
-        <div class="subtitle" style="text-align:center">Two games, one journey of learning. Each keeps its own progress, and you can cross between them at any fire.</div>
+        <div class="subtitle" style="text-align:center">Two games, one journey of learning. Each keeps its own progress, and you can cross between them from the menu (Esc) or at any fire.</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:10px">
           <button class="btn" data-g="pythonborne" style="text-align:left;white-space:normal;padding:0;overflow:hidden;background:#0e0b12;border-color:#5a4630;color:#e8e2d4">
             <div style="height:120px;background:radial-gradient(circle at 70% 30%, #e8c170 0 10px, rgba(232,193,112,.25) 11px 26px, transparent 27px), linear-gradient(#140c10, #3a1a14 70%, #6a2a18);position:relative">

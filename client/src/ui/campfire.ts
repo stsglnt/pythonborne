@@ -63,16 +63,13 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
             <button class="btn" data-go="menu">Menu <small>(character, co-op, tome, progress, save… also Esc anywhere)</small></button>
             ` : `
             <button class="btn" data-go="char">Character <small>(stats, appearance, charms · C)</small></button>
-            <button class="btn" data-go="coop">Co-op <small>(${esc(coopLine)})</small></button>
-            <button class="btn" data-go="map">Map <small>(M)</small></button>
             <button class="btn" data-go="path">${cosy() ? 'Satchel of the Engineer' : 'Path of the Full-Stack'} <small>(${gearList().filter(g => s.gear?.[g.id]).length}/${gearList().length} gear)</small></button>
             ${cosy() ? '<button class="btn" data-go="skills">Skills Map <small>(what a software engineer should know, and what you have learned)</small></button>' : ''}
             <button class="btn" data-go="progress">${cosy() ? 'Realm progress' : 'Matrix progress'}</button>
             <button class="btn" data-go="tome">Tome <small>(${s.tome.length} pages found)</small></button>
             <button class="btn" data-go="journal">Shrines, wanderers &amp; amulets</button>
-            <button class="btn" data-go="coliseum">Coliseum <small>(duels, Proving Grounds · P)</small></button>
             <button class="btn" data-go="board">Leaderboard <small>(${s.leaderboard?.on ? 'you are on it' : 'optional'})</small></button>
-            <button class="btn" data-go="save">Save code (export / import)</button>
+            <button class="btn" data-go="paths">${cosy() ? 'Switch game: Pythonborne <small>(dark and hard · your Hearthwood progress waits here)</small>' : 'Switch path or game <small>(Python · Angular · Neon · or the cosy Hearthwood)</small>'}</button>
             <button class="btn" data-go="help">How to play</button>
             <button class="btn" data-go="reset">Start over…</button>
             `}
