@@ -1,5 +1,6 @@
 import { makeGlidecar } from '../art/bosses-ai';
 import { makeGoose } from '../art/bosses-forest';
+import { WEAPONS, wielded, unlockedWeaponIds, pathWeapons, weaponUnlocked, weaponIcon, type WeaponArt } from '../game/weapons';
 import { drawCritterStrip, critterPortrait, CRITTERS } from '../art/critters';
 import Phaser from 'phaser';
 import { regions, questionById, regionById, regionOfQuestion, setActivePath, activePath, pathOfRegion, firstRegionId, PATHS, gameOf, cosy, type PathId } from '../content';
@@ -233,6 +234,7 @@ export class World extends Phaser.Scene {
     // dev builds only: a handle for play-testing from the console (stripped from the production build)
     if (import.meta.env.DEV) (window as unknown as { __world?: World }).__world = this;
     this.s = this.registry.get('state');
+    this.knownWeapons = new Set(unlockedWeaponIds(this.s));
     this.ghost = !!data?.ghost && !!coop.session;
     // the lands of the path you walk (a phantom sees its host's path)
     setActivePath(this.ghost ? pathOfRegion(data?.region) : (this.s.path ?? 'python'));
@@ -473,6 +475,8 @@ export class World extends Phaser.Scene {
 
   art(key: string, size = 16) { return { img: this.canvases[key], sx: 0, sy: 0, w: size, h: size }; }
   heroArt() {
+    // Pythonborne's classic hero is 16 px inside the 24 px frame: crop it so the arena draws it at the old size (and the sword lines up)
+    if (this.s.path !== 'forest') return [{ img: this.canvases['hero'], sx: 2 * HF + (HF - 16) / 2, sy: HF - 16, w: 16, h: 16 }];
     return [{ img: this.canvases['hero'], sx: 2 * HF, sy: 0, w: HF, h: HF }];
   }
 
@@ -482,7 +486,7 @@ export class World extends Phaser.Scene {
     const layers = LAYER_ORDER.filter(l => this.s.gear[l.id] && !this.s.hiddenGear?.[l.id] && this.canvases[gearTex(l.id)])
       .map(l => ({ canvas: this.canvases[gearTex(l.id)], behindSide: l.behindSide, offhand: l.offhand }));
     if (this.s.path === 'forest') drawCritterStrip(this.canvases['hero'], this.s.critter ?? 'fox', scarfColour(this.s));
-    else composeHero(this.canvases['hero'], currentLook(this.s), layers);
+    else composeHero(this.canvases['hero'], currentLook(this.s), layers, { gear: Object.keys(this.s.gear ?? {}).filter(id => this.s.gear[id] && !this.s.hiddenGear?.[id]), path: this.s.path ?? 'python' });
     (this.textures.get('hero') as Phaser.Textures.CanvasTexture).refresh();
   }
 
@@ -490,13 +494,31 @@ export class World extends Phaser.Scene {
     this.guard(() => openCharacter(this.s, () => this.canvases['hero'], () => this.updateLook()));
   }
 
+  /** weapon arts already announced this session (game/weapons.ts) */
+  knownWeapons = new Set<string>();
+  /** a new weapon art became yours (a boss fell, the forge reached +3, the finale): say so, once */
+  async announceWeapons() {
+    if (cosy() || this.observer) return;
+    const fresh = pathWeapons().filter(w => weaponUnlocked(this.s, w) && !this.knownWeapons.has(w.id));
+    for (const w of fresh) {
+      this.knownWeapons.add(w.id);
+      const take = await dialog(`<div style="text-align:center"><img src="${weaponIcon(w, 5)}" width="80" height="80" alt="" style="image-rendering:pixelated"></div>
+        <div class="title" style="text-align:center">New weapon: ${esc(w.name)}</div>
+        <p style="line-height:1.6;text-align:center">${esc(w.desc)}</p>
+        <p class="meta" style="text-align:center">${w.magic ? 'A magical weapon: your swing becomes a spell.' : 'Your swing changes with it.'} Switch weapons any time in the Character screen (C).</p>`,
+        [{ label: 'Wield it', value: 'wield', primary: true, key: 'Enter' }, { label: 'Keep my weapon', value: 'keep', key: 'Escape' }]);
+      if (take === 'wield') { this.s.look = { ...currentLook(this.s), weapon: w.id }; saveState(this.s); }
+    }
+  }
+
   async awardGear() {
     const earned = checkGear(this.s);
-    if (!earned.length) return;
+    if (!earned.length) { await this.announceWeapons(); return; }
     if (earned.some(g => g.id === 'py-hat')) this.s.look = { ...currentLook(this.s), head: 'py-hat' };
     this.updateLook();
     saveState(this.s, true);
     for (const g of earned) await this.showGear(g);
+    await this.announceWeapons();
   }
 
   gearPreview(): string {
@@ -1693,26 +1715,14 @@ export class World extends Phaser.Scene {
     const dir = { right: [1, 0], left: [-1, 0], down: [0, 1], up: [0, -1] }[this.facing as 'right']!;
     const ang = { right: 0, down: 90, left: 180, up: -90 }[this.facing as 'right']!;
     const sx = this.player.x + dir[0] * 10, sy = this.player.y + 2 + dir[1] * 10;
-    const golden = !!this.s.gear?.['golden-sword'];
-    const slash = this.add.sprite(sx + (golden ? dir[0] * 3 : 0), sy + (golden ? dir[1] * 3 : 0), 'slash', '0').setAngle(ang).setDepth(this.player.y + 20);
-    if (golden) {
-      slash.setScale(2).setTintFill(0xffd84a);
-      try { (slash as any).preFX?.addGlow(0xffc030, 4, 0, false, 0.1, 12); } catch { /* canvas renderer: no glow */ }
-      const halo = this.add.sprite(slash.x, slash.y, 'slash', '0').setAngle(ang).setScale(2.4).setTint(0xfff0a0).setAlpha(0.45).setBlendMode(Phaser.BlendModes.ADD).setDepth(slash.depth - 1);
-      halo.play('slash'); halo.once('animationcomplete', () => this.tweens.add({ targets: halo, alpha: 0, scale: 2.8, duration: 160, onComplete: () => halo.destroy() }));
-      for (let i = 0; i < 8; i++) {
-        const p = this.add.rectangle(slash.x + (Math.random() - 0.5) * 24, slash.y + (Math.random() - 0.5) * 24, 1.5, 1.5, 0xffe070).setDepth(slash.depth + 1).setBlendMode(Phaser.BlendModes.ADD);
-        this.tweens.add({ targets: p, y: p.y - 6 - Math.random() * 8, alpha: 0, duration: 420 + Math.random() * 300, onComplete: () => p.destroy() });
-      }
-    }
-    slash.play('slash');
-    slash.once('animationcomplete', () => this.tweens.add({ targets: slash, alpha: 0, duration: 80, onComplete: () => slash.destroy() }));
+    this.swingFx(cosy() ? WEAPONS[0] : wielded(this.s), sx, sy, dir, ang);
     this.tweens.add({ targets: this.player, x: this.player.x + dir[0] * 2, y: this.player.y + dir[1] * 2, duration: 60, yoyo: true });
 
     const px = this.player.x / TS - 0.5, py = (this.player.y + 4) / TS - 0.5;
     const tx = Math.round(px + dir[0] * 0.9), ty = Math.round(py + dir[1] * 0.9);
     // wildlife: two blows and it falls (a few embers for your trouble)
-    const struck = this.fauna?.strike(sx, sy, this.time.now);
+    // Hearthwood's animals are friends, not prey: the swing passes them by
+    const struck = cosy() ? undefined : this.fauna?.strike(sx, sy, this.time.now);
     if (struck === 'killed') { void game.claim(this.s, { reason: 'wildlife', ref: this.region.id }); saveState(this.s); this.updateHud(); toast('+3 embers'); return; }
     if (struck === 'hit') return;
     // chests can be opened with the sword too
@@ -1721,7 +1731,11 @@ export class World extends Phaser.Scene {
     }
     // a wanderer standing in the way of the blade
     const n = NPCS.find(nn => nn.region === this.region.id);
-    if (n && this.npcSpot && Math.abs(this.npcSpot.x - tx) <= 0 && Math.abs(this.npcSpot.y - ty) <= 0 && !['dead', 'looted'].includes(this.npcStatus(n))) { this.hitNpc(n); return; }
+    if (n && this.npcSpot && Math.abs(this.npcSpot.x - tx) <= 0 && Math.abs(this.npcSpot.y - ty) <= 0 && !['dead', 'looted'].includes(this.npcStatus(n))) {
+      // Hearthwood: the blade never touches a neighbour; they just step back and laugh
+      if (cosy()) { toast(`${n.name.split(',')[0]} hops out of the way. "Careful with that, little one!"`, 2600); return; }
+      this.hitNpc(n); return;
+    }
     const t = this.grid[ty]?.[tx];
     const k = key(tx, ty);
     if (t === A.T.BUSH) {
@@ -1753,6 +1767,83 @@ export class World extends Phaser.Scene {
     }
   }
 
+  /** the look of a swing, by weapon art (game/weapons.ts): arcs, chops, twin cuts, thrusts and spells */
+  swingFx(w: WeaponArt, sx: number, sy: number, dir: number[], ang: number) {
+    const [main, hi, spark] = w.colors;
+    const depth = this.player.y + 20;
+    const ADD = Phaser.BlendModes.ADD;
+    const sparks = (x: number, y: number, n: number, col: number, spread = 24, rise = 8, size = 1.5) => {
+      for (let i = 0; i < n; i++) {
+        const p = this.add.rectangle(x + (Math.random() - 0.5) * spread, y + (Math.random() - 0.5) * spread, size, size, col).setDepth(depth + 1).setBlendMode(ADD);
+        this.tweens.add({ targets: p, y: p.y - rise - Math.random() * 8, x: p.x + (Math.random() - 0.5) * 6, alpha: 0, duration: 380 + Math.random() * 300, onComplete: () => p.destroy() });
+      }
+    };
+    const arc = (x: number, y: number, scale: number, tint: number, glow = 0, delay = 0, angle = ang) => {
+      const sl = this.add.sprite(x, y, 'slash', '0').setAngle(angle).setDepth(depth).setScale(scale).setVisible(delay === 0);
+      if (tint !== 0xffffff) sl.setTintFill(tint);
+      if (glow) try { (sl as any).preFX?.addGlow(glow, 4, 0, false, 0.1, 12); } catch { /* canvas renderer: no glow */ }
+      const go = () => { sl.setVisible(true); sl.play('slash'); sl.once('animationcomplete', () => this.tweens.add({ targets: sl, alpha: 0, duration: 80, onComplete: () => sl.destroy() })); };
+      if (delay) this.time.delayedCall(delay, go); else go();
+      return sl;
+    };
+    if (w.kind === 'arc') {
+      const big = w.id === 'golden' || w.id === 'ai-katana';
+      const sl = arc(sx + (big ? dir[0] * 3 : 0), sy + (big ? dir[1] * 3 : 0), big ? 2 : w.id === 'steel' ? 1 : 1.4, w.id === 'steel' ? 0xffffff : main, w.id === 'steel' ? 0 : main);
+      if (w.id !== 'steel') {
+        const halo = this.add.sprite(sl.x, sl.y, 'slash', '0').setAngle(ang).setScale(sl.scale * 1.2).setTint(hi).setAlpha(0.45).setBlendMode(ADD).setDepth(depth - 1);
+        halo.play('slash'); halo.once('animationcomplete', () => this.tweens.add({ targets: halo, alpha: 0, scale: halo.scale * 1.15, duration: 160, onComplete: () => halo.destroy() }));
+        sparks(sl.x, sl.y, big ? 8 : 5, spark);
+      }
+    } else if (w.kind === 'heavy') {
+      // one big overhead chop: the arc comes down across the facing, then the ground throws sparks
+      const sl = arc(sx + dir[0] * 4, sy + dir[1] * 4, 2.2, main, main, 0, ang + 90);
+      this.cameras.main.shake(90, 0.004);
+      this.time.delayedCall(140, () => { sparks(sl.x, sl.y + 4, 12, spark, 18, 14, 2); });
+    } else if (w.kind === 'twin') {
+      // two quick cuts, crossing
+      arc(sx - dir[1] * 3, sy - dir[0] * 3, 1.2, main, main, 0, ang - 25);
+      arc(sx + dir[1] * 3, sy + dir[0] * 3, 1.2, hi, hi, 110, ang + 25);
+      sparks(sx, sy, 4, spark, 14);
+    } else if (w.kind === 'thrust') {
+      // a straight lunge: a long thin streak shooting forward, with a trail of shards
+      const len = 26, bar = this.add.rectangle(this.player.x + dir[0] * 6, this.player.y + 2 + dir[1] * 6, dir[0] ? 4 : 2, dir[1] ? 4 : 2, main).setDepth(depth).setBlendMode(ADD);
+      this.tweens.add({ targets: bar, x: bar.x + dir[0] * len, y: bar.y + dir[1] * len, scaleX: dir[0] ? 6 : 1, scaleY: dir[1] ? 6 : 1, alpha: 0.2, duration: 160, onComplete: () => bar.destroy() });
+      for (let i = 0; i < 6; i++) this.time.delayedCall(i * 22, () => sparks(this.player.x + dir[0] * (8 + i * 4), this.player.y + 2 + dir[1] * (8 + i * 4), 1, i % 2 ? spark : hi, 4, 4, 2));
+    } else if (w.kind === 'arcane') {
+      // a magic circle: a ring of runes blooms where you point, and motes spiral up out of it
+      const cx = sx + dir[0] * 4, cy = sy + dir[1] * 4;
+      const ring = this.add.circle(cx, cy, 3).setStrokeStyle(1.5, main, 1).setDepth(depth).setBlendMode(ADD);
+      const inner = this.add.circle(cx, cy, 2).setStrokeStyle(1, hi, 0.9).setDepth(depth).setBlendMode(ADD);
+      this.tweens.add({ targets: ring, radius: 13, alpha: 0, duration: 420, ease: 'Cubic.out', onComplete: () => ring.destroy() });
+      this.tweens.add({ targets: inner, radius: 8, alpha: 0, duration: 360, ease: 'Cubic.out', onComplete: () => inner.destroy() });
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2, rune = this.add.rectangle(cx + Math.cos(a) * 4, cy + Math.sin(a) * 4, 2, 2, i % 2 ? hi : spark).setDepth(depth + 1).setBlendMode(ADD);
+        this.tweens.add({ targets: rune, x: cx + Math.cos(a + 1.2) * 12, y: cy + Math.sin(a + 1.2) * 12 - 6, alpha: 0, angle: 180, duration: 520, ease: 'Sine.out', onComplete: () => rune.destroy() });
+      }
+      const flash = this.add.circle(cx, cy, 6, hi, 0.5).setDepth(depth).setBlendMode(ADD);
+      this.tweens.add({ targets: flash, alpha: 0, scale: 0.3, duration: 220, onComplete: () => flash.destroy() });
+    } else if (w.kind === 'lightning') {
+      // a short bolt strikes down in front of you, zig-zagging out of the sky
+      const tx = sx + dir[0] * 8, ty = sy + dir[1] * 8;
+      const g = this.add.graphics().setDepth(depth + 2).setBlendMode(ADD);
+      const bolt = (col: number, width: number, jitter: number) => {
+        g.lineStyle(width, col, 1); g.beginPath(); g.moveTo(tx + (Math.random() - 0.5) * 6, ty - 34);
+        for (let k = 1; k <= 5; k++) g.lineTo(tx + (Math.random() - 0.5) * jitter, ty - 34 + (34 * k) / 5);
+        g.strokePath();
+      };
+      bolt(main, 3, 10); bolt(hi, 1, 6);
+      this.tweens.add({ targets: g, alpha: 0, duration: 260, onComplete: () => g.destroy() });
+      const boom = this.add.circle(tx, ty, 4, hi, 0.8).setDepth(depth + 1).setBlendMode(ADD);
+      this.tweens.add({ targets: boom, scale: 3, alpha: 0, duration: 300, onComplete: () => boom.destroy() });
+      sparks(tx, ty, 8, spark, 10, 6);
+      this.cameras.main.flash(60, 200, 200, 255, false);
+    } else if (w.kind === 'crescent') {
+      // a wide crescent that sweeps all the way round you, trailing wisps
+      for (let k = 0; k < 3; k++) arc(this.player.x + Math.cos(((ang + k * 70 - 70) * Math.PI) / 180) * 9, this.player.y + 2 + Math.sin(((ang + k * 70 - 70) * Math.PI) / 180) * 9, 1.5, k === 1 ? hi : main, main, k * 60, ang + k * 70 - 70);
+      this.time.delayedCall(120, () => sparks(this.player.x, this.player.y, 8, spark, 30, 10));
+    }
+  }
+
   breakTile(x: number, y: number, to: number, color: number, permanent: boolean) {
     this.ground.putTileAt(this.tileFor(to, x, y), x, y);
     this.grid[y][x] = to;
@@ -1763,6 +1854,15 @@ export class World extends Phaser.Scene {
       this.tweens.add({ targets: d, x: cx + Phaser.Math.Between(-12, 12), y: cy + Phaser.Math.Between(-12, 8), alpha: 0, duration: 380 + Math.random() * 200, ease: 'Quad.out', onComplete: () => d.destroy() });
     }
     this.cameras.main.shake(80, 0.002);
+    if (cosy() && to === A.T.STUMP) {
+      // Hearthwood: the tree is stacked as firewood beside its stump, so nothing goes to waste
+      for (let i = 0; i < 5; i++) {
+        const lg = this.add.rectangle(cx + Phaser.Math.Between(-6, 6), cy - 14, 4, 3, 0xd8b480).setStrokeStyle(1, 0x5a3e24).setDepth(9999);
+        const [lx, ly] = [[2, 11], [6, 11], [10, 11], [4, 7], [8, 7]][i];
+        this.tweens.add({ targets: lg, x: x * TS + lx + 2.5, y: y * TS + ly + 2.5, delay: i * 70, duration: 260, ease: 'Bounce.out', onComplete: () => lg.destroy() });
+      }
+      this.floatText(cx, cy - 8, 'firewood for the hearth', '#c89a50');
+    }
   }
 
   floatText(x: number, y: number, text: string, color = '#e8c170') {
@@ -2272,6 +2372,7 @@ export class World extends Phaser.Scene {
     this.guard(async () => {
       await openForge(f, this.s);
       saveState(this.s);
+      await this.announceWeapons();
     });
   }
 
@@ -2689,6 +2790,7 @@ export class World extends Phaser.Scene {
     const days = Math.max(1, Math.ceil((Date.now() - (s.startedAt ?? Date.now())) / 86400000));
     await playFinale(this.canvases['hero'], { days, deaths: s.stats.deaths, answered: s.stats.answered, lands: landsCleared(s), path: activePath() });
     toast(`The ${gearList().find(g => g.id === 'golden-sword')!.name} is yours: swing it (Space).`, 5000);
+    this.knownWeapons.add('golden');
   }
 
   // ---------- amulets ----------

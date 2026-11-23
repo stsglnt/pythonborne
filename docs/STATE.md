@@ -38,7 +38,7 @@ Every field of `SaveState` (`client/src/game/state.ts`) is either **server-owned
 | `maps`, `seenSteles` | client | map fog |
 | `tome` | client | collected tips |
 | `critter` | client | Hearthwood only: which animal you walk as (`art/critters.ts`); lives in the forest save, so it never travels to Pythonborne |
-| `look`, `hiddenGear` | client | cosmetics (the server checks unlocks); `look.shield` is optional, missing means none (or the kite shield for old saves with the Try/Except Shield) |
+| `look`, `hiddenGear` | client | cosmetics (the server checks unlocks); `look.weapon` is the weapon art for the swing (`game/weapons.ts`, derived unlocks, nothing else stored); `look.shield` is optional, missing means none (or the kite shield for old saves with the Try/Except Shield) |
 | `seenIntro`, `updatedAt`, `version` | client | bookkeeping |
 
 ## Notes

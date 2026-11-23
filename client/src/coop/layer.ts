@@ -452,7 +452,7 @@ export class CoopLayer {
     const c = heroCanvas();
     const layers = LAYER_ORDER.filter(l => look.gear?.includes(l.id) && w.canvases['gear-' + l.id])
       .map(l => ({ canvas: w.canvases['gear-' + l.id], behindSide: l.behindSide, offhand: l.offhand }));
-    try { composeHero(c, { ...currentLook(w.s), ...(look as any) }, layers); } catch { composeHero(c, currentLook(w.s), []); }
+    try { composeHero(c, { ...currentLook(w.s), ...(look as any) }, layers, { gear: look.gear ?? [] }); } catch { composeHero(c, currentLook(w.s), []); }
     if (w.textures.exists('peer-hero')) { ['down', 'up', 'right', 'left'].forEach(d => w.anims.remove('peer-walk-' + d)); w.textures.remove('peer-hero'); }
     const tex = w.textures.addCanvas('peer-hero', c)!;
     for (let i = 0; i < 16; i++) tex.add(String(i), 0, i * HF, 0, HF, HF);

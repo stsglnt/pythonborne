@@ -8,6 +8,7 @@ import { accessoryImg } from '../art/accessories';
 import { gearList } from '../game/gear';
 import { SLOTS, PRESETS, CHEST, currentLook, isUnlocked, previewItem, scarfColour, type Slot } from '../game/look';
 import { CRITTERS, critterPortrait } from '../art/critters';
+import { pathWeapons, weaponUnlocked, wielded, weaponIcon } from '../game/weapons';
 import { keyItemsFor } from '../content/keyitems';
 import { keyItemImg } from '../art/accessories';
 import { type SaveState, maxHp, mastery, bossDamage, levelCost, saveState, wears, charmSlots, toggleCharm, rankTitle, landsCleared, amuletSlots, wornCharms, wornAmulets, hasAmulet, toggleAmulet, pendingSlots, pickSlot } from '../game/state';
@@ -31,6 +32,8 @@ export function openCharacter(s: SaveState, heroCanvas: () => HTMLCanvasElement,
     // Hearthwood: you are an animal; the wardrobe is your animal and your scarf
     const fw = s.path === 'forest';
     let fslot: 'animal' | 'scarf' = 'animal';
+    // Pythonborne: the Weapon slot picks the look of your swing (game/weapons.ts)
+    let weaponMode = false;
     const SCARVES = CHEST.filter(c => c.path === 'forest');
 
     const el = layer(`<div class="panel char">
@@ -71,7 +74,9 @@ export function openCharacter(s: SaveState, heroCanvas: () => HTMLCanvasElement,
       pctx.fillStyle = 'rgba(0,0,0,.45)';
       pctx.beginPath(); pctx.ellipse(96, 180, 62, 9, 0, 0, Math.PI * 2); pctx.fill();
       const f = DIRS[dir].f + walk;
-      pctx.drawImage(heroCanvas(), f * HF, 0, HF, HF, 0, 0, 192, 192);
+      // the classic 16 px hero (Pythonborne) fills the stage; Hearthwood's animals use the whole 24 px frame
+      if (fw) pctx.drawImage(heroCanvas(), f * HF, 0, HF, HF, 0, 0, 192, 192);
+      else pctx.drawImage(heroCanvas(), f * HF + (HF - 16) / 2, HF - 16, 16, 16, 16, 16, 160, 160);
       $('.dirName').textContent = DIRS[dir].name;
     }
 
@@ -94,7 +99,13 @@ export function openCharacter(s: SaveState, heroCanvas: () => HTMLCanvasElement,
           <img src="${previewItem(sl.slot, item, look, 2)}" width="32" height="32" alt="">
           <span><small>${sl.label}</small><br>${esc(item.name)}</span></button>`;
       }).join('');
-      el.querySelectorAll<HTMLButtonElement>('[data-slot]').forEach(b => b.onclick = () => { slot = b.dataset.slot as Slot; renderAll(); });
+      const wpn = wielded(s);
+      el.querySelector<HTMLElement>('.slots[data-group="Gear"]')!.insertAdjacentHTML('beforeend', `<button class="btn slot ${weaponMode ? 'active' : ''}" data-wslot="1">
+          <img src="${weaponIcon(wpn, 2)}" width="32" height="32" alt="" style="image-rendering:pixelated">
+          <span><small>Weapon</small><br>${esc(wpn.name)}</span></button>`);
+      if (weaponMode) el.querySelectorAll('.slots .slot').forEach(b => { if (!(b as HTMLElement).dataset.wslot) b.classList.remove('active'); });
+      el.querySelectorAll<HTMLButtonElement>('[data-slot]').forEach(b => b.onclick = () => { slot = b.dataset.slot as Slot; weaponMode = false; renderAll(); });
+      el.querySelector<HTMLButtonElement>('[data-wslot]')!.onclick = () => { weaponMode = true; renderAll(); };
       $('.presets').innerHTML = PRESETS.map((p, i) => `<button class="btn" data-preset="${i}" style="padding:3px 7px;font-size:12px">${esc(p.name)}</button>`).join('');
       el.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach(b => b.onclick = () => {
         const p = PRESETS[+b.dataset.preset!];
@@ -104,6 +115,25 @@ export function openCharacter(s: SaveState, heroCanvas: () => HTMLCanvasElement,
     }
 
     function renderTiles() {
+      if (!fw && weaponMode) {
+        $('.slotTitle').textContent = 'Weapon';
+        const cur = wielded(s).id;
+        const list = pathWeapons();
+        $('.tiles').innerHTML = list.map(w => { const open = weaponUnlocked(s, w); return `<button class="btn tile ${w.id === cur ? 'on' : ''} ${open ? '' : 'locked'}" data-weapon="${w.id}"><img src="${weaponIcon(w, 4)}" width="64" height="64" alt="" style="image-rendering:pixelated;${open ? '' : 'filter:brightness(.25) grayscale(1)'}"><span>${open ? esc(w.name) : '???'}</span></button>`; }).join('');
+        const desc = (id: string | null) => {
+          const w = list.find(x => x.id === (id ?? cur)) ?? list[0];
+          const open = weaponUnlocked(s, w);
+          $('.desc').innerHTML = `<div class="name gold">${open ? esc(w.name) : 'Locked'}</div><div style="line-height:1.5;margin-top:4px">${open ? esc(w.desc) : `Unlock: ${esc(w.unlock?.hint ?? '')}`}</div>
+            <div class="meta" style="margin-top:6px">${open ? (w.magic ? 'Magical: your swing casts instead of cutting.' : 'Changes how your swing looks (Space). Damage is the same: knowledge is your real weapon.') : ''}</div>`;
+        };
+        el.querySelectorAll<HTMLButtonElement>('[data-weapon]').forEach(b => {
+          const id = b.dataset.weapon!;
+          b.onmouseenter = () => desc(id); b.onmouseleave = () => desc(null);
+          b.onclick = () => { const w = list.find(x => x.id === id)!; if (!weaponUnlocked(s, w)) return; s.look = { ...currentLook(s), weapon: id }; saveState(s); renderAll(); };
+        });
+        desc(null);
+        return;
+      }
       if (fw) {
         $('.slotTitle').textContent = fslot === 'animal' ? 'Animal' : 'Scarf';
         const items = fslot === 'animal'
@@ -158,7 +188,7 @@ export function openCharacter(s: SaveState, heroCanvas: () => HTMLCanvasElement,
     }
 
     function renderDesc() {
-      if (fw) return;
+      if (fw || weaponMode) return;
       const look = currentLook(s);
       const sl = SLOTS.find(x => x.slot === slot)!;
       const it = sl.items.find(i => i.id === (hover ?? look[slot])) ?? sl.items[0];

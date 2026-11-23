@@ -47,7 +47,8 @@ herald by the hearth and a hidden glade.
 - Wrong answers land at 60% (`ui/battle.ts`, `cosy()`).
 - Running out of HP is "a little nap": you wake at the hearth and keep your embers (`rules.ts die`).
 - No poison lakes, no brutal sets, no write-it-yourself questions. Hidden glades ask 8 + 4 questions instead of 12 + 6.
-- Wanderers are never lost: nobody in Hearthwood comes to harm.
+- Wanderers are never lost: nobody in Hearthwood comes to harm. The sword passes neighbours and animals by (they hop aside).
+- Chopping a tree leaves a stump with a neat stack of firewood beside it (forest stump tile in `art/sprites.ts`, a little log-stacking animation in `World.breakTile`).
 - Banners say "Befriended" / "A new friend" / "A little nap" instead of "Felled" / "Flame extinguished" (`ui/overlay.ts`).
 
 ## Look and feel

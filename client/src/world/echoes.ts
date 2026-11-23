@@ -167,7 +167,7 @@ export function heroStrip(w: World, look: Record<string, unknown>): HTMLCanvasEl
   const c = heroCanvas();
   const gear = Array.isArray(look.gear) ? (look.gear as string[]) : [];
   const layers = LAYER_ORDER.filter(l => gear.includes(l.id) && w.canvases['gear-' + l.id]).map(l => ({ canvas: w.canvases['gear-' + l.id], behindSide: l.behindSide, offhand: l.offhand }));
-  try { composeHero(c, { ...DEFAULT_LOOK, ...(look as Partial<Look>) }, layers); } catch { composeHero(c, DEFAULT_LOOK, []); }
+  try { composeHero(c, { ...DEFAULT_LOOK, ...(look as Partial<Look>) }, layers, { gear }); } catch { composeHero(c, DEFAULT_LOOK, []); }
   return c;
 }
 

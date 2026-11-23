@@ -91,7 +91,7 @@ export interface SaveState {
   region: string;
   visited: Record<string, boolean>;
   /** cosmetic look (purely visual) */
-  look: { base?: string; head: string; chest: string; legs: string; shield?: string; skin?: string; hair?: string; hairColor?: string };
+  look: { base?: string; head: string; chest: string; legs: string; shield?: string; skin?: string; hair?: string; hairColor?: string; /** weapon art for the swing (game/weapons.ts) */ weapon?: string };
 }
 
 export const CAMPFIRE = { x: 32, y: 43 };

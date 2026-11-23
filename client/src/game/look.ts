@@ -1,7 +1,8 @@
 // Looks: the custom hero is drawn by art/hero.ts at 32 px. Every item picks a drawn shape
 // (head: helm / hood / hat; chest: tunic / coat; legs: trousers / greaves) and recolours it with
 // its palette, so most new items are just a name and a few colours.
-// Items marked `legacy` were drawn for the old 16 px hero and are not redrawn yet: they stay in
+// Pythonborne draws the classic 16 px hero again (art/hero16.ts), so `legacy` items show in the wardrobe
+// once more. Items marked `legacy` were drawn for the old 16 px hero and are not redrawn yet: they stay in
 // the list (saves and unlocks keep their ids) but are hidden from the wardrobe and drawn as the default.
 
 import type { SaveState } from './state';
@@ -9,6 +10,8 @@ import { canvas, type Palette } from '../art/pixel';
 import { heroPal } from '../art/sprites';
 import { HF, drawHeroFrame, type HeroParts, type HeroLayer, type ShieldShape } from '../art/hero';
 import { CHAR_SHEETS } from '../art/chars';
+import { drawClassicHero } from '../art/hero16';
+import { activePath } from '../content';
 import { MONSTER_SHEETS } from '../art/monsters';
 import { PATHS } from '../content';
 import { MINIGAMES } from '../minigames';
@@ -37,7 +40,7 @@ export function loadCharacters(): Promise<void> {
 }
 
 export type Slot = 'base' | 'head' | 'chest' | 'legs' | 'shield' | 'skin' | 'hair' | 'hairColor';
-export interface Look { base: string; head: string; chest: string; legs: string; shield: string; skin: string; hair: string; hairColor: string }
+export interface Look { base: string; head: string; chest: string; legs: string; shield: string; skin: string; hair: string; hairColor: string; /** weapon art for the swing (game/weapons.ts) */ weapon?: string }
 export const DEFAULT_LOOK: Look = { base: 'custom', head: 'none', chest: 'crimson', legs: 'charcoal', shield: 'none', skin: 'fair', hair: 'short', hairColor: 'brown' };
 
 export interface Cosmetic {
@@ -239,9 +242,9 @@ export const PRESETS: Preset[] = [
 export const SLOTS: { slot: Slot; label: string; items: Cosmetic[]; group: 'Body' | 'Gear' }[] = [
   { slot: 'base', label: 'Character', items: BASES, group: 'Body' },
   { slot: 'skin', label: 'Skin', items: SKIN, group: 'Body' },
-  { slot: 'hair', label: 'Hairstyle', items: HAIR.filter(c => !c.legacy), group: 'Body' },
+  { slot: 'hair', label: 'Hairstyle', items: HAIR, group: 'Body' },
   { slot: 'hairColor', label: 'Hair colour', items: HAIR_COLOR, group: 'Body' },
-  { slot: 'head', label: 'Head', items: HEAD.filter(c => !c.legacy), group: 'Gear' },
+  { slot: 'head', label: 'Head', items: HEAD, group: 'Gear' },
   { slot: 'chest', label: 'Chest', items: CHEST, group: 'Gear' },
   { slot: 'legs', label: 'Legs', items: LEGS, group: 'Gear' },
   { slot: 'shield', label: 'Shield', items: SHIELD, group: 'Gear' },
@@ -299,7 +302,7 @@ export function heroCanvas(): HTMLCanvasElement {
  * walk) with the chosen look and the functional gear layers (satchel, pistol) into `target`.
  * 'offhand' layers are left out while a shield is worn.
  */
-export function composeHero(target: HTMLCanvasElement, look: Look, gearLayers: (HeroLayer & { offhand?: boolean })[]) {
+export function composeHero(target: HTMLCanvasElement, look: Look, gearLayers: (HeroLayer & { offhand?: boolean })[], opts: { gear?: string[]; path?: string } = {}) {
   const ctx = target.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, target.width, target.height);
@@ -318,6 +321,17 @@ export function composeHero(target: HTMLCanvasElement, look: Look, gearLayers: (
   const pal: Palette = { ...heroPal };
   for (const [list, id] of [[SKIN, look.skin], [HAIR_COLOR, look.hairColor], [HEAD, look.head], [CHEST, look.chest], [LEGS, look.legs]] as const)
     Object.assign(pal, drawn(list, id).pal ?? {});
+  // Pythonborne wears the classic 16 px knight (art/hero16.ts); the 24 px parts below stay for
+  // previews of items drawn only there
+  const path = opts.path ?? activePath();
+  if (path !== 'forest') {
+    const all: Palette = { ...heroPal };
+    for (const [list, id] of [[SKIN, look.skin], [HAIR_COLOR, look.hairColor], [HEAD, look.head], [CHEST, look.chest], [LEGS, look.legs]] as const)
+      Object.assign(all, find(list, id).pal ?? {});
+    const gear = opts.gear ?? gearLayers.map(l => (l as { id?: string }).id).filter((x): x is string => !!x);
+    drawClassicHero(ctx, look, all, parts.shield, gear, path, !!find(HEAD, look.head).helmet);
+    return;
+  }
   const layers = gearLayers.filter(l => !(l.offhand && parts.shield));
   for (let i = 0; i < 16 && i * HF < target.width; i++) drawHeroFrame(ctx, i, i * HF, parts, pal, layers);
 }
@@ -329,6 +343,13 @@ export function previewItem(slot: Slot, item: Cosmetic, look: Look, scale = 4): 
   if (slot !== 'base') l.base = 'custom';
   const [c] = canvas(HF, HF);
   composeHero(c, l, []);
+  if (activePath() !== 'forest') {
+    // the classic hero (and every ready-made one) is 16 px, centred at the bottom of the frame
+    const [o16, g16] = canvas(16 * scale, 16 * scale);
+    g16.imageSmoothingEnabled = false;
+    g16.drawImage(c, (HF - 16) / 2, HF - 16, 16, 16, 0, 0, 16 * scale, 16 * scale);
+    return o16.toDataURL();
+  }
   // the grid cell is 16*scale px; draw the hero at the largest whole-pixel scale that fits
   const size = 16 * scale, k = Math.max(1, Math.floor(size / HF)), d = HF * k;
   const [out, octx] = canvas(size, size);
@@ -339,7 +360,7 @@ export function previewItem(slot: Slot, item: Cosmetic, look: Look, scale = 4): 
 
 /** cosmetics that only drop in the Proving Tower */
 export const TOWER_COSMETICS: { c: Cosmetic; slot: 'head' | 'chest' | 'legs' }[] = [
-  ...HEAD.filter(c => c.unlock?.tower && !c.legacy).map(c => ({ c, slot: 'head' as const })),
+  ...HEAD.filter(c => c.unlock?.tower).map(c => ({ c, slot: 'head' as const })),
   ...CHEST.filter(c => c.unlock?.tower).map(c => ({ c, slot: 'chest' as const })),
   ...LEGS.filter(c => c.unlock?.tower).map(c => ({ c, slot: 'legs' as const })),
 ];

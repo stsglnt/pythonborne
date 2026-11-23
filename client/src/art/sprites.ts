@@ -50,7 +50,7 @@ function blob(ctx: CanvasRenderingContext2D, ox: number, cx: number, cy: number,
   }
 }
 
-function drawTileset(ctx: CanvasRenderingContext2D, P: typeof C, ox0: number, flowers: string[]) {
+function drawTileset(ctx: CanvasRenderingContext2D, P: typeof C, ox0: number, flowers: string[], cosy = false) {
   ctx.save();
   ctx.translate(ox0, 0);
   const base = ctx;
@@ -118,6 +118,22 @@ function drawTileset(ctx: CanvasRenderingContext2D, P: typeof C, ox0: number, fl
   ctx.fillStyle = '#7a5a36'; ctx.fillRect(16 * T.STUMP + 6, 7, 4, 4);
   ctx.fillStyle = '#a07a4a'; ctx.fillRect(16 * T.STUMP + 7, 8, 2, 2);
   ctx.fillStyle = P.leafD; [[3, 12], [12, 4], [11, 13], [2, 5]].forEach(([x, y]) => ctx.fillRect(16 * T.STUMP + x, y, 2, 1));
+  if (cosy) {
+    // Hearthwood: nothing goes to waste. A smaller stump, and the tree stacked beside it as firewood
+    const sx = 16 * T.STUMP;
+    grass(T.STUMP, 23);
+    ctx.fillStyle = P.outline; ctx.fillRect(sx + 2, 2, 5, 5);
+    ctx.fillStyle = '#8a6440'; ctx.fillRect(sx + 3, 3, 3, 3);
+    ctx.fillStyle = '#c8a070'; ctx.fillRect(sx + 4, 4, 1, 1);
+    // three logs at the bottom, two on top: round ends with rings
+    const log = (x: number, y: number) => {
+      ctx.fillStyle = P.outline; ctx.fillRect(sx + x, y + 1, 5, 3); ctx.fillRect(sx + x + 1, y, 3, 5);
+      ctx.fillStyle = '#d8b480'; ctx.fillRect(sx + x + 1, y + 1, 3, 3);
+      ctx.fillStyle = '#a07a4a'; ctx.fillRect(sx + x + 2, y + 2, 1, 1);
+    };
+    log(2, 11); log(6, 11); log(10, 11); log(4, 7); log(8, 7);
+    ctx.fillStyle = '#8a6440'; ctx.fillRect(sx + 14, 13, 1, 2);
+  }
   // rubble
   grass(T.RUBBLE, 24);
   ctx.fillStyle = P.rockD; [[4, 9], [9, 11], [11, 6], [6, 5]].forEach(([x, y]) => ctx.fillRect(16 * T.RUBBLE + x, y, 3, 2));
@@ -191,7 +207,8 @@ const BIOME_PAL: Record<Biome, { pal: typeof C; flowers: string[] }> = {
 /** All biome variants side by side: tile index = biome * TILE_COUNT + base tile. */
 export function makeTileset(): HTMLCanvasElement {
   const [c, ctx] = canvas(16 * TILE_COUNT * BIOMES.length, 16);
-  BIOMES.forEach((b, i) => drawTileset(ctx, BIOME_PAL[b].pal, i * 16 * TILE_COUNT, BIOME_PAL[b].flowers));
+  const COSY_BIOMES: string[] = ['hollowwood', 'lanternmeadow', 'rootcellar', 'windheights'];
+  BIOMES.forEach((b, i) => drawTileset(ctx, BIOME_PAL[b].pal, i * 16 * TILE_COUNT, BIOME_PAL[b].flowers, COSY_BIOMES.includes(b)));
   return c;
 }
 
