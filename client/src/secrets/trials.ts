@@ -90,8 +90,14 @@ export function runTrial(place: SecretPlace, hero: HTMLCanvasElement): Promise<T
     promptEl.style.display = 'block';
     promptEl.innerHTML = `<div style="text-align:center;max-width:420px"><div class="gold" style="font-family:Cinzel,serif;font-size:18px;margin-bottom:4px">${esc(place.trial.name)}</div>
       <div style="font-style:italic;margin-bottom:8px">${esc(place.trial.line)}</div><div class="meta">${mode.help}</div>
-      <div class="meta" style="margin-top:6px">${lives} lives · press any arrow or Space to begin</div></div>`;
-    function start() { started = true; promptEl.style.display = 'none'; }
+      <div class="meta city-go" style="margin-top:6px">${lives} lives · press any arrow or Space to begin</div></div>`;
+    promptEl.style.display = 'none';
+    // a short drop into the trial first, so it is clear the way down worked (keys wait until it lands)
+    const INTRO = 1.8;
+    let intro = INTRO;
+    const introT0 = performance.now();
+    const leaves = Array.from({ length: 26 }, () => ({ x: Math.random() * VW, y: Math.random() * VH, s: 40 + Math.random() * 80, w: Math.random() * 6 }));
+    function start() { if (intro > 0) return; started = true; promptEl.style.display = 'none'; }
 
     let last = performance.now(), raf = 0;
     function frame(now: number) {
@@ -110,6 +116,26 @@ export function runTrial(place: SecretPlace, hero: HTMLCanvasElement): Promise<T
       g.imageSmoothingEnabled = false;
       g.save(); g.beginPath(); g.rect(0, 0, VW, VH); g.clip();
       mode.draw(g);
+      if (intro > 0) {
+        intro = Math.max(0, INTRO - (performance.now() - introT0) / 1000);
+        const k = 1 - intro / INTRO; // 0 → 1
+        // first the hero falls through a dark shaft of drifting leaves, then a circle opens onto the trial
+        const now = performance.now() / 1000;
+        const r = Math.max(0, (k - 0.55) / 0.45) ** 1.3 * Math.hypot(VW, VH) * 0.6;
+        g.fillStyle = '#000'; g.beginPath(); g.rect(0, 0, VW, VH); g.arc(VW / 2, VH / 2, r, 0, Math.PI * 2, true); g.fill();
+        g.fillStyle = th.accent;
+        for (const l of leaves) { g.globalAlpha = 0.75 * Math.min(1, (1 - k) * 2.5); g.fillRect(Math.round(l.x + Math.sin(now * 3 + l.w) * 4), Math.round(((l.y - now * l.s * 2) % VH + VH) % VH), 2, 2); }
+        g.globalAlpha = 1;
+        if (k < 0.6) {
+          const fall = k / 0.6, hy = -4 + (VH / 2 + HF / 2 + 4) * (1 - (1 - fall) ** 2);
+          g.globalAlpha = Math.min(1, (0.6 - k) * 8);
+          g.drawImage(hero, 2 * HF, 0, HF, HF, Math.round(VW / 2 - HF / 2), Math.round(hy - HF), HF, HF);
+          g.globalAlpha = 1;
+        }
+        g.font = '12px serif'; g.textAlign = 'center'; g.fillStyle = th.accent; g.globalAlpha = Math.min(1, (1 - k) * 3);
+        g.fillText('down you go…', VW / 2, VH - 40); g.globalAlpha = 1; g.textAlign = 'left';
+        if (intro <= 0) promptEl.style.display = 'block';
+      }
       if (hurtFlash > 0) { g.fillStyle = `rgba(255,40,40,${hurtFlash})`; g.fillRect(0, 0, VW, VH); }
       // progress bar
       const p = Math.min(1, mode.progress());
@@ -189,7 +215,9 @@ function runner(th: Theme, hero: HTMLCanvasElement, c: Ctx, theme: string): Mode
       if (i.tapLeft) lane = Math.max(0, lane - 1);
       if (i.tapRight) lane = Math.min(2, lane + 1);
       if (i.tapUp && air <= 0 && slide <= 0) air = 0.7;
-      if (i.tapDown && air <= 0) slide = 0.7;
+      // ▼ slides, even from mid-air (drops you straight down); holding it keeps you low
+      if (i.tapDown) { air = 0; slide = 0.7; }
+      else if (i.down && slide > 0) slide = Math.max(slide, 0.2);
       air = Math.max(0, air - dt); slide = Math.max(0, slide - dt);
       laneX += (lane - laneX) * Math.min(1, dt * 14);
       nextRow -= dz;
@@ -258,7 +286,14 @@ function runner(th: Theme, hero: HTMLCanvasElement, c: Ctx, theme: string): Mode
       const hx = VW / 2 + (laneX - 1) * 92, jump = air > 0 ? Math.sin((1 - air / 0.7) * Math.PI) * 34 : 0;
       g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(hx, BY + 2, 14, 4, 0, 0, Math.PI * 2); g.fill();
       if (theme === 'mines') { box(g, hx - 18, BY - 20 - jump, 36, 18, '#6a6a72', '#3a3a42'); g.fillStyle = '#151018'; g.fillRect(hx - 14, BY - 3 - jump, 6, 4); g.fillRect(hx + 8, BY - 3 - jump, 6, 4); }
-      if (slide > 0) heroAt(g, hero, 2, hx, BY - (theme === 'mines' ? 10 : 0), 24, c.invuln());
+      if (slide > 0) {
+        // flat and low: squashed sprite plus a trail of dust, so the slide is easy to see
+        const by = BY - (theme === 'mines' ? 10 : 0);
+        g.fillStyle = th.accent;
+        for (let k = 0; k < 4; k++) { const ph = (c.t() * 6 + k * 0.25) % 1; g.globalAlpha = 0.6 * (1 - ph); g.fillRect(Math.round(hx - 14 + k * 9 - ph * 4), Math.round(by - 2 - ph * 6), 3, 3); }
+        g.globalAlpha = 1;
+        if (!(c.invuln() && Math.floor(performance.now() / 80) % 2)) g.drawImage(hero, 2 * HF, 0, HF, HF, Math.round(hx - HF * 0.7), Math.round(by - HF * 0.5), Math.round(HF * 1.4), Math.round(HF * 0.5));
+      }
       else heroAt(g, hero, 2 + (Math.floor(c.t() * 8) % 2 ? 8 : 0), hx, BY - jump - (theme === 'mines' ? 14 : 0), 34, c.invuln());
     },
   };

@@ -152,6 +152,10 @@ body.path-angular .sect h4 { border-bottom-color:#8a2a2a; }
 body.path-angular .tile.on { border-color:#d8b878; box-shadow: inset 0 0 0 1px #8a2a2a; }
 body.path-angular .city-hud { color:#f0c8a8; }
 body.path-angular .city-prompt { border-color:#8a2a2a; background:rgba(20,8,10,.88); color:#ecd8c0; }
+body.path-forest .city-prompt { border:2px solid #cdbb94; border-radius:10px; background:rgba(252,248,238,.96); color:#3a2e24; box-shadow:0 4px 14px rgba(40,30,20,.35); }
+body.path-forest .city-title { color:#c8e89a; }
+.city-go { animation: city-go 1.2s ease-in-out infinite; }
+@keyframes city-go { 50% { opacity:.45; } }
 body.path-angular .mini-stage canvas { box-shadow:0 0 0 1px #5a2a2a, 0 0 24px rgba(138,30,34,.25); }
 /* ── the Neon Path: a rain-soaked neon skin (body.path-llm) ── */
 body.path-llm { --gold:#4af0ff; --gold-d:#ff4ad0; --red:#ff3a6a; --panel:rgba(6,6,16,.94); --line:#2a2a4a; --text:#e4ecf6; --muted:#8a94b0; }
