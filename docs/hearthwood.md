@@ -17,7 +17,7 @@ and in game as the **Skills Map** (menu).
 | Area | Share | Where |
 |---|---|---|
 | Python | ≈17% | Thimblewick Hollow: 3 camps, forge, boss |
-| Go and Rust next to Python | ≈5% | Thimblewick Hollow: 1 camp |
+| Go, and ideas every language shares | ≈5% | Thimblewick Hollow: 1 camp |
 | React | ≈10% | Lanternmeadow: 2 camps |
 | Angular | ≈10% | Lanternmeadow: 2 camps |
 | Testing and Playwright | ≈3% Playwright + testing basics | Lanternmeadow: 1 camp |
@@ -34,7 +34,7 @@ Questions were checked against what 2026 interview guides ask most (see the matr
 
 | Realm | Id | Look | Camps | Field boss | Grump to befriend |
 |---|---|---|---|---|---|
-| Thimblewick Hollow | `hw-hollow` | village of burrows under a great oak | Python basics; functions, dicts, errors; Pythonic habits and tools; Go and Rust; git and teamwork | Thistlewick, the hedgehog tangled in every branch | Bramwell, the grumpy badger |
+| Thimblewick Hollow | `hw-hollow` | village of burrows under a great oak | Python basics; functions, dicts, errors; Pythonic habits and tools; Go and general computer science; git and teamwork | Thistlewick, the hedgehog tangled in every branch | Bramwell, the grumpy badger |
 | Lanternmeadow | `hw-meadow` | summer meadow, firefly market | React basics; React effects and data; Angular basics; Angular signals and RxJS; testing and Playwright | Flicker, the firefly who only sometimes glows | Madame Lumina, the lantern moth |
 | Rootcellar Deeps | `hw-roots` | warm tunnels, glowing mushrooms | SQL; Postgres and MySQL; Redis, caches, NoSQL; RabbitMQ and Kafka; designing systems | Old Croak, the queue toad | Grandmother Morel, the mushroom who remembers |
 | Windwhistle Heights | `hw-heights` | windmills, kites, clouds | Docker and CI/CD; Kubernetes; observability and cloud; how LLMs work; AI coding tools | Professor Hoot, the owl | Captain Nimbus, the heron |

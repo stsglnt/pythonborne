@@ -26679,7 +26679,7 @@
   "theme": 23,
   "style": "wild",
   "scene": "hollow",
-  "subject": "Python fundamentals, how Python compares with Go and Rust, and git and teamwork",
+  "subject": "Python fundamentals, how Python compares with Go, ideas every language shares, and git and teamwork",
   "tagline": "A village of round doors under one enormous oak. The kettle is always on, and somebody always needs a hand.",
   "quests": [
    {
@@ -27113,21 +27113,21 @@
    {
     "id": "hh-langs",
     "enemy": "Shellby, the Well-Travelled Turtle",
-    "topic": "Go and Rust, next to Python",
+    "topic": "Go, and ideas every language shares",
     "covers": [
      "Compiled vs interpreted",
      "Static vs dynamic typing",
      "Go goroutines and channels",
-     "Rust ownership and the borrow checker",
-     "Choosing a language"
+     "Big O and data structures",
+     "Concurrency and race conditions"
     ],
     "sprite": "golem",
     "study": [
-     "Python is dynamically typed and usually interpreted; Go and Rust are statically typed and compiled to native binaries",
+     "Python and JavaScript are dynamically typed; Go is statically typed and compiles to a single native binary",
      "Go: simple language, fast builds, goroutines and channels for concurrency, a garbage collector",
-     "Rust: no garbage collector; ownership and borrowing are checked at compile time for memory safety",
-     "Errors: Python raises exceptions, Go returns an error value, Rust returns Result<T, E>",
-     "Pick by the job: Python for speed of writing and data/AI, Go for network services, Rust for performance and safety"
+     "Errors: Python raises exceptions, Go returns an error value next to the result",
+     "Some ideas work in every language: Big O, hash maps, stacks and queues, race conditions",
+     "Measure before you optimise; pick the language by the job and the team"
     ],
     "x": 54,
     "y": 31,
@@ -27137,10 +27137,10 @@
       "type": "mcq",
       "q": "Which statement about typing is right?",
       "options": [
-       "Rust has no types",
-       "Python checks types at run time; Go and Rust check them when compiling",
-       "Python is statically typed",
-       "All three check types only at run time"
+       "Go has no types",
+       "Python checks types at run time; Go checks them when compiling",
+       "Python is statically typed and Go is not",
+       "Both check types only at run time"
       ]
      },
      {
@@ -27168,12 +27168,12 @@
      {
       "id": "hh-langs.4",
       "type": "mcq",
-      "q": "What does Rust's borrow checker do?",
+      "q": "Looking up a key in a hash map (a Python dict, a JS Map, a Go map) usually takes…",
       "options": [
-       "Formats your code",
-       "Checks at compile time that references never outlive or race on the data they point to",
-       "Collects garbage while the program runs",
-       "Lends money to other crates"
+       "O(n log n), because the keys are sorted first",
+       "Constant time on average, O(1)",
+       "Time that grows with the number of keys, O(n)",
+       "O(n²), because every key is compared with every other"
       ],
       "level": "specialist"
      },
@@ -27191,23 +27191,23 @@
      {
       "id": "hh-langs.6",
       "type": "mcq",
-      "q": "Rust's way to return \"a value or an error\" is…",
+      "q": "Which data structure hands items out first in, first out, like a queue at the bakery?",
       "options": [
-       "null",
-       "Result<T, E>",
-       "Either<T>",
-       "try / except"
+       "A set",
+       "A queue",
+       "A hash map",
+       "A stack"
       ]
      },
      {
       "id": "hh-langs.7",
       "type": "mcq",
-      "q": "Why might a team rewrite a slow Python hot spot in Rust?",
+      "q": "Part of your program is slow. What should you do first?",
       "options": [
-       "Rust code is shorter to write",
-       "Rust needs no tests",
-       "Python cannot call other languages",
-       "Compiled Rust runs much faster and can be called from Python (e.g. with PyO3)"
+       "Rewrite it all in a faster language",
+       "Delete the tests so the build is quicker",
+       "Add more servers straight away",
+       "Profile it to find where the time actually goes"
       ],
       "level": "specialist"
      },
@@ -27249,12 +27249,12 @@
      {
       "id": "hh-langs.x3",
       "type": "mcq",
-      "q": "In Rust, several threads need to change the same counter. A common type for that is…",
+      "q": "Two threads both run counter += 1 on the same variable, with no lock. What can happen?",
       "options": [
-       "Box<i32>",
-       "Rc<i32>",
-       "&mut i32 shared freely",
-       "Arc<Mutex<i32>>"
+       "The counter is always right",
+       "Every language refuses to compile it",
+       "The counter doubles each time",
+       "Some increments get lost: a race condition"
       ],
       "level": "specialist"
      }
@@ -27554,12 +27554,12 @@
      {
       "id": "hh-boss.h4",
       "type": "mcq",
-      "q": "Which statement about Rust is true?",
+      "q": "Binary search looks for a value in a sorted list of 1,000,000 items. At most about how many steps does it need?",
       "options": [
-       "It frees memory when the owner goes out of scope, with no garbage collector",
-       "It has no compiler",
-       "It needs a garbage collector like Java",
-       "It is interpreted line by line"
+       "About 20",
+       "About 1,000,000",
+       "About 1,000",
+       "About 500,000"
       ],
       "tier": "hard"
      },
@@ -28724,7 +28724,7 @@
       "options": [
        "Add an index on users(email) and check EXPLAIN",
        "Delete old users",
-       "Rewrite the app in Rust",
+       "Rewrite the app in another language",
        "Buy a bigger server"
       ],
       "level": "specialist"

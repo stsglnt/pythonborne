@@ -32,7 +32,7 @@ const pg = critter('BlueBat', camp('rc-pg', 'Echo, the Bat Who Counts in the Dar
   'Schema changes go through versioned migrations (Alembic, Flyway, Prisma…)',
   'Postgres and MySQL (InnoDB) are both solid relational databases; Postgres is known for rich types like JSONB',
 ], [
-  mc('1', 'A query on users by email is slow on a big table. The first thing to try?', ['Add an index on users(email) and check EXPLAIN', 'Buy a bigger server', 'Rewrite the app in Rust', 'Delete old users'], 'Measure, then index the column you filter by.'),
+  mc('1', 'A query on users by email is slow on a big table. The first thing to try?', ['Add an index on users(email) and check EXPLAIN', 'Buy a bigger server', 'Rewrite the app in another language', 'Delete old users'], 'Measure, then index the column you filter by.'),
   mc('2', 'What is the cost of adding many indexes?', ['More disk space and slower inserts and updates', 'Slower reads', 'Data loss', 'Nothing at all'], 'Every write must update every index.'),
   mc('3', 'Moving money: subtract from one account, add to another. Why wrap it in a transaction?', ['So both changes happen or neither does', 'To make it faster', 'To hide it from logs', 'Transactions are only for reports'], 'Atomicity, the A in ACID.'),
   mc('4', 'Your page runs 1 query for 50 posts, then 50 queries for their authors. This is…', ['The N+1 query problem', 'A deadlock', 'Sharding', 'Normalisation'], 'Join the authors or load them in one batch.'),

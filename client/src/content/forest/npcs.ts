@@ -80,7 +80,7 @@ export const HERALDS_FOREST: Herald[] = [
     region: 'hw-hollow', name: 'Old Tom, Who Keeps the Kettle', sprite: 'mon:Bear',
     lines: [
       'Hello, little one. Welcome to Thimblewick Hollow. Sit by the hearth a moment; nobody here is in a hurry.',
-      'The creatures around the Hollow are muddled about Python: lists and dicts, functions, a few tidy habits. Some have travelled and talk about Go and Rust. The hedgehog is tangled in git.',
+      'The creatures around the Hollow are muddled about Python: lists and dicts, functions, a few tidy habits. Some have travelled and talk about Go and the ideas every language shares. The hedgehog is tangled in git.',
       'None of it is hard. All of it is used every day. Help them one by one and Bramwell, under the great oak, might even stop grumbling.',
       'When you are tired, come back to the hearth. Resting is part of the journey, not a break from it.',
       'They say a little round door opens in the oak roots for those who look closely.',

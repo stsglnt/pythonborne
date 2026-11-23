@@ -1,5 +1,5 @@
 // Thimblewick Hollow: the first realm of Hearthwood. A village of burrows under one great oak.
-// Python from the first line, how Python compares with Go and Rust, and working with git in a team.
+// Python from the first line, how Python compares with Go, ideas every language shares, and working with git in a team.
 // Gentle on purpose: mostly entry level, a few specialist questions.
 import type { Region, Boss, Quest } from '../types';
 import { mc, hard, order, camp, boss } from '../dsl';
@@ -59,20 +59,20 @@ const idioms = critter('Racoon', camp('hh-idioms', 'Sir Tidy, the Particular Rac
   mc('8', 'Which name follows the Python style guide (PEP 8) for a function?', ['count_acorns', 'CountAcorns', 'countAcorns', 'COUNT-ACORNS'], 'Functions and variables use snake_case; classes use CapWords.'),
 ], S));
 
-const langs = critter('KappaGreen', camp('hh-langs', 'Shellby, the Well-Travelled Turtle', 'Go and Rust, next to Python', ['Compiled vs interpreted', 'Static vs dynamic typing', 'Go goroutines and channels', 'Rust ownership and the borrow checker', 'Choosing a language'], 'golem', [
-  'Python is dynamically typed and usually interpreted; Go and Rust are statically typed and compiled to native binaries',
+const langs = critter('KappaGreen', camp('hh-langs', 'Shellby, the Well-Travelled Turtle', 'Go, and ideas every language shares', ['Compiled vs interpreted', 'Static vs dynamic typing', 'Go goroutines and channels', 'Big O and data structures', 'Concurrency and race conditions'], 'golem', [
+  'Python and JavaScript are dynamically typed; Go is statically typed and compiles to a single native binary',
   'Go: simple language, fast builds, goroutines and channels for concurrency, a garbage collector',
-  'Rust: no garbage collector; ownership and borrowing are checked at compile time for memory safety',
-  'Errors: Python raises exceptions, Go returns an error value, Rust returns Result<T, E>',
-  'Pick by the job: Python for speed of writing and data/AI, Go for network services, Rust for performance and safety',
+  'Errors: Python raises exceptions, Go returns an error value next to the result',
+  'Some ideas work in every language: Big O, hash maps, stacks and queues, race conditions',
+  'Measure before you optimise; pick the language by the job and the team',
 ], [
-  mc('1', 'Which statement about typing is right?', ['Python checks types at run time; Go and Rust check them when compiling', 'All three check types only at run time', 'Python is statically typed', 'Rust has no types'], 'Static typing catches many mistakes before the program runs.'),
+  mc('1', 'Which statement about typing is right?', ['Python checks types at run time; Go checks them when compiling', 'Both check types only at run time', 'Python is statically typed and Go is not', 'Go has no types'], 'Static typing catches many mistakes before the program runs.'),
   mc('2', 'In Go, a lightweight function running concurrently is a…', ['goroutine', 'thread pool', 'coroutine object', 'promise'], 'Start one with the go keyword: go fetch(url).'),
   mc('3', 'How do goroutines usually pass data to each other?', ['Through channels', 'Through global variables only', 'Through files', 'They cannot share data'], 'Go\'s motto: share memory by communicating.'),
-  mc('4', 'What does Rust\'s borrow checker do?', ['Checks at compile time that references never outlive or race on the data they point to', 'Collects garbage while the program runs', 'Lends money to other crates', 'Formats your code'], 'Memory safety without a garbage collector.', undefined, S),
+  mc('4', 'Looking up a key in a hash map (a Python dict, a JS Map, a Go map) usually takes…', ['Constant time on average, O(1)', 'Time that grows with the number of keys, O(n)', 'O(n²), because every key is compared with every other', 'O(n log n), because the keys are sorted first'], 'Hashing jumps straight to the right bucket; searching a plain list is O(n).', undefined, S),
   mc('5', 'How does Go usually report a failure?', ['By returning an error value next to the result', 'By raising an exception', 'By printing and exiting', 'By returning -1 always'], 'value, err := doThing(); if err != nil { … }'),
-  mc('6', 'Rust\'s way to return "a value or an error" is…', ['Result<T, E>', 'try / except', 'null', 'Either<T>'], 'Option<T> is its cousin for "a value or nothing".'),
-  mc('7', 'Why might a team rewrite a slow Python hot spot in Rust?', ['Compiled Rust runs much faster and can be called from Python (e.g. with PyO3)', 'Rust code is shorter to write', 'Python cannot call other languages', 'Rust needs no tests'], 'Many fast Python tools (like Ruff or Pydantic\'s core) are written in Rust.', undefined, S),
+  mc('6', 'Which data structure hands items out first in, first out, like a queue at the bakery?', ['A queue', 'A stack', 'A set', 'A hash map'], 'A stack is last in, first out, like a pile of plates.'),
+  mc('7', 'Part of your program is slow. What should you do first?', ['Profile it to find where the time actually goes', 'Rewrite it all in a faster language', 'Add more servers straight away', 'Delete the tests so the build is quicker'], 'Measure first: the slow part is often not where you guess.', undefined, S),
   mc('8', 'You need a small web service with simple concurrency and a single binary to deploy. A natural fit is…', ['Go', 'A spreadsheet', 'Bash', 'Assembly'], 'Go compiles to one static binary and has concurrency built in.'),
 ]));
 
@@ -99,7 +99,7 @@ export const hollow: Region = {
   subtitle: 'Python, Its Cousins, and Working Together',
   stat: 'Roots',
   theme: 23, style: 'wild', scene: 'hollow',
-  subject: 'Python fundamentals, how Python compares with Go and Rust, and git and teamwork',
+  subject: 'Python fundamentals, how Python compares with Go, ideas every language shares, and git and teamwork',
   tagline: 'A village of round doors under one enormous oak. The kettle is always on, and somebody always needs a hand.',
   quests: [basics, funcs, idioms, langs, git],
   forges: [{
@@ -132,7 +132,7 @@ export const hollow: Region = {
         hard('h1', 'What is printed?', ['[1, 2] [1, 2]', '[1] [2]', '[1, 2] [2]', '[] [1, 2]'], 'Both calls share the same default list: the classic mutable default trap.', 'def add(x, basket=[]):\n    basket.append(x)\n    return basket\na = add(1)\nb = add(2)\nprint(a, b)', S),
         hard('h2', 'What is printed?', ['berry', 'acorn', 'None', 'A KeyError'], 'The second assignment replaces the value for "snack".', 'pantry = {"snack": "acorn"}\npantry["snack"] = "berry"\nprint(pantry.get("snack"))'),
         hard('h3', 'What is printed?', ['[1, 9]', '[1, 3, 5, 7, 9]', '[3, 5, 7]', '[9, 1]'], 'items[::4] takes every fourth item, starting at index 0.', 'items = [1, 3, 5, 7, 9]\nprint(items[::4])', S),
-        hard('h4', 'Which statement about Rust is true?', ['It frees memory when the owner goes out of scope, with no garbage collector', 'It needs a garbage collector like Java', 'It is interpreted line by line', 'It has no compiler'], 'Ownership decides when memory is freed.'),
+        hard('h4', 'Binary search looks for a value in a sorted list of 1,000,000 items. At most about how many steps does it need?', ['About 20', 'About 1,000', 'About 500,000', 'About 1,000,000'], 'Each step halves the range, and 2^20 is about a million: O(log n).'),
         hard('h5', 'A teammate\'s pull request has a bug. The best review comment is…', ['Point to the exact line, explain the case that breaks, and suggest a fix', 'Approve it to be nice', 'Reject it with no comment', 'Fix it yourself silently in main'], 'Specific and kind beats vague or harsh.'),
         order('h6', 'Order the lines so the function counts only ripe berries.', ['def ripe_count(berries):', '    count = 0', '    for b in berries:', '        if b["ripe"]:', '            count += 1', '    return count'], 'Start the counter, loop, check, add, return.'),
       ], 200, 22),

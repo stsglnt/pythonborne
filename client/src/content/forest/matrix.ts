@@ -25,10 +25,10 @@ export const FOREST_MATRIX: MatrixArea[] = [
     e('Virtual environments, pip, requirements / pyproject'), s('Type hints and what they do (and do not) check'),
     s('async / await, when it helps; threads and the GIL'), e('pytest basics'),
   ] },
-  { id: 'langs', name: 'Go and Rust, next to Python', weight: '≈5%', camps: ['hh-langs'], items: [
+  { id: 'langs', name: 'Go, and ideas every language shares', weight: '≈5%', camps: ['hh-langs'], items: [
     e('Compiled vs interpreted, static vs dynamic typing'), e('Go: goroutines, channels, errors as values'),
-    s('Go: select, goroutine leaks, cancellation'), s('Rust: ownership, borrowing, the borrow checker'),
-    e('Rust: Result and Option'), s('Rust: sharing state across threads (Arc<Mutex<T>>)'), e('Choosing a language for the job'),
+    s('Go: select, goroutine leaks, cancellation'), e('Stacks, queues and hash maps'),
+    s('Big O: O(1), O(log n), O(n); binary search'), s('Race conditions and locks'), s('Measure (profile) before optimising'),
   ] },
   { id: 'react', name: 'React', weight: '≈10%', camps: ['lm-react', 'lm-hooks'], items: [
     e('Components, JSX, props, state (useState)'), e('Lists and keys, events, conditional rendering'), e('Rules of Hooks'),

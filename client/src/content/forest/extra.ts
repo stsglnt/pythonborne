@@ -20,7 +20,7 @@ export const FOREST_EXTRA: Record<string, Question[]> = {
   'hh-langs': [
     mc('x1', 'A goroutine waits forever on a channel nobody will ever send to. This is…', ['A goroutine leak: it stays in memory and never ends', 'Normal and free', 'A compile error', 'A deadlock that Go fixes automatically'], 'Use context cancellation or close the channel so goroutines can exit.', undefined, S),
     mc('x2', 'What does Go\'s select statement do?', ['Waits on several channel operations and runs whichever is ready first', 'Picks a random variable', 'Queries a database', 'Sorts a slice'], 'Often combined with a timeout or ctx.Done().', undefined, S),
-    mc('x3', 'In Rust, several threads need to change the same counter. A common type for that is…', ['Arc<Mutex<i32>>', 'Box<i32>', 'Rc<i32>', '&mut i32 shared freely'], 'Arc shares ownership across threads; Mutex allows one writer at a time.', undefined, S),
+    mc('x3', 'Two threads both run counter += 1 on the same variable, with no lock. What can happen?', ['Some increments get lost: a race condition', 'The counter is always right', 'Every language refuses to compile it', 'The counter doubles each time'], 'Read, add, write is three steps, not one. Guard shared state with a lock, or do not share it.', undefined, S),
   ],
   'hh-git': [
     mc('x1', 'An interviewer asks you to explain how you would get to know an unfamiliar codebase. A good answer starts with…', ['Run it, read the README and tests, follow one request through the code', 'Rewrite it in your favourite framework', 'Read every file alphabetically', 'Ask an AI to summarise it and stop there'], 'Code comprehension rounds are becoming common.'),

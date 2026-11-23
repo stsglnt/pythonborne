@@ -16,9 +16,10 @@ prep guides, not official company material, so the matrix sticks to topics that 
 - junior: virtual environments, pip, requirements / pyproject; pytest basics
 - mid-level: type hints (what they do and do not check); async / await, threads and the GIL
 
-## Go and Rust next to Python (≈5%) · camp `hh-langs`
-- junior: compiled vs interpreted, static vs dynamic typing; Go goroutines, channels, errors as values; Rust Result / Option
-- mid-level: Go `select`, goroutine leaks, cancellation; Rust ownership and the borrow checker; `Arc<Mutex<T>>`
+## Go, and ideas every language shares (≈5%) · camp `hh-langs`
+- junior: compiled vs interpreted, static vs dynamic typing; Go goroutines, channels, errors as values; stacks, queues and hash maps
+- mid-level: Go `select`, goroutine leaks, cancellation; Big O and binary search; race conditions and locks; profile before optimising
+- Languages in Hearthwood: Python and JavaScript/TypeScript, some Go. No other languages; everything else is general computer science that applies to any language.
 
 ## React (≈10%) · camps `lm-react`, `lm-hooks`
 - junior: components, JSX, props, state; lists and keys; events; Rules of Hooks; useEffect deps and cleanup; lifting state, context, controlled inputs
@@ -72,5 +73,5 @@ prep guides, not official company material, so the matrix sticks to topics that 
 - PostgreSQL: [PracHub](https://prachub.com/resources/postgresql-interview-questions-mvcc-indexes-query-plans-and-transactions), [GoLinuxCloud](https://www.golinuxcloud.com/postgresql-interview-questions/)
 - Kafka and RabbitMQ: [GoLinuxCloud Kafka](https://www.golinuxcloud.com/kafka-interview-questions/), [DataCamp Kafka](https://www.datacamp.com/blog/kafka-interview-questions), [Kafka or RabbitMQ in 9 system design interviews](https://levelup.gitconnected.com/i-was-asked-kafka-or-rabbitmq-in-9-system-design-interviews-07980ee1115c)
 - Playwright: [TestDino 2026](https://testdino.com/blog/playwright-interview-questions-answers-2026), [InterviewBit](https://www.interviewbit.com/playwright-interview-questions-answers/)
-- Go and Rust: [DEV: Rust vs Go interview scenarios 2026](https://dev.to/emma_schmidt_/rust-vs-go-in-2026-technical-interview-scenarios-for-modern-backend-specialists-43mi), [interviewing.io Go](https://interviewing.io/go-interview-questions)
+- Go: [interviewing.io Go](https://interviewing.io/go-interview-questions)
 - AI tools in interviews: [IEEE Spectrum](https://spectrum.ieee.org/ai-tools-interviews), [Northeastern: Google's AI-assisted interview](https://careers.northeastern.edu/blog/2026/05/13/googles-ai-assisted-coding-interview-2026-guide/), [Second Talent: AI-native engineer](https://www.secondtalent.com/interview-guide/ai-native-engineer/)

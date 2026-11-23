@@ -7919,7 +7919,7 @@
  },
  "hh-langs.4": {
   "answer": 1,
-  "explain": "Memory safety without a garbage collector."
+  "explain": "Hashing jumps straight to the right bucket; searching a plain list is O(n)."
  },
  "hh-langs.5": {
   "answer": 3,
@@ -7927,11 +7927,11 @@
  },
  "hh-langs.6": {
   "answer": 1,
-  "explain": "Option<T> is its cousin for \"a value or nothing\"."
+  "explain": "A stack is last in, first out, like a pile of plates."
  },
  "hh-langs.7": {
   "answer": 3,
-  "explain": "Many fast Python tools (like Ruff or Pydantic's core) are written in Rust."
+  "explain": "Measure first: the slow part is often not where you guess."
  },
  "hh-langs.8": {
   "answer": 0,
@@ -7947,7 +7947,7 @@
  },
  "hh-langs.x3": {
   "answer": 3,
-  "explain": "Arc shares ownership across threads; Mutex allows one writer at a time."
+  "explain": "Read, add, write is three steps, not one. Guard shared state with a lock, or do not share it."
  },
  "hh-git.1": {
   "answer": 1,
@@ -8025,7 +8025,7 @@
  },
  "hh-boss.h4": {
   "answer": 0,
-  "explain": "Ownership decides when memory is freed."
+  "explain": "Each step halves the range, and 2^20 is about a million: O(log n)."
  },
  "hh-boss.h5": {
   "answer": 3,
