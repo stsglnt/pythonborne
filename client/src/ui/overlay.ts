@@ -208,6 +208,36 @@ body.path-forest .battle-root .foe-hud.boss .name { color:#3a2e24; }
 body.path-forest pre.code { background:#2e2a26; border-color:#cdbb94; border-radius:8px; }
 body.path-forest #zoomctl .btn { background:rgba(252,248,238,.92); color:#3a2e24; }
 body.path-forest .list .item { background:#fffaf0; border-radius:8px; color:var(--text); }
+/* Hearthwood readability: Pythonborne's pale text was made for dark panels; on cream paper it needs ink */
+body.path-forest .npc-line { color:#3a2e24; }
+body.path-forest .explain.why .why-q, body.path-forest .dodge .btn .arrow { color:#8a5a1e; }
+body.path-forest .readwarn { color:#b0561e; }
+body.path-forest .veil { color:#2a4a6a; border-color:#6a9ac0; } body.path-forest .veil .veil-n { color:#2a6aa0; }
+body.path-forest .stars { color:#c08a10; }
+body.path-forest .col-banner span { color:#4e6a26; text-shadow:0 2px 0 rgba(255,255,255,.9); } body.path-forest .col-banner small { color:#806e5a; }
+body.path-forest .btn.col-tile b { color:#4e6a26; }
+body.path-forest .btn.col-quick { color:#5e4a1e; border-color:#cdbb94; }
+body.path-forest .lb-rank { color:#9a6a1e; } body.path-forest .lb-title { color:#806e5a; }
+body.path-forest .lb-me { border-color:#8aa858 !important; background:rgba(138,168,88,.12) !important; }
+body.path-forest .duel-areas .duel-area.on { color:#4e6a26; border-color:#8aa858; box-shadow:0 0 0 1px #8aa858 inset; }
+body.path-forest .mini-stats .ms-time { color:#b04a40; }
+body.path-forest .qtimer span { color:#3a2e24; text-shadow:0 1px 0 rgba(255,255,255,.85); }
+body.path-forest #areaTitle { text-shadow:0 1px 0 #fff, 0 0 16px rgba(255,250,235,.95); }
+body.path-forest #areaTitle .at-name { color:#4e6a26; } body.path-forest #areaTitle .at-sub { color:#5a4a38; }
+body.path-forest .coop-blue, body.path-forest .coop-tags i { color:#2a6aa0; } body.path-forest .coop-tags i { border-color:#2a6aa055; }
+body.path-forest .opt.picked { border-color:#2a6aa0; box-shadow:inset 0 0 0 1px #2a6aa0; }
+body.path-forest #help [style*="color:#e8c170"], body.path-forest #hud [style*="color:#e8c170"] { color:#9a5a1e !important; }
+body.path-forest #hud [style*="color:#b8b0f0"] { color:#6a5a9a !important; }
+body.path-forest #hud [style*="color:#f09a30"] { color:#a85a10 !important; }
+body.path-forest .panel [style*="color:#8fe0a0"] { color:#3a8a4a !important; }
+/* the Village Fair: a cream stall instead of the dark coliseum stone */
+body.path-forest .panel.coliseum { background:linear-gradient(180deg, #fbf3df, #f3e6c8) !important; }
+body.path-forest .col-arches i { background:linear-gradient(180deg, #f8d8a0, #e8b870); border-color:#c09a5a; box-shadow:none; }
+body.path-forest .col-arches i:nth-child(even) { background:linear-gradient(180deg, #d8ecc0, #a8cc80); border-color:#7aa858; }
+body.path-forest input:not([type=checkbox]):not([type=radio]):not([type=range]) { background:#fffaf0; color:var(--text); border:1.5px solid #cdbb94; border-radius:8px; }
+body.path-forest .panel.coliseum .lb-row { background:#fffaf0; border-color:#dccfb2; color:var(--text); }
+
+
 /* Hearthwood help sessions: energy leaves, a task meter that fills */
 .leaves { display:flex; gap:3px; margin:4px 0 2px; }
 .leaves .leaf { width:13px; height:13px; border-radius:0 100% 0 100%; background:#d8ccb4; border:1px solid #b8a580; transform:rotate(-8deg); }
