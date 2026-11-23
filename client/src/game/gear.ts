@@ -126,8 +126,44 @@ export const GEAR_LLM: GearDef[] = [
   { id: 'golden-sword', name: 'Neon Blade of the Last Token', slot: 'weapon', unlock: { region: 'the-end' }, how: 'Fell every great enemy of the city',
     effect: 'Your sword sweeps twice as wide and leaves a cyan glow.', lore: 'It ends every sequence it touches.' },
 ];
+/**
+ * Hearthwood's gear: the same ids (so every effect works unchanged), earned across four realms of a
+ * cosy forest. A traveller's satchel of small, useful things.
+ */
+export const GEAR_FOREST: GearDef[] = [
+  { id: 'frontend-cape', name: 'Patchwork Scarf', slot: 'cape', unlock: 'start', how: 'Knitted by someone who loves you',
+    effect: 'None. It keeps your neck warm.', lore: 'Every square is a different wool. Some of them do not match. It is perfect.' },
+  { id: 'try-shield', name: 'Acorn-Cap Shield', slot: 'offhand', unlock: { quest: 'hh-funcs' }, how: 'Help the squirrel who hoards keys (functions, dicts and errors)',
+    effect: 'Catches the first wrong answer of every battle.', lore: 'An enormous acorn cap with a leather strap. Mistakes bounce off it, gently.' },
+  { id: 'satchel', name: 'Berry Satchel', slot: 'belt', unlock: { boss: 'hh-tangle' }, how: 'Befriend Thistlewick, the tangled hedgehog',
+    effect: '+1 flask.', lore: 'Room for one more jar of elderflower cordial.' },
+  { id: 'py-hat', name: 'Thinking Cap', slot: 'head', unlock: { boss: 'hh-boss' }, how: 'Befriend Bramwell, the grumpy badger',
+    effect: '+10% embers from every correct answer.', lore: 'A knitted hat with a pompom. Bramwell says it helps him think. It does not, but he looks lovely in it.' },
+  { id: 'steed', name: 'Clover the Pony', slot: 'companion', unlock: { boss: 'hh-boss' }, how: 'Befriend Bramwell, the grumpy badger',
+    effect: 'A shaggy pony. Press H to ride: almost twice as fast.', lore: 'Bramwell\'s old pony. She likes apples, slow mornings and fast gallops.' },
+  { id: 'dragon', name: 'Goosey, the Wild Goose', slot: 'companion', unlock: { boss: 'sx-fw-door' }, how: 'Find the hidden glade of Lanternmeadow and its spirit',
+    effect: 'A great grey goose. Press F to fly: three times faster, over trees, water and walls.', lore: 'She honks at everything, and flies like a dream.' },
+  { id: 'decorator-cloak', name: 'Firefly Lantern', slot: 'body', unlock: { boss: 'lm-flaky' }, how: 'Befriend Flicker, the firefly',
+    effect: '+10% damage against bosses.', lore: 'Flicker\'s cousin lives inside now. It glows every time, without fail.' },
+  { id: 'messenger-boots', name: 'Puddle-Jumper Boots', slot: 'feet', unlock: { quest: 'lm-hooks' }, how: 'Help the dragonfly who remembers (React effects and data)',
+    effect: 'Walk 20% faster.', lore: 'Yellow, waterproof, and very good at jumping in puddles.' },
+  { id: 'fastapi-staff', name: 'Willow Wand', slot: 'weapon', unlock: { boss: 'lm-boss' }, how: 'Befriend Madame Lumina, the lantern moth',
+    effect: 'Critical hits after 2 correct answers in a row instead of 3.', lore: 'A springy willow twig with a ribbon. Madame Lumina lit every lantern with it.' },
+  { id: 'pack-mule', name: 'Pebble the Tortoise', slot: 'companion', unlock: { quest: 'rc-queues' }, how: 'Help the ferry newts (RabbitMQ and Kafka)',
+    effect: 'A companion that follows you and carries +2 flasks.', lore: 'Slow, steady, and never drops a message.' },
+  { id: 'replica-amulet', name: 'Toad\'s Lucky Pebble', slot: 'body', unlock: { boss: 'rc-croak' }, how: 'Befriend Old Croak, the queue toad',
+    effect: 'Every battle starts with a Ward already active.', lore: 'Smooth, grey, and warm from a hundred years in a toad\'s pocket.' },
+  { id: 'lantern', name: 'Glow-Mushroom Lamp', slot: 'offhand', unlock: { quest: 'rc-pg' }, how: 'Help the bat who counts in the dark (Postgres and MySQL)',
+    effect: 'Hollow trees glitter so you can find hidden treasure.', lore: 'A little mushroom in a jar. It shines brightest near secrets.' },
+  { id: 'compass', name: 'Weathervane Compass', slot: 'offhand', unlock: { boss: 'wh-boss' }, how: 'Befriend Captain Nimbus, the heron',
+    effect: 'Resting at the hearth grants a Skip Flask II (up to 3).', lore: 'A tiny brass cockerel that always points home.' },
+  { id: 'fullstack-armor', name: 'Engineer\'s Cosy Jumper', slot: 'body', unlock: { boss: 'wh-boss' }, how: 'Befriend Captain Nimbus, the heron',
+    effect: 'Unlocks the Engineer\'s Cosy Jumper look. You are a software engineer now.', lore: 'Knitted from four wools: oak brown, meadow gold, mushroom red and sky blue.' },
+  { id: 'golden-sword', name: 'Golden Acorn Wand', slot: 'weapon', unlock: { region: 'the-end' }, how: 'Befriend every grump in Hearthwood',
+    effect: 'Your swing sweeps twice as wide and leaves a trail of golden leaves.', lore: 'Grown from the very first acorn of the great oak.' },
+];
 /** the gear of the path being played */
-export const gearList = (): GearDef[] => (activePath() === 'angular' ? GEAR_ANGULAR : activePath() === 'llm' ? GEAR_LLM : GEAR);
+export const gearList = (): GearDef[] => (activePath() === 'angular' ? GEAR_ANGULAR : activePath() === 'llm' ? GEAR_LLM : activePath() === 'forest' ? GEAR_FOREST : GEAR);
 /** texture key for a gear layer on the path being played (the Neon Path wears the Python path's layers) */
 export const gearTex = (id: string) => (activePath() === 'angular' ? 'gear-ng-' : 'gear-') + id;
 

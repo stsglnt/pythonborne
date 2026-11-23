@@ -194,15 +194,17 @@ export const breaks: Tip[] = [
 
 import { jsTips, ngLore } from './angular/tips';
 import { aiTips, aiLore } from './llm/tips';
+import { forestTips, hearthWisdom } from './forest/tips';
 import { activePath } from './index';
-export { jsTips, ngLore, aiTips, aiLore };
+export { jsTips, ngLore, aiTips, aiLore, forestTips, hearthWisdom };
 
 export const allTips: Record<string, Tip> = Object.fromEntries(
-  [...pythonTips, ...techTips, ...funFacts, ...breaks, ...jsTips, ...ngLore, ...aiTips, ...aiLore].map(t => [t.id, t]),
+  [...pythonTips, ...techTips, ...funFacts, ...breaks, ...jsTips, ...ngLore, ...aiTips, ...aiLore, ...forestTips, ...hearthWisdom].map(t => [t.id, t]),
 );
 
 /** the tome of the path being played: what "a tome" and "a scroll of craft" hold there */
 export function tomePools(): { code: Tip[]; craft: Tip[]; codeName: string; craftName: string; codeChest: string; craftChest: string } {
+  if (activePath() === 'forest') return { code: forestTips, craft: hearthWisdom, codeName: 'The Engineer\'s Pocketbook', craftName: 'Hearth Wisdom', codeChest: 'A page of the Engineer\'s Pocketbook', craftChest: 'A note of Hearth Wisdom' };
   if (activePath() === 'llm') return { code: aiTips, craft: aiLore, codeName: 'The Tracer\'s Notebook', craftName: 'Laws of the Machine', codeChest: 'A page of the Tracer\'s Notebook', craftChest: 'A law of the machine' };
   return activePath() === 'angular'
     ? { code: jsTips, craft: ngLore, codeName: 'The Lamplit Tome', craftName: 'Lore of the web', codeChest: 'A page of the Lamplit Tome', craftChest: 'A scroll of lore' }

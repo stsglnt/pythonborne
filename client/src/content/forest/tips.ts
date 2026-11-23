@@ -1,0 +1,60 @@
+// Chest contents in Hearthwood: short engineering notes ("The Engineer's Pocketbook") and gentle,
+// true tips about looking after yourself ("Hearth Wisdom"). Facts are kept to well-established advice.
+import type { Tip } from '../tips';
+
+const EP = 'The Engineer\'s Pocketbook';
+const HW = 'Hearth Wisdom';
+
+export const forestTips: Tip[] = [
+  { id: 'ep-small-commits', source: EP, title: 'Small steps, often', text: 'Small commits and small pull requests are easier to review, easier to test and easier to undo. If a change is hard to describe in one line, it may be two changes.' },
+  { id: 'ep-read-error', source: EP, title: 'Read the whole error', text: 'The last line of a Python traceback says what went wrong; the lines above say where. Most bugs confess if you read them slowly.' },
+  { id: 'ep-name-things', source: EP, title: 'Names are documentation', text: 'A good name saves a comment. "days_until_harvest" explains itself; "d" needs a paragraph.' },
+  { id: 'ep-fstring-debug', source: EP, title: 'A tiny debugging trick', text: 'In Python 3.8 and later, an f-string with = prints both the expression and its value.', code: 'acorns = 12\nprint(f"{acorns=}")  # acorns=12' },
+  { id: 'ep-go-error', source: EP, title: 'Errors as values', text: 'Go returns errors next to results instead of raising them. It looks wordy at first, but every failure is handled right where it happens.', code: 'data, err := os.ReadFile("pantry.txt")\nif err != nil {\n    return err\n}' },
+  { id: 'ep-rust-own', source: EP, title: 'One owner at a time', text: 'In Rust, every value has exactly one owner. When the owner goes out of scope, the value is freed. That simple rule is how Rust stays memory-safe without a garbage collector.' },
+  { id: 'ep-react-key', source: EP, title: 'Keys that stay put', text: 'Give list items in React a key that belongs to the data (like an id). Indexes shift when items move, and state can end up on the wrong row.' },
+  { id: 'ep-ng-track', source: EP, title: 'Track what you loop', text: 'Angular\'s @for needs a track expression. Track by a stable id and Angular reuses the right elements when the list changes.', code: '@for (item of items(); track item.id) {\n  <li>{{ item.name }}</li>\n}' },
+  { id: 'ep-pw-roles', source: EP, title: 'Find it like a person would', text: 'In Playwright, getByRole, getByLabel and getByText find elements the way users see them. Tests written that way survive redesigns.' },
+  { id: 'ep-test-name', source: EP, title: 'Tests that tell a story', text: 'Name tests after the behaviour, not the function: "empty basket costs nothing" beats "test_total_2". When it fails, the name tells you what broke.' },
+  { id: 'ep-explain', source: EP, title: 'Ask the database', text: 'When a query is slow, ask the database how it runs it. EXPLAIN ANALYZE in Postgres shows whether it used an index or read the whole table.' },
+  { id: 'ep-index', source: EP, title: 'Indexes are not free', text: 'An index speeds up reads on the columns you filter by, but every insert and update has to maintain it. Index what you search, not everything.' },
+  { id: 'ep-cache-inv', source: EP, title: 'The hard part of caching', text: 'Adding a cache is easy. Knowing when its copy is out of date is the hard part. Decide how each cached value gets updated or deleted before you add it.' },
+  { id: 'ep-idempotent', source: EP, title: 'Safe to do twice', text: 'Messages are often delivered at least once. Make consumers idempotent: processing the same message twice should leave the same result as once.' },
+  { id: 'ep-monolith', source: EP, title: 'Start simple', text: 'A tidy monolith is a fine place to start. Split out a service when you have a real reason: a different scaling need, a separate team, a different release pace.' },
+  { id: 'ep-dockerfile', source: EP, title: 'Order your layers', text: 'In a Dockerfile, copy dependency files and install them before copying the rest of the code. Then a code change does not reinstall everything.', code: 'COPY requirements.txt .\nRUN pip install -r requirements.txt\nCOPY . .' },
+  { id: 'ep-probes', source: EP, title: 'Ready is not alive', text: 'In Kubernetes, a liveness probe restarts a stuck container. A readiness probe keeps traffic away until the app can serve. Most apps want both.' },
+  { id: 'ep-rollback', source: EP, title: 'Know your way back', text: 'Before a deploy, know how to undo it. A fast rollback turns a bad release into a small story instead of a long night.' },
+  { id: 'ep-logs', source: EP, title: 'Logs with fields', text: 'Log events as structured data (request_id, user_id, duration_ms) instead of free sentences. Then you can search and count them in seconds.' },
+  { id: 'ep-context', source: EP, title: 'Context beats memory', text: 'A language model\'s knowledge is a blurry memory of its training data. When a fact matters, give it the source text in the prompt instead of hoping it remembers.' },
+  { id: 'ep-agent-plan', source: EP, title: 'Plan with your agent', text: 'Before a big change with a coding agent, ask it to read the code and propose a plan. Agree on the plan, then go one small, tested step at a time.' },
+  { id: 'ep-instructions', source: EP, title: 'Write the house rules down', text: 'Put your project\'s commands and conventions in CLAUDE.md or AGENTS.md. Coding agents read them at the start of every session, so you stop repeating yourself.' },
+  { id: 'ep-review-ai', source: EP, title: 'You own the diff', text: 'Review code from an AI the way you would review a new teammate\'s: read every line, run the tests, ask "why?". Whatever you merge is yours.' },
+  { id: 'ep-secrets', source: EP, title: 'Secrets stay home', text: 'Keep API keys and passwords in environment variables or a secrets manager, never in the repository or in prompts. Add .env to .gitignore on day one.' },
+];
+
+export const hearthWisdom: Tip[] = [
+  { id: 'hw-walk', source: HW, title: 'A walk after lunch', text: 'A gentle 10 to 15 minute walk after a meal helps your body handle blood sugar, and many people find they think more clearly afterwards.' },
+  { id: 'hw-sleep', source: HW, title: 'Sleep is part of the work', text: 'Health agencies recommend at least 7 hours of sleep a night for most adults. Sleep is when the brain files away what you learned today.' },
+  { id: 'hw-2020', source: HW, title: 'Rest your eyes', text: 'Every 20 minutes, look at something about 20 feet (6 metres) away for 20 seconds. Your eyes relax when they focus far away.' },
+  { id: 'hw-water', source: HW, title: 'A glass by the keyboard', text: 'Even mild dehydration can make you tired and foggy. Keep water within reach and sip without thinking about it.' },
+  { id: 'hw-stretch', source: HW, title: 'Stand up and stretch', text: 'Long hours of sitting stiffen the back and neck. Stand, roll your shoulders and stretch for a minute every half hour or so.' },
+  { id: 'hw-move', source: HW, title: 'Move most days', text: 'The World Health Organization suggests at least 150 minutes of moderate activity a week for adults. A brisk 20-minute walk most days gets you there.' },
+  { id: 'hw-outside', source: HW, title: 'Morning light', text: 'Daylight in the morning helps set your body clock, which makes it easier to fall asleep at night. Have your tea by a window, or better, outside.' },
+  { id: 'hw-rubber-duck', source: HW, title: 'Talk to the duck', text: 'Explaining a problem out loud, even to a rubber duck or a houseplant, often reveals the answer halfway through the sentence.' },
+  { id: 'hw-ask', source: HW, title: 'Ask sooner', text: 'If you have been stuck for a while, ask someone. It is not a weakness. Often a fresh pair of eyes spots in a minute what tired eyes missed for an hour.' },
+  { id: 'hw-one-thing', source: HW, title: 'One thing at a time', text: 'Switching between tasks costs time and focus. Close the extra tabs, silence notifications for a while, and do one thing properly.' },
+  { id: 'hw-breaks', source: HW, title: 'Breaks are not slacking', text: 'Short breaks between focused blocks keep your attention fresh. The Pomodoro technique uses about 25 minutes of work, then a 5-minute break.' },
+  { id: 'hw-kind', source: HW, title: 'Be kind to past you', text: 'The person who wrote that messy code was doing their best with what they knew then. So were you. Fix it gently and move on.' },
+  { id: 'hw-thanks', source: HW, title: 'Say thank you', text: 'A specific thank-you ("your test caught my bug, thanks!") costs ten seconds and makes a teammate\'s day. Kind teams are better teams.' },
+  { id: 'hw-learn-spaced', source: HW, title: 'Little and often', text: 'Studying a bit every day, and reviewing just before you would forget, beats one long cramming session. Your phantoms in this game work the same way.' },
+  { id: 'hw-screens-bed', source: HW, title: 'Wind down', text: 'Bright screens and exciting work right before bed make it harder to fall asleep. Give yourself a calm half hour before sleep.' },
+  { id: 'hw-friends', source: HW, title: 'See your people', text: 'Time with friends and family is good for mood and health. Code will still be there tomorrow; so, hopefully, will they. Call someone.' },
+  { id: 'hw-nature', source: HW, title: 'Find some green', text: 'Many people feel calmer after time among trees or in a park. Even a short walk through somewhere green counts.' },
+  { id: 'hw-done-list', source: HW, title: 'Write a done list', text: 'At the end of the day, write down three things you finished or learned. It is easy to forget how much you actually did.' },
+  { id: 'hw-posture', source: HW, title: 'Set up your nest', text: 'Put the top of your screen around eye level, keep your feet flat and your wrists relaxed. A comfortable desk is one you can stay at without aching.' },
+  { id: 'hw-breathe', source: HW, title: 'Slow breaths', text: 'When a bug makes you tense, try a few slow breaths, breathing out for longer than you breathe in. It helps the body calm down.' },
+  { id: 'hw-imposter', source: HW, title: 'Everyone feels it', text: 'Feeling like you do not know enough is very common among engineers, including very experienced ones. Knowing what you do not know is a sign of growth.' },
+  { id: 'hw-hobby', source: HW, title: 'Something without a screen', text: 'Cook, draw, garden, play music, build a birdhouse. A hobby away from the screen rests a different part of you.' },
+  { id: 'hw-celebrate', source: HW, title: 'Celebrate small wins', text: 'Fixed a bug? Passed a test? Finished a camp? Notice it. Small celebrations keep you going on long journeys.' },
+  { id: 'hw-enough', source: HW, title: 'Enough for today', text: 'There will always be one more thing to do. Choose a sensible stopping point, write a note for tomorrow, and close the laptop.' },
+];

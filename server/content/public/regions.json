@@ -26669,5 +26669,3686 @@
     ]
    }
   ]
+ },
+ {
+  "path": "forest",
+  "id": "hw-hollow",
+  "name": "Thimblewick Hollow",
+  "subtitle": "Python, Its Cousins, and Working Together",
+  "stat": "Roots",
+  "theme": 23,
+  "style": "wild",
+  "scene": "hollow",
+  "subject": "Python fundamentals, how Python compares with Go and Rust, and git and teamwork",
+  "tagline": "A village of round doors under one enormous oak. The kettle is always on, and somebody always needs a hand.",
+  "quests": [
+   {
+    "id": "hh-basics",
+    "enemy": "Pip, the Muddled Mouse",
+    "topic": "Python basics",
+    "covers": [
+     "Values and types",
+     "Strings and f-strings",
+     "Lists and indexing",
+     "None and truthiness",
+     "Loops"
+    ],
+    "sprite": "slime",
+    "study": [
+     "Every value has a type: int, float, str, bool, list, dict, None…",
+     "Strings are immutable; f\"Hello {name}\" puts values inside text",
+     "Lists are ordered and mutable; indexes start at 0 and -1 is the last item",
+     "Empty things (0, \"\", [], {}, None) are falsy in an if",
+     "for item in items: walks a collection; range(n) counts 0 to n-1"
+    ],
+    "x": 24,
+    "y": 38,
+    "questions": [
+     {
+      "id": "hh-basics.1",
+      "type": "mcq",
+      "q": "What is printed?",
+      "options": [
+       "n",
+       "a",
+       "An error",
+       "acorn"
+      ],
+      "code": "pantry = [\"acorn\", \"berry\", \"nut\"]\nprint(pantry[0])"
+     },
+     {
+      "id": "hh-basics.2",
+      "type": "mcq",
+      "q": "What does pantry[-1] give for [\"acorn\", \"berry\", \"nut\"]?",
+      "options": [
+       "\"berry\"",
+       "\"acorn\"",
+       "\"nut\"",
+       "An IndexError"
+      ]
+     },
+     {
+      "id": "hh-basics.3",
+      "type": "mcq",
+      "q": "Which line prints \"Pip has 3 acorns\" when name = \"Pip\" and n = 3?",
+      "options": [
+       "print(name + \" has \" + n + \" acorns\")",
+       "print(f\"{name} has {n} acorns\")",
+       "print(f\"name has n acorns\")",
+       "print(\"{name} has {n} acorns\")"
+      ]
+     },
+     {
+      "id": "hh-basics.4",
+      "type": "mcq",
+      "q": "Which of these values is falsy?",
+      "options": [
+       "\"0\"",
+       "[0]",
+       "-1",
+       "[]"
+      ]
+     },
+     {
+      "id": "hh-basics.5",
+      "type": "mcq",
+      "q": "What does range(3) produce when you loop over it?",
+      "options": [
+       "3, 2, 1",
+       "1, 2, 3",
+       "0, 1, 2, 3",
+       "0, 1, 2"
+      ]
+     },
+     {
+      "id": "hh-basics.6",
+      "type": "mcq",
+      "q": "What is the type of 7 / 2 in Python 3?",
+      "options": [
+       "int (3)",
+       "str",
+       "int (4)",
+       "float (3.5)"
+      ]
+     },
+     {
+      "id": "hh-basics.7",
+      "type": "mcq",
+      "q": "How do you check that a value is None?",
+      "options": [
+       "if value.none():",
+       "if value == \"None\":",
+       "if None(value):",
+       "if value is None:"
+      ]
+     },
+     {
+      "id": "hh-basics.8",
+      "type": "mcq",
+      "q": "What does len(\"hedgehog\") return?",
+      "options": [
+       "9",
+       "\"hedgehog\"",
+       "8",
+       "7"
+      ]
+     }
+    ],
+    "critter": "Mouse",
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "hh-funcs",
+    "enemy": "The Squirrel Who Hoards Keys",
+    "topic": "Functions, dicts and errors",
+    "covers": [
+     "Functions and defaults",
+     "Dictionaries",
+     "Comprehensions",
+     "Exceptions",
+     "Mutable default trap"
+    ],
+    "sprite": "imp",
+    "study": [
+     "def greet(name, greeting=\"Hi\"): defaults make arguments optional",
+     "Dicts map keys to values: d[\"key\"], d.get(\"key\", default), d.items()",
+     "List comprehensions: [x * 2 for x in nums if x > 0]",
+     "try / except catches errors; raise your own with raise ValueError(\"…\")",
+     "Never use a mutable value (like []) as a default argument"
+    ],
+    "x": 42,
+    "y": 36,
+    "questions": [
+     {
+      "id": "hh-funcs.1",
+      "type": "mcq",
+      "q": "What does stash.get(\"walnut\", 0) return when \"walnut\" is not a key?",
+      "options": [
+       "A KeyError",
+       "0",
+       "None",
+       "\"walnut\""
+      ]
+     },
+     {
+      "id": "hh-funcs.2",
+      "type": "mcq",
+      "q": "What is printed?",
+      "options": [
+       "[1, 4, 9]",
+       "[2, 4, 6]",
+       "[1, 2, 3]",
+       "[2, 4, 6, 8]"
+      ],
+      "code": "print([n * 2 for n in [1, 2, 3]])"
+     },
+     {
+      "id": "hh-funcs.3",
+      "type": "mcq",
+      "q": "Which loop gives you both keys and values of a dict d?",
+      "options": [
+       "for key, value in d.values():",
+       "for key, value in d:",
+       "for key, value in d.items():",
+       "for key, value in d.keys():"
+      ]
+     },
+     {
+      "id": "hh-funcs.4",
+      "type": "mcq",
+      "q": "What happens when you run int(\"seven\")?",
+      "options": [
+       "A ValueError is raised",
+       "It returns 0",
+       "It returns None",
+       "It returns 7"
+      ]
+     },
+     {
+      "id": "hh-funcs.5",
+      "type": "mcq",
+      "q": "Why is def add(item, basket=[]): a bug?",
+      "options": [
+       "It is a syntax error",
+       "The same list is shared by every call that uses the default",
+       "Lists cannot be arguments",
+       "Defaults must come first"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "hh-funcs.6",
+      "type": "mcq",
+      "q": "A function with no return statement returns…",
+      "options": [
+       "0",
+       "None",
+       "An empty string",
+       "Nothing: calling it is an error"
+      ]
+     },
+     {
+      "id": "hh-funcs.7",
+      "type": "mcq",
+      "q": "What does this print?",
+      "options": [
+       "{3: \"pip\"}",
+       "An error",
+       "{\"pip\": 2}",
+       "{\"pip\": 3}"
+      ],
+      "code": "stash = {\"pip\": 2}\nstash[\"pip\"] = 3\nprint(stash)"
+     },
+     {
+      "id": "hh-funcs.8",
+      "type": "mcq",
+      "q": "Which block always runs, error or not?",
+      "options": [
+       "else",
+       "finally",
+       "raise",
+       "except"
+      ]
+     },
+     {
+      "id": "hh-funcs.x1",
+      "type": "mcq",
+      "q": "What does a decorator do in Python?",
+      "options": [
+       "Wraps a function to add behaviour (like logging or caching) without changing its code",
+       "Turns a function into a class",
+       "Makes a function private",
+       "Deletes a function"
+      ]
+     },
+     {
+      "id": "hh-funcs.x2",
+      "type": "mcq",
+      "q": "What does this generator print?",
+      "options": [
+       "[0, 1, 2]",
+       "0 1 2",
+       "3",
+       "Nothing"
+      ],
+      "code": "def count(n):\n    for i in range(n):\n        yield i\nprint(*count(3))"
+     },
+     {
+      "id": "hh-funcs.x3",
+      "type": "mcq",
+      "q": "Why use a generator to read a huge log file line by line?",
+      "options": [
+       "It sorts the lines",
+       "It reads the file faster than the disk allows",
+       "It produces one line at a time, so memory stays small",
+       "Generators cannot read files"
+      ],
+      "level": "specialist"
+     }
+    ],
+    "critter": "MouseBlack",
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "hh-idioms",
+    "enemy": "Sir Tidy, the Particular Raccoon",
+    "topic": "Pythonic habits and tools",
+    "covers": [
+     "Virtual environments and pip",
+     "with and context managers",
+     "enumerate and zip",
+     "Type hints",
+     "async and await"
+    ],
+    "sprite": "wizard",
+    "study": [
+     "A virtual environment (python -m venv .venv) keeps each project's packages apart",
+     "with open(path) as f: closes the file for you, even on errors",
+     "enumerate(items) gives index and item; zip(a, b) walks two lists together",
+     "Type hints (def f(x: int) -> str) document intent and let tools like mypy check it",
+     "async def and await let one thread wait on many slow things (network, disk) at once"
+    ],
+    "x": 13,
+    "y": 33,
+    "questions": [
+     {
+      "id": "hh-idioms.1",
+      "type": "mcq",
+      "q": "Why create a virtual environment per project?",
+      "options": [
+       "It is required to print text",
+       "It makes Python run faster",
+       "So each project has its own package versions without clashing",
+       "It encrypts your code"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "hh-idioms.2",
+      "type": "mcq",
+      "q": "What is the main benefit of with open(\"notes.txt\") as f:?",
+      "options": [
+       "It creates a backup",
+       "The file opens faster",
+       "The file becomes read-only forever",
+       "The file is closed automatically, even if an error happens"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "hh-idioms.3",
+      "type": "mcq",
+      "q": "What is printed?",
+      "options": [
+       "oak\nelm",
+       "0 oak\n1 elm",
+       "oak 0\nelm 1",
+       "1 oak\n2 elm"
+      ],
+      "code": "for i, tree in enumerate([\"oak\", \"elm\"]):\n    print(i, tree)",
+      "level": "specialist"
+     },
+     {
+      "id": "hh-idioms.4",
+      "type": "mcq",
+      "q": "Do type hints stop Python from running code with the wrong types?",
+      "options": [
+       "Yes, always",
+       "Only in functions",
+       "Only for strings",
+       "No: Python ignores them at run time; tools like mypy check them"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "hh-idioms.5",
+      "type": "mcq",
+      "q": "What does list(zip([\"a\", \"b\"], [1, 2])) give?",
+      "options": [
+       "{\"a\": 1, \"b\": 2}",
+       "[(\"a\", 1), (\"b\", 2)]",
+       "[(\"a\", \"b\"), (1, 2)]",
+       "[\"a\", \"b\", 1, 2]"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "hh-idioms.6",
+      "type": "mcq",
+      "q": "When does async / await help the most?",
+      "options": [
+       "When it does heavy maths on the CPU",
+       "When it prints a lot",
+       "Never in Python",
+       "When the program spends its time waiting on network or disk"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "hh-idioms.7",
+      "type": "mcq",
+      "q": "Where do a project's pinned dependencies usually live?",
+      "options": [
+       "requirements.txt or pyproject.toml",
+       ".gitignore",
+       "README.md",
+       "main.py"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "hh-idioms.8",
+      "type": "mcq",
+      "q": "Which name follows the Python style guide (PEP 8) for a function?",
+      "options": [
+       "count_acorns",
+       "COUNT-ACORNS",
+       "CountAcorns",
+       "countAcorns"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "hh-idioms.x1",
+      "type": "mcq",
+      "q": "In CPython, what does the GIL (global interpreter lock) mean for threads?",
+      "options": [
+       "Threads are forbidden",
+       "It locks files on disk",
+       "Every thread gets its own CPU core for Python code",
+       "Only one thread runs Python bytecode at a time, so threads help with waiting (I/O) more than with heavy CPU work"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "hh-idioms.x2",
+      "type": "mcq",
+      "q": "Which tool tests Python code with plain assert statements and fixtures?",
+      "options": [
+       "pytest",
+       "venv",
+       "pip",
+       "black"
+      ]
+     },
+     {
+      "id": "hh-idioms.x3",
+      "type": "mcq",
+      "q": "Your FastAPI endpoint calls a slow external API. Making the handler async def and awaiting an async HTTP client lets…",
+      "options": [
+       "The external API answer faster",
+       "The server handle other requests while it waits",
+       "The request bypass the network",
+       "You skip error handling"
+      ],
+      "level": "specialist"
+     }
+    ],
+    "critter": "Racoon",
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "hh-langs",
+    "enemy": "Shellby, the Well-Travelled Turtle",
+    "topic": "Go and Rust, next to Python",
+    "covers": [
+     "Compiled vs interpreted",
+     "Static vs dynamic typing",
+     "Go goroutines and channels",
+     "Rust ownership and the borrow checker",
+     "Choosing a language"
+    ],
+    "sprite": "golem",
+    "study": [
+     "Python is dynamically typed and usually interpreted; Go and Rust are statically typed and compiled to native binaries",
+     "Go: simple language, fast builds, goroutines and channels for concurrency, a garbage collector",
+     "Rust: no garbage collector; ownership and borrowing are checked at compile time for memory safety",
+     "Errors: Python raises exceptions, Go returns an error value, Rust returns Result<T, E>",
+     "Pick by the job: Python for speed of writing and data/AI, Go for network services, Rust for performance and safety"
+    ],
+    "x": 54,
+    "y": 31,
+    "questions": [
+     {
+      "id": "hh-langs.1",
+      "type": "mcq",
+      "q": "Which statement about typing is right?",
+      "options": [
+       "Rust has no types",
+       "Python checks types at run time; Go and Rust check them when compiling",
+       "Python is statically typed",
+       "All three check types only at run time"
+      ]
+     },
+     {
+      "id": "hh-langs.2",
+      "type": "mcq",
+      "q": "In Go, a lightweight function running concurrently is a…",
+      "options": [
+       "coroutine object",
+       "promise",
+       "thread pool",
+       "goroutine"
+      ]
+     },
+     {
+      "id": "hh-langs.3",
+      "type": "mcq",
+      "q": "How do goroutines usually pass data to each other?",
+      "options": [
+       "Through global variables only",
+       "Through channels",
+       "They cannot share data",
+       "Through files"
+      ]
+     },
+     {
+      "id": "hh-langs.4",
+      "type": "mcq",
+      "q": "What does Rust's borrow checker do?",
+      "options": [
+       "Formats your code",
+       "Checks at compile time that references never outlive or race on the data they point to",
+       "Collects garbage while the program runs",
+       "Lends money to other crates"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "hh-langs.5",
+      "type": "mcq",
+      "q": "How does Go usually report a failure?",
+      "options": [
+       "By returning -1 always",
+       "By printing and exiting",
+       "By raising an exception",
+       "By returning an error value next to the result"
+      ]
+     },
+     {
+      "id": "hh-langs.6",
+      "type": "mcq",
+      "q": "Rust's way to return \"a value or an error\" is…",
+      "options": [
+       "null",
+       "Result<T, E>",
+       "Either<T>",
+       "try / except"
+      ]
+     },
+     {
+      "id": "hh-langs.7",
+      "type": "mcq",
+      "q": "Why might a team rewrite a slow Python hot spot in Rust?",
+      "options": [
+       "Rust code is shorter to write",
+       "Rust needs no tests",
+       "Python cannot call other languages",
+       "Compiled Rust runs much faster and can be called from Python (e.g. with PyO3)"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "hh-langs.8",
+      "type": "mcq",
+      "q": "You need a small web service with simple concurrency and a single binary to deploy. A natural fit is…",
+      "options": [
+       "Go",
+       "Assembly",
+       "A spreadsheet",
+       "Bash"
+      ]
+     },
+     {
+      "id": "hh-langs.x1",
+      "type": "mcq",
+      "q": "A goroutine waits forever on a channel nobody will ever send to. This is…",
+      "options": [
+       "A deadlock that Go fixes automatically",
+       "A goroutine leak: it stays in memory and never ends",
+       "Normal and free",
+       "A compile error"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "hh-langs.x2",
+      "type": "mcq",
+      "q": "What does Go's select statement do?",
+      "options": [
+       "Waits on several channel operations and runs whichever is ready first",
+       "Queries a database",
+       "Sorts a slice",
+       "Picks a random variable"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "hh-langs.x3",
+      "type": "mcq",
+      "q": "In Rust, several threads need to change the same counter. A common type for that is…",
+      "options": [
+       "Box<i32>",
+       "Rc<i32>",
+       "&mut i32 shared freely",
+       "Arc<Mutex<i32>>"
+      ],
+      "level": "specialist"
+     }
+    ],
+    "critter": "KappaGreen",
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "hh-git",
+    "enemy": "The Knotted Hedgehog",
+    "topic": "Git and working together",
+    "covers": [
+     "Commits and branches",
+     "Pull requests and code review",
+     "Merge vs rebase",
+     "Merge conflicts",
+     "Good commit messages"
+    ],
+    "sprite": "snake",
+    "study": [
+     "A commit is a snapshot with a message; a branch is a movable pointer to a commit",
+     "Work on a branch, open a pull request, get a review, then merge",
+     "Merge keeps history as it happened (with a merge commit); rebase replays your commits on top of another branch",
+     "A conflict means two changes touched the same lines: you decide the final text",
+     "Commit messages explain why, in a short summary line"
+    ],
+    "x": 36,
+    "y": 28,
+    "questions": [
+     {
+      "id": "hh-git.1",
+      "type": "mcq",
+      "q": "What does git switch -c feature/burrow do?",
+      "options": [
+       "Merges the branch into main",
+       "Creates a new branch and moves onto it",
+       "Pushes the branch",
+       "Deletes the branch"
+      ]
+     },
+     {
+      "id": "hh-git.2",
+      "type": "mcq",
+      "q": "What is the purpose of a pull request?",
+      "options": [
+       "To propose changes so teammates can review and discuss them before merging",
+       "To download the latest code",
+       "To delete old branches",
+       "To speed up the build"
+      ]
+     },
+     {
+      "id": "hh-git.3",
+      "type": "mcq",
+      "q": "Git reports a merge conflict. What does it mean?",
+      "options": [
+       "Your internet is down",
+       "The repository is broken",
+       "Someone deleted the remote",
+       "Two branches changed the same lines, and a person must choose the result"
+      ]
+     },
+     {
+      "id": "hh-git.4",
+      "type": "mcq",
+      "q": "Which commit message is most useful?",
+      "options": [
+       "\"stuff\"",
+       "\"Fix crash when the pantry list is empty\"",
+       "\"fixed it\"",
+       "\"asdf\""
+      ]
+     },
+     {
+      "id": "hh-git.5",
+      "type": "mcq",
+      "q": "What does git rebase main do on your feature branch?",
+      "options": [
+       "Uploads your branch",
+       "Replays your commits on top of the latest main",
+       "Deletes main",
+       "Creates a merge commit"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "hh-git.6",
+      "type": "mcq",
+      "q": "git pull is roughly the same as…",
+      "options": [
+       "git fetch followed by a merge (or rebase)",
+       "git commit",
+       "git push",
+       "git clone"
+      ]
+     },
+     {
+      "id": "hh-git.7",
+      "type": "mcq",
+      "q": "A kind, useful code review comment looks like…",
+      "options": [
+       "\"This is wrong.\"",
+       "\"This loops over the list twice; could we do it in one pass?\"",
+       "\"Rewrite everything.\"",
+       "\"Who wrote this?\""
+      ]
+     },
+     {
+      "id": "hh-git.8",
+      "type": "mcq",
+      "q": "What should go in .gitignore?",
+      "options": [
+       "The README",
+       "Files that should never be committed, like .venv/, node_modules/ and .env",
+       "Your source code",
+       "Tests"
+      ]
+     },
+     {
+      "id": "hh-git.x1",
+      "type": "mcq",
+      "q": "An interviewer asks you to explain how you would get to know an unfamiliar codebase. A good answer starts with…",
+      "options": [
+       "Ask an AI to summarise it and stop there",
+       "Rewrite it in your favourite framework",
+       "Read every file alphabetically",
+       "Run it, read the README and tests, follow one request through the code"
+      ]
+     },
+     {
+      "id": "hh-git.x2",
+      "type": "mcq",
+      "q": "What does git stash do?",
+      "options": [
+       "Puts your uncommitted changes aside so you can come back to them later",
+       "Deletes your changes forever",
+       "Creates a tag",
+       "Pushes to the remote"
+      ]
+     }
+    ],
+    "critter": "Bamboo",
+    "write": [],
+    "deep": []
+   }
+  ],
+  "forges": [
+   {
+    "id": "hh-forge",
+    "name": "The Acorn Workbench",
+    "x": 39,
+    "y": 42,
+    "challenges": [
+     {
+      "id": "hhf-pantry",
+      "title": "Counting the Pantry",
+      "prompt": "The badgers keep a list of everything in the pantry, one word per item, like [\"acorn\", \"berry\", \"acorn\"].\n\nWrite `count_items(items)` that returns a dict mapping each item to how many times it appears.\n\ncount_items([\"acorn\", \"berry\", \"acorn\"]) → {\"acorn\": 2, \"berry\": 1}",
+      "starter": "def count_items(items):\n    pass\n",
+      "hint": "Start with counts = {}. For each item: counts[item] = counts.get(item, 0) + 1."
+     },
+     {
+      "id": "hhf-share",
+      "title": "Sharing the Berries",
+      "prompt": "Friends share berries fairly. Write `share(berries, friends)` returning a tuple (each, left): how many berries each friend gets and how many are left over.\n\nIf there are no friends, raise ValueError.\n\nshare(10, 3) → (3, 1)",
+      "starter": "def share(berries, friends):\n    pass\n",
+      "hint": "divmod(berries, friends) gives both numbers at once. Check friends == 0 first."
+     }
+    ]
+   }
+  ],
+  "bosses": [
+   {
+    "id": "hh-tangle",
+    "name": "Thistlewick",
+    "title": "the Hedgehog Who Rolled Into Every Branch",
+    "sprite": "fw-hedgehog",
+    "intro": "A hedgehog the size of a haystack has rolled through every garden in the Hollow and come out wearing all of them. Leaves, string, a sock. It is very sorry, and very prickly.",
+    "pools": [
+     "hh-git",
+     "hh-langs"
+    ],
+    "hard": [
+     {
+      "id": "hh-tangle.h1",
+      "type": "mcq",
+      "q": "You and a friend both edited line 12 of pantry.py on different branches. What happens when you merge?",
+      "options": [
+       "Git keeps the older line",
+       "A conflict: git asks you to pick the final version of that line",
+       "Git keeps both lines silently",
+       "The merge deletes the file"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "hh-tangle.h2",
+      "type": "mcq",
+      "q": "Which is safest on a branch other people have already pulled?",
+      "options": [
+       "git revert to add a commit that undoes the change",
+       "git reset --hard and force push",
+       "Deleting the branch",
+       "Rebasing it onto main and force pushing"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "hh-tangle.h3",
+      "type": "mcq",
+      "q": "In Go, what does this pattern check?",
+      "options": [
+       "Whether a goroutine finished",
+       "Whether the file is empty",
+       "Whether the value is zero",
+       "Whether the call failed"
+      ],
+      "code": "value, err := readPantry()\nif err != nil {\n    return err\n}",
+      "tier": "hard"
+     },
+     {
+      "id": "hh-tangle.h4",
+      "type": "order",
+      "q": "Put a friendly pull request workflow in order.",
+      "lines": [
+       "Answer review comments and update",
+       "Commit small steps with clear messages",
+       "Create a branch for the change",
+       "Merge once approved and checks pass",
+       "Push and open a pull request"
+      ],
+      "tier": "hard"
+     }
+    ],
+    "hp": 140,
+    "hit": 18,
+    "x": 30,
+    "y": 33,
+    "field": true,
+    "brutal": []
+   },
+   {
+    "id": "hh-boss",
+    "name": "Bramwell",
+    "title": "the Grumpy Badger of the Great Oak",
+    "sprite": "fw-badger",
+    "intro": "At the roots of the great oak, in an armchair far too small, sits a badger who has been asked \"can you help me with this?\" one time too many. He harrumphs. He will help you, he says, if you can prove you have been paying attention.",
+    "pools": [
+     "hh-basics",
+     "hh-funcs",
+     "hh-idioms",
+     "hh-langs",
+     "hh-git"
+    ],
+    "hard": [
+     {
+      "id": "hh-boss.h1",
+      "type": "mcq",
+      "q": "What is printed?",
+      "options": [
+       "[1, 2] [2]",
+       "[] [1, 2]",
+       "[1, 2] [1, 2]",
+       "[1] [2]"
+      ],
+      "code": "def add(x, basket=[]):\n    basket.append(x)\n    return basket\na = add(1)\nb = add(2)\nprint(a, b)",
+      "level": "specialist",
+      "tier": "hard"
+     },
+     {
+      "id": "hh-boss.h2",
+      "type": "mcq",
+      "q": "What is printed?",
+      "options": [
+       "acorn",
+       "A KeyError",
+       "None",
+       "berry"
+      ],
+      "code": "pantry = {\"snack\": \"acorn\"}\npantry[\"snack\"] = \"berry\"\nprint(pantry.get(\"snack\"))",
+      "tier": "hard"
+     },
+     {
+      "id": "hh-boss.h3",
+      "type": "mcq",
+      "q": "What is printed?",
+      "options": [
+       "[3, 5, 7]",
+       "[9, 1]",
+       "[1, 9]",
+       "[1, 3, 5, 7, 9]"
+      ],
+      "code": "items = [1, 3, 5, 7, 9]\nprint(items[::4])",
+      "level": "specialist",
+      "tier": "hard"
+     },
+     {
+      "id": "hh-boss.h4",
+      "type": "mcq",
+      "q": "Which statement about Rust is true?",
+      "options": [
+       "It frees memory when the owner goes out of scope, with no garbage collector",
+       "It has no compiler",
+       "It needs a garbage collector like Java",
+       "It is interpreted line by line"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "hh-boss.h5",
+      "type": "mcq",
+      "q": "A teammate's pull request has a bug. The best review comment is…",
+      "options": [
+       "Fix it yourself silently in main",
+       "Approve it to be nice",
+       "Reject it with no comment",
+       "Point to the exact line, explain the case that breaks, and suggest a fix"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "hh-boss.h6",
+      "type": "order",
+      "q": "Order the lines so the function counts only ripe berries.",
+      "lines": [
+       "            count += 1",
+       "        if b[\"ripe\"]:",
+       "    count = 0",
+       "    for b in berries:",
+       "    return count",
+       "def ripe_count(berries):"
+      ],
+      "tier": "hard"
+     }
+    ],
+    "hp": 200,
+    "hit": 22,
+    "x": 32,
+    "y": 5,
+    "brutal": []
+   }
+  ]
+ },
+ {
+  "path": "forest",
+  "id": "hw-meadow",
+  "name": "Lanternmeadow",
+  "subtitle": "React, Angular and Testing",
+  "stat": "Glow",
+  "theme": 24,
+  "style": "wild",
+  "scene": "meadow",
+  "subject": "Frontend development with React and Angular, and testing (unit tests, end-to-end, Playwright)",
+  "tagline": "Long grass, warm evenings, and a market of little stalls lit by jars of fireflies. Everything here is built to be seen.",
+  "quests": [
+   {
+    "id": "lm-react",
+    "enemy": "Flutter, the Butterfly of Many Parts",
+    "topic": "React basics",
+    "covers": [
+     "Components and JSX",
+     "Props",
+     "useState",
+     "Lists and keys",
+     "Events"
+    ],
+    "sprite": "slime",
+    "study": [
+     "A React component is a function that returns JSX describing the UI",
+     "Props flow down from parent to child and are read-only inside the child",
+     "const [count, setCount] = useState(0): calling setCount re-renders with the new value",
+     "Lists need a stable key on each item (an id, not the index if the list can change)",
+     "Events use camelCase: onClick={() => …}"
+    ],
+    "x": 24,
+    "y": 38,
+    "questions": [
+     {
+      "id": "lm-react.1",
+      "type": "mcq",
+      "q": "What is a React component?",
+      "options": [
+       "A function that returns JSX describing a piece of UI",
+       "A CSS file",
+       "A database table",
+       "A browser extension"
+      ]
+     },
+     {
+      "id": "lm-react.2",
+      "type": "mcq",
+      "q": "Inside a child component, props are…",
+      "options": [
+       "Global variables",
+       "Freely editable",
+       "Saved in localStorage",
+       "Read-only: the parent owns them"
+      ]
+     },
+     {
+      "id": "lm-react.3",
+      "type": "mcq",
+      "q": "What does useState(0) return?",
+      "options": [
+       "Only the number 0",
+       "A promise",
+       "A DOM element",
+       "A pair: the current value and a function to update it"
+      ]
+     },
+     {
+      "id": "lm-react.4",
+      "type": "mcq",
+      "q": "Why does React want a key on items rendered from a list?",
+      "options": [
+       "To match each item to its element between renders",
+       "For SEO",
+       "To style the items",
+       "To sort the list"
+      ]
+     },
+     {
+      "id": "lm-react.5",
+      "type": "mcq",
+      "q": "Which JSX attaches a click handler correctly?",
+      "options": [
+       "<button onclick=\"setOpen(true)\">Open</button>",
+       "<button onClick={setOpen(true)}>Open</button>",
+       "<button onClick={() => setOpen(true)}>Open</button>",
+       "<button click={setOpen(true)}>Open</button>"
+      ]
+     },
+     {
+      "id": "lm-react.6",
+      "type": "mcq",
+      "q": "In JSX, how do you set a CSS class?",
+      "options": [
+       "class=\"card\"",
+       "styleClass=\"card\"",
+       "className=\"card\"",
+       "css=\"card\""
+      ]
+     },
+     {
+      "id": "lm-react.7",
+      "type": "mcq",
+      "q": "You call setCount(count + 1) twice in one click handler (count was 0). What is count after the re-render?",
+      "options": [
+       "0",
+       "It throws",
+       "1",
+       "2"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "lm-react.8",
+      "type": "mcq",
+      "q": "How do you show something only when a condition is true?",
+      "options": [
+       "{isOpen && <Menu />}",
+       "<if isOpen><Menu /></if>",
+       "<Menu v-if=\"isOpen\" />",
+       "{isOpen ? <Menu />}"
+      ]
+     },
+     {
+      "id": "lm-react.x1",
+      "type": "mcq",
+      "q": "Why must hooks only be called at the top level of a component (not inside if or loops)?",
+      "options": [
+       "Browsers forbid it",
+       "It is just a style preference",
+       "React relies on hooks being called in the same order on every render",
+       "Hooks are slower inside if"
+      ]
+     },
+     {
+      "id": "lm-react.x2",
+      "type": "mcq",
+      "q": "What is the difference between React Server Components and classic server-side rendering (SSR)?",
+      "options": [
+       "Server Components run in the browser",
+       "They are the same thing",
+       "Server Components run only on the server and send no JavaScript for themselves; SSR renders HTML on the server that is then hydrated with client code",
+       "SSR sends no HTML"
+      ],
+      "level": "specialist"
+     }
+    ],
+    "critter": "ButterflyBlue",
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "lm-hooks",
+    "enemy": "Hook, the Dragonfly Who Remembers",
+    "topic": "React effects and data",
+    "covers": [
+     "useEffect and dependencies",
+     "Cleanup",
+     "Lifting state up",
+     "Context",
+     "useMemo and useCallback"
+    ],
+    "sprite": "imp",
+    "study": [
+     "useEffect runs after render; its dependency array says when to run it again",
+     "Return a cleanup function from an effect to stop timers and subscriptions",
+     "When two components need the same state, move it up to their closest common parent",
+     "Context passes a value deep down the tree without threading props through every level",
+     "useMemo caches a computed value; useCallback caches a function between renders"
+    ],
+    "x": 42,
+    "y": 36,
+    "questions": [
+     {
+      "id": "lm-hooks.1",
+      "type": "mcq",
+      "q": "useEffect(() => { … }, []) with an empty array runs…",
+      "options": [
+       "Before the component renders",
+       "On every render",
+       "Never",
+       "Once after the first render (and cleanup on unmount)"
+      ]
+     },
+     {
+      "id": "lm-hooks.2",
+      "type": "mcq",
+      "q": "Why return a function from useEffect?",
+      "options": [
+       "React requires every effect to return JSX",
+       "To clean up: clear timers, unsubscribe, abort requests",
+       "To render children",
+       "To set the dependency array"
+      ]
+     },
+     {
+      "id": "lm-hooks.3",
+      "type": "mcq",
+      "q": "Two sibling components need the same selected item. What is the usual fix?",
+      "options": [
+       "Lift the state to their parent and pass it down as props",
+       "Store it in the URL hash only",
+       "Use a global variable",
+       "Copy the state into both"
+      ]
+     },
+     {
+      "id": "lm-hooks.4",
+      "type": "mcq",
+      "q": "What problem does React Context solve?",
+      "options": [
+       "Fetching data from a server",
+       "Styling components",
+       "Passing a value to deeply nested components without prop drilling",
+       "Making components render faster"
+      ]
+     },
+     {
+      "id": "lm-hooks.5",
+      "type": "mcq",
+      "q": "An effect uses userId but its dependency array is empty. What goes wrong?",
+      "options": [
+       "It never re-runs when userId changes, so it shows stale data",
+       "It runs forever",
+       "Nothing",
+       "It crashes at once"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "lm-hooks.6",
+      "type": "mcq",
+      "q": "When does useMemo help?",
+      "options": [
+       "Always: wrap everything in it",
+       "To store state between page loads",
+       "To fetch data",
+       "When an expensive calculation would otherwise rerun on every render"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "lm-hooks.7",
+      "type": "mcq",
+      "q": "A controlled input is one where…",
+      "options": [
+       "The browser alone keeps its value",
+       "Its value comes from React state and onChange updates that state",
+       "It cannot be edited",
+       "It is disabled"
+      ]
+     },
+     {
+      "id": "lm-hooks.8",
+      "type": "mcq",
+      "q": "You fetch data in an effect and the component unmounts before the reply. A clean fix is…",
+      "options": [
+       "Put the fetch in render",
+       "Abort the request (AbortController) in the effect's cleanup",
+       "Reload the page",
+       "Ignore it"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "lm-hooks.x1",
+      "type": "mcq",
+      "q": "For server data (loading, caching, refetching), many React teams today prefer…",
+      "options": [
+       "Fetching inside render",
+       "A setInterval that polls every second",
+       "Storing everything in localStorage",
+       "A data library like TanStack Query, or the framework's data loaders, over hand-written fetch effects"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "lm-hooks.x2",
+      "type": "mcq",
+      "q": "What does React 19's use() hook let you do?",
+      "options": [
+       "Replace every other hook",
+       "Read the value of a promise or a context during render, suspending until it resolves",
+       "Define CSS",
+       "Run code after unmount"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "lm-hooks.x3",
+      "type": "mcq",
+      "q": "useTransition helps by…",
+      "options": [
+       "Marking an update as non-urgent so typing stays responsive while a heavy re-render happens",
+       "Making state global",
+       "Animating CSS",
+       "Fetching data"
+      ],
+      "level": "specialist"
+     }
+    ],
+    "critter": "Butterfly",
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "lm-angular",
+    "enemy": "Glimmer, the Lantern-Bearer",
+    "topic": "Angular basics",
+    "covers": [
+     "Components and templates",
+     "Control flow (@if, @for)",
+     "Inputs and outputs",
+     "Services and dependency injection",
+     "Standalone components"
+    ],
+    "sprite": "wizard",
+    "study": [
+     "An Angular component is a class with a template and styles, declared with @Component",
+     "Templates use @if, @for (with track) and @switch for control flow",
+     "Data goes in through inputs and comes out through outputs (events)",
+     "Services hold shared logic; Angular injects them with inject() or the constructor",
+     "Standalone components import what they need directly, without NgModules"
+    ],
+    "x": 13,
+    "y": 33,
+    "questions": [
+     {
+      "id": "lm-angular.1",
+      "type": "mcq",
+      "q": "How do you loop over items in a modern Angular template?",
+      "options": [
+       "<li v-for=\"item in items\">",
+       "{items.map(i => …)}",
+       "@for (item of items; track item.id) { … }",
+       "@loop items"
+      ]
+     },
+     {
+      "id": "lm-angular.2",
+      "type": "mcq",
+      "q": "How does a parent pass data into a child component?",
+      "options": [
+       "Through localStorage",
+       "Through an output",
+       "Through an input on the child",
+       "Through a global variable"
+      ]
+     },
+     {
+      "id": "lm-angular.3",
+      "type": "mcq",
+      "q": "What is a service usually for?",
+      "options": [
+       "Styling",
+       "Unit test files",
+       "Shared logic or data, like calling an API, used by several components",
+       "The page title only"
+      ]
+     },
+     {
+      "id": "lm-angular.4",
+      "type": "mcq",
+      "q": "Which line injects a service in a modern Angular component?",
+      "options": [
+       "private api = new ApiService();",
+       "private api = ApiService.get();",
+       "private api = inject(ApiService);",
+       "import api from ApiService;"
+      ]
+     },
+     {
+      "id": "lm-angular.5",
+      "type": "mcq",
+      "q": "What is a standalone component?",
+      "options": [
+       "A component that runs on the server only",
+       "A component that imports its own dependencies without an NgModule",
+       "A component that cannot have inputs",
+       "A component with no template"
+      ]
+     },
+     {
+      "id": "lm-angular.6",
+      "type": "mcq",
+      "q": "Which template shows a message only when the list is empty?",
+      "options": [
+       "@if (items.length === 0) { <p>Nothing yet</p> }",
+       "{items.length === 0 && <p>Nothing yet</p>}",
+       "<p if=\"empty\">Nothing yet</p>",
+       "<p *show=\"empty\">Nothing yet</p>"
+      ]
+     },
+     {
+      "id": "lm-angular.7",
+      "type": "mcq",
+      "q": "How does a child tell its parent that a button was clicked?",
+      "options": [
+       "It changes the parent's input",
+       "It emits an output, and the parent listens with (eventName)=\"…\"",
+       "It reloads the page",
+       "It writes to the console"
+      ]
+     },
+     {
+      "id": "lm-angular.8",
+      "type": "mcq",
+      "q": "{{ price }} in a template is called…",
+      "options": [
+       "Interpolation",
+       "A pipe",
+       "Two-way binding",
+       "An output"
+      ]
+     },
+     {
+      "id": "lm-angular.x1",
+      "type": "mcq",
+      "q": "In recent Angular, what does input() create?",
+      "options": [
+       "A form control",
+       "A signal input: the child reads it like a signal, e.g. name()",
+       "An Observable",
+       "An HTML input element"
+      ]
+     },
+     {
+      "id": "lm-angular.x2",
+      "type": "mcq",
+      "q": "Why did standalone components replace NgModules as the default?",
+      "options": [
+       "Each component declares its own imports, so code is simpler and easier to lazy-load",
+       "NgModules were removed from TypeScript",
+       "It is required by browsers",
+       "Standalone components cannot use services"
+      ]
+     }
+    ],
+    "critter": "LanternGreen",
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "lm-signals",
+    "enemy": "Ripple, the Pond Skater",
+    "topic": "Angular signals and RxJS",
+    "covers": [
+     "signal, computed, effect",
+     "RxJS Observables",
+     "HttpClient",
+     "The async pipe and toSignal",
+     "Change detection"
+    ],
+    "sprite": "golem",
+    "study": [
+     "signal(0) holds a value; read it by calling it; change it with set or update",
+     "computed(() => …) derives a value and recalculates only when its signals change",
+     "An Observable is a stream of values over time; nothing happens until someone subscribes",
+     "HttpClient returns Observables; the async pipe or toSignal subscribes and cleans up for you",
+     "OnPush and signals let Angular check only the components whose data changed"
+    ],
+    "x": 54,
+    "y": 31,
+    "questions": [
+     {
+      "id": "lm-signals.1",
+      "type": "mcq",
+      "q": "How do you read the value of count = signal(3)?",
+      "options": [
+       "count.get",
+       "count()",
+       "count.value",
+       "await count"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "lm-signals.2",
+      "type": "mcq",
+      "q": "What does computed(() => price() * qty()) do?",
+      "options": [
+       "Derives a value that updates when price or qty change",
+       "Sends an HTTP request",
+       "Runs once and never again",
+       "Creates a new component"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "lm-signals.3",
+      "type": "mcq",
+      "q": "An Observable from HttpClient does nothing until…",
+      "options": [
+       "The component is destroyed",
+       "Something subscribes to it",
+       "You call it like a function",
+       "The page reloads"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "lm-signals.4",
+      "type": "mcq",
+      "q": "Why use the async pipe in a template?",
+      "options": [
+       "It converts JSON to XML",
+       "It is required for every binding",
+       "It makes HTTP faster",
+       "It subscribes and unsubscribes automatically"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "lm-signals.5",
+      "type": "mcq",
+      "q": "Which RxJS operator cancels the previous request when a new search term arrives?",
+      "options": [
+       "switchMap",
+       "mergeMap",
+       "tap",
+       "concatMap"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "lm-signals.6",
+      "type": "mcq",
+      "q": "What does count.update(n => n + 1) do?",
+      "options": [
+       "Sets the signal to its old value plus one",
+       "Logs the value",
+       "Creates a second signal",
+       "Throws if count is 0"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "lm-signals.7",
+      "type": "mcq",
+      "q": "With OnPush change detection, a component is checked when…",
+      "options": [
+       "Every millisecond",
+       "Only on page reload",
+       "Its inputs change, a signal it reads changes, or an event fires inside it",
+       "Never"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "lm-signals.8",
+      "type": "mcq",
+      "q": "toSignal(this.http.get(url)) gives you…",
+      "options": [
+       "A signal that holds the latest value from the Observable",
+       "A component",
+       "A Promise",
+       "A new HttpClient"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "lm-signals.x1",
+      "type": "mcq",
+      "q": "What is \"zoneless\" Angular?",
+      "options": [
+       "Angular without TypeScript",
+       "Angular without components",
+       "Angular that runs only on the server",
+       "Change detection driven by signals and events instead of Zone.js patching every async API"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "lm-signals.x2",
+      "type": "mcq",
+      "q": "In a zoneless app, a component pushes into a plain array field (not a signal) after a timer. What happens?",
+      "options": [
+       "The view may not update, because nothing tells Angular the data changed",
+       "Angular throws an error at compile time",
+       "The array becomes a signal automatically",
+       "It always updates"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "lm-signals.x3",
+      "type": "mcq",
+      "q": "When is a state library like NgRx worth its cost?",
+      "options": [
+       "When many features share complex state and you need strict, traceable updates",
+       "Never",
+       "In every small app from day one",
+       "Only for CSS"
+      ],
+      "level": "specialist"
+     }
+    ],
+    "critter": "LanternRed",
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "lm-tests",
+    "enemy": "Doctor Clover, the Careful Frog",
+    "topic": "Testing and Playwright",
+    "covers": [
+     "The testing pyramid",
+     "Unit and end-to-end tests",
+     "Mocks and fakes",
+     "Playwright locators and auto-waiting",
+     "Flaky tests"
+    ],
+    "sprite": "snake",
+    "study": [
+     "Many fast unit tests, fewer integration tests, a few end-to-end tests",
+     "A unit test checks one small piece in isolation; an end-to-end test drives the real app like a user",
+     "Mocks and fakes stand in for slow or external things (APIs, time, payments)",
+     "Playwright finds elements by role and text (getByRole, getByText) and waits for them automatically",
+     "A flaky test sometimes passes and sometimes fails without code changes; fix the cause, do not just retry"
+    ],
+    "x": 36,
+    "y": 28,
+    "questions": [
+     {
+      "id": "lm-tests.1",
+      "type": "mcq",
+      "q": "In the testing pyramid, which tests should you have the most of?",
+      "options": [
+       "Fast unit tests",
+       "Manual tests",
+       "Load tests",
+       "End-to-end tests"
+      ]
+     },
+     {
+      "id": "lm-tests.2",
+      "type": "mcq",
+      "q": "What does an end-to-end test do?",
+      "options": [
+       "Measures CPU temperature",
+       "Formats the code",
+       "Checks one function alone",
+       "Drives the whole app like a real user, through the browser"
+      ]
+     },
+     {
+      "id": "lm-tests.3",
+      "type": "mcq",
+      "q": "Why replace a payment API with a fake in tests?",
+      "options": [
+       "To make the tests fail",
+       "Real APIs are illegal in tests",
+       "Fakes are more correct than real APIs",
+       "Tests stay fast, free and predictable"
+      ]
+     },
+     {
+      "id": "lm-tests.4",
+      "type": "mcq",
+      "q": "Which Playwright locator is the most robust for a \"Save\" button?",
+      "options": [
+       "page.getByRole(\"button\", { name: \"Save\" })",
+       "page.locator(\"xpath=/html/body/div[2]/button\")",
+       "page.locator(\"#btn-1234\")",
+       "page.locator(\"div > div:nth-child(3) > button\")"
+      ]
+     },
+     {
+      "id": "lm-tests.5",
+      "type": "mcq",
+      "q": "Why do Playwright tests rarely need manual sleeps?",
+      "options": [
+       "Browsers are instant",
+       "Actions and web-first assertions wait automatically until elements are ready",
+       "Sleeps are forbidden by the browser",
+       "Tests run without a browser"
+      ]
+     },
+     {
+      "id": "lm-tests.6",
+      "type": "mcq",
+      "q": "Which assertion waits until a toast appears?",
+      "options": [
+       "await page.waitForTimeout(5000)",
+       "expect(page.getByText(\"Saved\")).toBe(true)",
+       "assert page.saved",
+       "await expect(page.getByText(\"Saved\")).toBeVisible()"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "lm-tests.7",
+      "type": "mcq",
+      "q": "A test fails one run in ten with no code change. It is…",
+      "options": [
+       "Fine: just add retries forever",
+       "Flaky: find the cause (timing, shared state, order) and fix it",
+       "Proof the feature is broken",
+       "A compiler bug"
+      ]
+     },
+     {
+      "id": "lm-tests.8",
+      "type": "mcq",
+      "q": "Which Playwright tool lets you replay a failed run step by step, with snapshots?",
+      "options": [
+       "The trace viewer",
+       "npm audit",
+       "The linter",
+       "The package lock"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "lm-tests.x1",
+      "type": "mcq",
+      "q": "What are Playwright fixtures?",
+      "options": [
+       "Reusable setup (like page, or a logged-in user) injected into each test",
+       "CSS files",
+       "Browser extensions",
+       "Broken tests"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "lm-tests.x2",
+      "type": "mcq",
+      "q": "Many tests need a signed-in user. A fast, clean Playwright approach is…",
+      "options": [
+       "Type the password in every test through the UI",
+       "Log in once in a setup step, save storageState, and reuse it in the tests",
+       "Skip auth checks in production",
+       "Share one browser tab across all tests"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "lm-tests.x3",
+      "type": "mcq",
+      "q": "Why can turning on test retries be risky?",
+      "options": [
+       "They make tests fail more",
+       "Playwright forbids them",
+       "They delete traces",
+       "Retries can hide flaky tests instead of fixing the cause"
+      ]
+     }
+    ],
+    "critter": "HeartGreen",
+    "write": [],
+    "deep": []
+   }
+  ],
+  "forges": [
+   {
+    "id": "lm-forge",
+    "name": "The Firefly Stall",
+    "x": 39,
+    "y": 42,
+    "challenges": [
+     {
+      "id": "lmf-cart",
+      "title": "The Market Basket",
+      "prompt": "Market stalls list items as { name, price, qty }.\n\nWrite `basketTotal(items)` returning the total price (price × qty, summed), rounded to 2 decimals as a number.\n\nbasketTotal([{ name: \"jam\", price: 2.5, qty: 2 }, { name: \"bun\", price: 1.2, qty: 1 }]) → 6.2",
+      "starter": "function basketTotal(items) {\n  \n}\n",
+      "hint": "items.reduce((sum, i) => sum + i.price * i.qty, 0), then Math.round(total * 100) / 100."
+     },
+     {
+      "id": "lmf-group",
+      "title": "Sorting the Stalls",
+      "prompt": "Write `groupBy(items, key)` returning an object that maps each value of item[key] to the array of items with that value, in their original order.\n\ngroupBy([{ k: \"a\" }, { k: \"b\" }, { k: \"a\" }], \"k\") → { a: [{ k: \"a\" }, { k: \"a\" }], b: [{ k: \"b\" }] }",
+      "starter": "function groupBy(items, key) {\n  \n}\n",
+      "hint": "Start with out = {}. For each item: (out[item[key]] ??= []).push(item)."
+     }
+    ]
+   }
+  ],
+  "bosses": [
+   {
+    "id": "lm-flaky",
+    "name": "Flicker",
+    "title": "the Firefly Who Only Sometimes Glows",
+    "sprite": "fw-firefly",
+    "intro": "A firefly as big as a lantern hangs over the stalls. It glows. It does not. It glows again. Nobody can tell whether the market is open, and Flicker cannot tell either.",
+    "pools": [
+     "lm-tests",
+     "lm-hooks"
+    ],
+    "hard": [
+     {
+      "id": "lm-flaky.h1",
+      "type": "mcq",
+      "q": "A Playwright test clicks \"Buy\" before the button is enabled and fails now and then. The best fix?",
+      "options": [
+       "Use a locator action (it waits for the button to be enabled) instead of a raw timeout",
+       "Delete the test",
+       "Retry the whole suite three times",
+       "Add waitForTimeout(3000)"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "lm-flaky.h2",
+      "type": "mcq",
+      "q": "Two tests pass alone but fail when run together. Most likely cause?",
+      "options": [
+       "The computer is too fast",
+       "Playwright is broken",
+       "They share state, like the same database row or a global variable",
+       "The tests are too short"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "lm-flaky.h3",
+      "type": "mcq",
+      "q": "An effect starts setInterval but never clears it. What happens after navigating away and back a few times?",
+      "options": [
+       "The interval stops by itself",
+       "React throws an error at once",
+       "Nothing",
+       "Several intervals run at once, doing the work many times"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "lm-flaky.h4",
+      "type": "order",
+      "q": "Order a solid end-to-end test.",
+      "lines": [
+       "Act: click \"Save\"",
+       "Act: fill the form by role and label",
+       "Arrange: open the page with known test data",
+       "Assert: expect the success message to be visible"
+      ],
+      "tier": "hard"
+     }
+    ],
+    "hp": 140,
+    "hit": 18,
+    "x": 30,
+    "y": 33,
+    "field": true,
+    "brutal": []
+   },
+   {
+    "id": "lm-boss",
+    "name": "Madame Lumina",
+    "title": "the Moth Who Keeps the Lanterns",
+    "sprite": "fw-moth",
+    "intro": "Above the market, on a crescent of paper lanterns, rests a moth with wings like stained glass. She has lit every lantern by hand for a hundred summers, and she will not let a clumsy builder near them without a test.",
+    "pools": [
+     "lm-react",
+     "lm-hooks",
+     "lm-angular",
+     "lm-signals",
+     "lm-tests"
+    ],
+    "hard": [
+     {
+      "id": "lm-boss.h1",
+      "type": "mcq",
+      "q": "A React list uses the array index as key, and items can be removed. What can go wrong?",
+      "options": [
+       "State (like a typed input) can stay with the wrong row after a removal",
+       "Nothing at all",
+       "React refuses to render it",
+       "The list renders twice as fast"
+      ],
+      "level": "specialist",
+      "tier": "hard"
+     },
+     {
+      "id": "lm-boss.h2",
+      "type": "mcq",
+      "q": "Which React snippet adds one to count twice in a single click?",
+      "options": [
+       "setCount(count++);",
+       "setCount(c => c + 1); setCount(c => c + 1);",
+       "setCount(count + 1); setCount(count + 1);",
+       "count += 2;"
+      ],
+      "level": "specialist",
+      "tier": "hard"
+     },
+     {
+      "id": "lm-boss.h3",
+      "type": "mcq",
+      "q": "In Angular, total = computed(() => price() * qty()). You call qty.set(3). When is total recalculated?",
+      "options": [
+       "Immediately on a timer",
+       "Never",
+       "Only after a page reload",
+       "The next time total() is read"
+      ],
+      "level": "specialist",
+      "tier": "hard"
+     },
+     {
+      "id": "lm-boss.h4",
+      "type": "mcq",
+      "q": "A search box fires a request on every keystroke and old replies overwrite new ones. Which RxJS pipe fixes it?",
+      "options": [
+       "map then concatMap with no debounce",
+       "tap only",
+       "mergeMap only",
+       "debounceTime then switchMap to the request"
+      ],
+      "level": "specialist",
+      "tier": "hard"
+     },
+     {
+      "id": "lm-boss.h5",
+      "type": "mcq",
+      "q": "Which Playwright line is most resistant to markup changes?",
+      "options": [
+       "page.locator(\"form > div:nth-child(2) input\").fill(\"a@b.c\")",
+       "page.locator(\"#input-17\").fill(\"a@b.c\")",
+       "page.getByLabel(\"Email\").fill(\"a@b.c\")",
+       "page.mouse.click(310, 220)"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "lm-boss.h6",
+      "type": "mcq",
+      "q": "React and Angular both ask you to keep shared state…",
+      "options": [
+       "In one place (a parent, a store or a service) and pass it to whoever needs it",
+       "Copied into every component",
+       "In the DOM",
+       "In CSS variables"
+      ],
+      "tier": "hard"
+     }
+    ],
+    "hp": 200,
+    "hit": 22,
+    "x": 32,
+    "y": 5,
+    "brutal": []
+   }
+  ]
+ },
+ {
+  "path": "forest",
+  "id": "hw-roots",
+  "name": "Rootcellar Deeps",
+  "subtitle": "Databases, Queues and Systems",
+  "stat": "Burrow",
+  "theme": 25,
+  "style": "cavern",
+  "scene": "rootcellar",
+  "subject": "Databases and infrastructure (SQL, PostgreSQL, MySQL, Redis, MongoDB, RabbitMQ, Kafka) and system design",
+  "tagline": "Below the oak the roots open into warm tunnels: pantries, ledgers and little ferries of newts carrying notes from one burrow to the next.",
+  "quests": [
+   {
+    "id": "rc-sql",
+    "enemy": "Burrowby, the Bookkeeping Mole",
+    "topic": "SQL basics",
+    "covers": [
+     "SELECT and WHERE",
+     "JOIN",
+     "GROUP BY and aggregates",
+     "Primary and foreign keys",
+     "NULL"
+    ],
+    "sprite": "golem",
+    "study": [
+     "SELECT columns FROM table WHERE condition ORDER BY column LIMIT n",
+     "A primary key identifies each row; a foreign key points at a row in another table",
+     "INNER JOIN keeps matching rows; LEFT JOIN keeps every row from the left table",
+     "GROUP BY with COUNT, SUM, AVG summarises rows; HAVING filters the groups",
+     "NULL means \"unknown\": test it with IS NULL, never = NULL"
+    ],
+    "x": 24,
+    "y": 38,
+    "questions": [
+     {
+      "id": "rc-sql.1",
+      "type": "mcq",
+      "q": "Which query lists the names of burrows with more than 3 rooms?",
+      "options": [
+       "SELECT * FROM burrows HAVING name > 3;",
+       "GET name FROM burrows IF rooms > 3;",
+       "SELECT name FROM burrows WHERE rooms > 3;",
+       "SELECT name WHERE rooms > 3 FROM burrows;"
+      ]
+     },
+     {
+      "id": "rc-sql.2",
+      "type": "mcq",
+      "q": "What does a foreign key do?",
+      "options": [
+       "Encrypts the table",
+       "Links a row to a row in another table and keeps that link valid",
+       "Names the database",
+       "Makes queries faster by itself"
+      ]
+     },
+     {
+      "id": "rc-sql.3",
+      "type": "mcq",
+      "q": "LEFT JOIN customers to orders returns…",
+      "options": [
+       "Every possible pair",
+       "Every customer, with order columns NULL where they have no orders",
+       "Only customers who have orders",
+       "Only orders with no customer"
+      ]
+     },
+     {
+      "id": "rc-sql.4",
+      "type": "mcq",
+      "q": "How do you find rows where email is missing?",
+      "options": [
+       "WHERE email IS NULL",
+       "WHERE email = NULL",
+       "WHERE email == \"\"",
+       "WHERE NULL(email)"
+      ]
+     },
+     {
+      "id": "rc-sql.5",
+      "type": "mcq",
+      "q": "Which query counts orders per customer?",
+      "options": [
+       "SELECT * FROM orders GROUP BY *;",
+       "SELECT customer_id, COUNT(*) FROM orders GROUP BY customer_id;",
+       "SELECT customer_id FROM orders ORDER BY COUNT;",
+       "SELECT COUNT(customer_id) FROM orders;"
+      ]
+     },
+     {
+      "id": "rc-sql.6",
+      "type": "mcq",
+      "q": "What is the difference between WHERE and HAVING?",
+      "options": [
+       "WHERE filters rows before grouping; HAVING filters groups after",
+       "HAVING is for joins only",
+       "WHERE works only on numbers",
+       "They are identical"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "rc-sql.7",
+      "type": "mcq",
+      "q": "A primary key must be…",
+      "options": [
+       "Hidden from queries",
+       "The first column",
+       "A number that starts at 1",
+       "Unique and not NULL for every row"
+      ]
+     },
+     {
+      "id": "rc-sql.8",
+      "type": "mcq",
+      "q": "Which keeps a query safe from SQL injection?",
+      "options": [
+       "Adding a LIMIT",
+       "Using capital letters",
+       "Parameterised queries (placeholders), never string concatenation",
+       "Running it at night"
+      ]
+     },
+     {
+      "id": "rc-sql.x1",
+      "type": "mcq",
+      "q": "What is the difference between DELETE and TRUNCATE?",
+      "options": [
+       "They are identical",
+       "DELETE cannot use WHERE",
+       "DELETE removes chosen rows (with WHERE); TRUNCATE empties the whole table quickly",
+       "TRUNCATE deletes the database"
+      ]
+     },
+     {
+      "id": "rc-sql.x2",
+      "type": "mcq",
+      "q": "What does normalisation aim to do?",
+      "options": [
+       "Encrypt the database",
+       "Remove all indexes",
+       "Make every table one column",
+       "Store each fact once to avoid duplicated, inconsistent data"
+      ]
+     }
+    ],
+    "critter": "Panda",
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "rc-pg",
+    "enemy": "Echo, the Bat Who Counts in the Dark",
+    "topic": "Postgres and MySQL in practice",
+    "covers": [
+     "Indexes",
+     "Transactions and ACID",
+     "EXPLAIN",
+     "The N+1 problem",
+     "Migrations",
+     "Postgres vs MySQL"
+    ],
+    "sprite": "wizard",
+    "study": [
+     "An index (usually a B-tree) finds rows fast without reading the whole table; it costs space and slower writes",
+     "A transaction groups statements: all of them happen or none do (ACID)",
+     "EXPLAIN (ANALYZE) shows how the database runs a query: index scan or sequential scan",
+     "N+1: one query for a list, then one more per item; fix with a JOIN or a batched query",
+     "Schema changes go through versioned migrations (Alembic, Flyway, Prisma…)",
+     "Postgres and MySQL (InnoDB) are both solid relational databases; Postgres is known for rich types like JSONB"
+    ],
+    "x": 42,
+    "y": 36,
+    "questions": [
+     {
+      "id": "rc-pg.1",
+      "type": "mcq",
+      "q": "A query on users by email is slow on a big table. The first thing to try?",
+      "options": [
+       "Add an index on users(email) and check EXPLAIN",
+       "Delete old users",
+       "Rewrite the app in Rust",
+       "Buy a bigger server"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "rc-pg.2",
+      "type": "mcq",
+      "q": "What is the cost of adding many indexes?",
+      "options": [
+       "Nothing at all",
+       "Slower reads",
+       "Data loss",
+       "More disk space and slower inserts and updates"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "rc-pg.3",
+      "type": "mcq",
+      "q": "Moving money: subtract from one account, add to another. Why wrap it in a transaction?",
+      "options": [
+       "Transactions are only for reports",
+       "So both changes happen or neither does",
+       "To hide it from logs",
+       "To make it faster"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "rc-pg.4",
+      "type": "mcq",
+      "q": "Your page runs 1 query for 50 posts, then 50 queries for their authors. This is…",
+      "options": [
+       "A deadlock",
+       "Sharding",
+       "Normalisation",
+       "The N+1 query problem"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "rc-pg.5",
+      "type": "mcq",
+      "q": "What does EXPLAIN ANALYZE tell you?",
+      "options": [
+       "Who wrote the query",
+       "The table's backup size",
+       "The plan the database used and how long each step took",
+       "The SQL standard version"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "rc-pg.6",
+      "type": "mcq",
+      "q": "Why use migrations instead of editing the production schema by hand?",
+      "options": [
+       "Databases forbid manual changes",
+       "They delete old data automatically",
+       "Changes are versioned, reviewed and repeatable on every environment",
+       "They run faster"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "rc-pg.7",
+      "type": "mcq",
+      "q": "Which Postgres type stores JSON in a binary form you can index?",
+      "options": [
+       "TEXT",
+       "VARCHAR(JSON)",
+       "BLOB",
+       "JSONB"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "rc-pg.8",
+      "type": "mcq",
+      "q": "Why do web apps use a connection pool?",
+      "options": [
+       "To store passwords",
+       "Databases only allow one connection",
+       "To cache HTML",
+       "Opening a database connection is slow, so connections are reused"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "rc-pg.x1",
+      "type": "mcq",
+      "q": "What is PostgreSQL's default transaction isolation level?",
+      "options": [
+       "REPEATABLE READ",
+       "SERIALIZABLE",
+       "READ UNCOMMITTED",
+       "READ COMMITTED"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "rc-pg.x2",
+      "type": "mcq",
+      "q": "Postgres uses MVCC. What does that mean when you update a row?",
+      "options": [
+       "The old row is overwritten in place immediately",
+       "A new row version is written, and readers keep seeing the old version until they should see the new one",
+       "Updates are queued until night",
+       "The table is locked for everyone"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "rc-pg.x3",
+      "type": "mcq",
+      "q": "Why does Postgres need VACUUM (usually autovacuum)?",
+      "options": [
+       "To clean up dead row versions left by updates and deletes, preventing bloat",
+       "To create indexes",
+       "To compress network traffic",
+       "To back up the database"
+      ],
+      "level": "specialist"
+     }
+    ],
+    "critter": "BlueBat",
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "rc-cache",
+    "enemy": "Puddle, the Axolotl Who Forgets on Purpose",
+    "topic": "Redis, caches and NoSQL",
+    "covers": [
+     "Key-value stores",
+     "TTL and expiry",
+     "Cache-aside",
+     "Cache invalidation",
+     "Document databases",
+     "When to choose NoSQL"
+    ],
+    "sprite": "slime",
+    "study": [
+     "Redis keeps data in memory as keys and values (strings, hashes, lists, sets, sorted sets)",
+     "A TTL makes a key expire on its own after some seconds",
+     "Cache-aside: read from the cache; on a miss, read the database and store the result in the cache",
+     "The hard part is invalidation: when data changes, update or delete the cached copy",
+     "Document databases (like MongoDB) store flexible JSON-like documents; relational databases shine at joins and constraints"
+    ],
+    "x": 13,
+    "y": 33,
+    "questions": [
+     {
+      "id": "rc-cache.1",
+      "type": "mcq",
+      "q": "Why is Redis so fast?",
+      "options": [
+       "It uses SQL",
+       "It keeps data in memory",
+       "It never writes anything",
+       "It runs inside the browser"
+      ]
+     },
+     {
+      "id": "rc-cache.2",
+      "type": "mcq",
+      "q": "What does a TTL on a cache key do?",
+      "options": [
+       "Copies it to the database",
+       "Deletes the key automatically after the time runs out",
+       "Encrypts it",
+       "Makes the key permanent"
+      ]
+     },
+     {
+      "id": "rc-cache.3",
+      "type": "mcq",
+      "q": "In the cache-aside pattern, what happens on a cache miss?",
+      "options": [
+       "Ask the user to retry",
+       "Clear the whole cache",
+       "Return an error",
+       "Read from the database, then store the result in the cache"
+      ]
+     },
+     {
+      "id": "rc-cache.4",
+      "type": "mcq",
+      "q": "A product price changes in the database, but users still see the old price. Why?",
+      "options": [
+       "The database is broken",
+       "The cached copy was not invalidated or updated",
+       "Redis converts numbers to text",
+       "Browsers cannot show numbers"
+      ]
+     },
+     {
+      "id": "rc-cache.5",
+      "type": "mcq",
+      "q": "Which Redis structure suits a leaderboard?",
+      "options": [
+       "A plain string",
+       "A sorted set",
+       "A Bloom filter",
+       "A list only"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "rc-cache.6",
+      "type": "mcq",
+      "q": "When does a document database like MongoDB fit well?",
+      "options": [
+       "Data with many joins and strict constraints",
+       "Bank ledgers that need multi-row transactions everywhere",
+       "Data that is naturally a self-contained document with a flexible shape",
+       "Never"
+      ]
+     },
+     {
+      "id": "rc-cache.7",
+      "type": "mcq",
+      "q": "Many requests miss the same expired key at once and all hit the database. This is…",
+      "options": [
+       "A deadlock",
+       "A memory leak",
+       "A cache stampede",
+       "Sharding"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "rc-cache.8",
+      "type": "mcq",
+      "q": "Besides caching, Redis is often used for…",
+      "options": [
+       "Storing video files",
+       "Rate limiting, sessions and simple queues",
+       "Compiling code",
+       "Rendering HTML"
+      ]
+     }
+    ],
+    "critter": "Axolot",
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "rc-queues",
+    "enemy": "The Ferry Newts",
+    "topic": "RabbitMQ and Kafka",
+    "covers": [
+     "Why message queues",
+     "RabbitMQ queues and acks",
+     "Kafka topics, partitions, offsets",
+     "Consumer groups",
+     "At-least-once and idempotency",
+     "Dead-letter queues"
+    ],
+    "sprite": "imp",
+    "study": [
+     "A queue lets one service hand work to another without waiting: slow work runs in the background",
+     "RabbitMQ: producers publish to exchanges, messages land in queues, a consumer acks a message when done",
+     "Kafka: an append-only log split into partitions; consumers track their position (offset) and can replay",
+     "Order is kept only within a single Kafka partition; the message key picks the partition",
+     "Most systems deliver at least once, so consumers must be idempotent (safe to process twice)"
+    ],
+    "x": 54,
+    "y": 31,
+    "questions": [
+     {
+      "id": "rc-queues.1",
+      "type": "mcq",
+      "q": "Why put a queue between \"upload photo\" and \"make thumbnails\"?",
+      "options": [
+       "Queues make images smaller",
+       "Because HTTP cannot carry images",
+       "To store the photos forever",
+       "The upload returns quickly while thumbnails are made in the background"
+      ]
+     },
+     {
+      "id": "rc-queues.2",
+      "type": "mcq",
+      "q": "In RabbitMQ, what does it mean when a consumer acks a message?",
+      "options": [
+       "It received the message but will ignore it",
+       "It wants the message again",
+       "It created a new queue",
+       "It finished the work, so the broker can drop the message"
+      ]
+     },
+     {
+      "id": "rc-queues.3",
+      "type": "mcq",
+      "q": "What is a Kafka topic made of?",
+      "options": [
+       "Files in a Git repository",
+       "Partitions: ordered, append-only logs",
+       "Redis keys",
+       "One big SQL table"
+      ]
+     },
+     {
+      "id": "rc-queues.4",
+      "type": "mcq",
+      "q": "How does Kafka keep events for the same order id in sequence?",
+      "options": [
+       "By sending them slowly",
+       "Use the order id as the message key, so they all go to one partition",
+       "It sorts every message globally",
+       "It cannot"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "rc-queues.5",
+      "type": "mcq",
+      "q": "Why must consumers often be idempotent?",
+      "options": [
+       "To make them faster",
+       "Messages can be delivered more than once, so doing the work twice must be harmless",
+       "Brokers forbid writes",
+       "So they can skip messages"
+      ]
+     },
+     {
+      "id": "rc-queues.6",
+      "type": "mcq",
+      "q": "A message fails again and again. Where should it go?",
+      "options": [
+       "Back to the front of the queue forever",
+       "A dead-letter queue, to be inspected later",
+       "Into the main database",
+       "Straight to /dev/null without logging"
+      ]
+     },
+     {
+      "id": "rc-queues.7",
+      "type": "mcq",
+      "q": "A key difference between Kafka and a classic RabbitMQ queue:",
+      "options": [
+       "Kafka keeps messages after they are read, so consumers can replay them",
+       "Kafka cannot store messages",
+       "They are the same product",
+       "RabbitMQ only works with Python"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "rc-queues.8",
+      "type": "mcq",
+      "q": "In Kafka, two consumers in the same consumer group…",
+      "options": [
+       "Each read every message",
+       "Cannot run at the same time",
+       "Share the partitions of a topic, each partition read by one of them",
+       "Must use different topics"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "rc-queues.x1",
+      "type": "mcq",
+      "q": "Newer Kafka clusters manage their metadata with…",
+      "options": [
+       "Redis",
+       "KRaft, Kafka's built-in consensus, instead of ZooKeeper",
+       "PostgreSQL",
+       "A cron job"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "rc-queues.x2",
+      "type": "mcq",
+      "q": "A Kafka topic has replication factor 3. What does that give you?",
+      "options": [
+       "Each partition is copied to 3 brokers, so it survives a broker failure",
+       "Consumers read three times faster",
+       "Three topics are created",
+       "Messages are delivered three times"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "rc-queues.x3",
+      "type": "mcq",
+      "q": "In RabbitMQ, a consumer's prefetch setting controls…",
+      "options": [
+       "How many unacknowledged messages it may hold at once",
+       "The message size limit",
+       "Which exchange is used",
+       "How long messages live"
+      ],
+      "level": "specialist"
+     }
+    ],
+    "critter": "AxolotBlue",
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "rc-design",
+    "enemy": "Wisp, the Lantern of the Long Tunnels",
+    "topic": "Designing systems",
+    "covers": [
+     "HTTP and REST",
+     "Status codes",
+     "Monolith vs microservices",
+     "Scaling and load balancers",
+     "Separation of concerns",
+     "Rate limiting"
+    ],
+    "sprite": "wizard",
+    "study": [
+     "REST: resources at URLs, HTTP verbs (GET, POST, PUT/PATCH, DELETE) to act on them",
+     "Status codes: 2xx success, 4xx the client's mistake, 5xx the server's problem",
+     "Start with a well-structured monolith; split into services when a real need appears",
+     "Scale horizontally: more copies of a stateless service behind a load balancer",
+     "Keep layers apart (routes, business logic, data access) so each can change on its own"
+    ],
+    "x": 36,
+    "y": 28,
+    "questions": [
+     {
+      "id": "rc-design.1",
+      "type": "mcq",
+      "q": "Which HTTP method should fetch a list of burrows without changing anything?",
+      "options": [
+       "PATCH",
+       "GET",
+       "POST",
+       "DELETE"
+      ]
+     },
+     {
+      "id": "rc-design.2",
+      "type": "mcq",
+      "q": "A request has a missing required field. The best status code?",
+      "options": [
+       "400 Bad Request (or 422)",
+       "301 Moved Permanently",
+       "500 Internal Server Error",
+       "200 OK"
+      ]
+     },
+     {
+      "id": "rc-design.3",
+      "type": "mcq",
+      "q": "The server crashed while handling a valid request. Which status family?",
+      "options": [
+       "5xx",
+       "2xx",
+       "4xx",
+       "3xx"
+      ]
+     },
+     {
+      "id": "rc-design.4",
+      "type": "mcq",
+      "q": "Why is a stateless service easy to scale?",
+      "options": [
+       "Any copy can handle any request, so you just add copies behind a load balancer",
+       "It never needs a database",
+       "It runs only one request at a time",
+       "It uses less code"
+      ]
+     },
+     {
+      "id": "rc-design.5",
+      "type": "mcq",
+      "q": "A small team starting a new product should usually begin with…",
+      "options": [
+       "No tests",
+       "Twenty microservices from day one",
+       "A well-organised monolith, splitting services out only when needed",
+       "A separate database per function"
+      ]
+     },
+     {
+      "id": "rc-design.6",
+      "type": "mcq",
+      "q": "What does a rate limiter protect?",
+      "options": [
+       "The CSS from changes",
+       "A service from too many requests by one client",
+       "The database schema",
+       "Passwords from theft"
+      ]
+     },
+     {
+      "id": "rc-design.7",
+      "type": "mcq",
+      "q": "Keeping SQL out of route handlers and in a separate data layer helps because…",
+      "options": [
+       "SQL runs faster that way",
+       "It hides bugs",
+       "Route handlers cannot run SQL",
+       "You can change storage or test logic without touching every route"
+      ]
+     },
+     {
+      "id": "rc-design.8",
+      "type": "mcq",
+      "q": "Which request is idempotent (repeating it has the same effect as doing it once)?",
+      "options": [
+       "POST /messages sending a message",
+       "POST /payments charging a card",
+       "PUT /burrows/7 with the full new burrow",
+       "POST /orders creating a new order"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "rc-design.x1",
+      "type": "mcq",
+      "q": "In an interview, a \"design a URL shortener\" question mostly tests…",
+      "options": [
+       "How you clarify requirements, choose storage and keys, and reason about scale and trade-offs",
+       "Whether you remember one perfect answer",
+       "Your favourite framework",
+       "Your typing speed"
+      ]
+     },
+     {
+      "id": "rc-design.x2",
+      "type": "mcq",
+      "q": "Why put a CDN in front of a website's images?",
+      "options": [
+       "It encrypts the database",
+       "It makes images larger",
+       "It replaces the backend",
+       "Files are served from servers close to the user, faster and with less load on yours"
+      ]
+     }
+    ],
+    "critter": "Spirit",
+    "write": [],
+    "deep": []
+   }
+  ],
+  "forges": [
+   {
+    "id": "rc-forge",
+    "name": "The Root Pantry",
+    "x": 39,
+    "y": 42,
+    "challenges": [
+     {
+      "id": "rcf-lru",
+      "title": "The Little Pantry Shelf",
+      "prompt": "The pantry shelf holds only `capacity` jars. Write a class `Shelf(capacity)` with:\n\n- `get(key)`: the value, or None if missing. Reading a jar makes it the most recently used.\n- `put(key, value)`: store it as most recently used. If the shelf is over capacity, remove the least recently used jar.\n\nThis is an LRU cache, like the ones Redis can be told to behave as.",
+      "starter": "class Shelf:\n    def __init__(self, capacity):\n        pass\n\n    def get(self, key):\n        pass\n\n    def put(self, key, value):\n        pass\n",
+      "hint": "A dict keeps insertion order. On get or put, pop the key and insert it again to move it to the end. Remove next(iter(self.d)) when too big."
+     },
+     {
+      "id": "rcf-ferry",
+      "title": "Notes on the Ferry",
+      "prompt": "The newt ferry delivers notes at least once, so some arrive twice. Each note is a dict like {\"id\": \"n1\", \"acorns\": 3}.\n\nWrite `deliver(notes)` returning the total acorns, counting each note id only once (an idempotent consumer).\n\ndeliver([{\"id\": \"a\", \"acorns\": 2}, {\"id\": \"a\", \"acorns\": 2}, {\"id\": \"b\", \"acorns\": 1}]) → 3",
+      "starter": "def deliver(notes):\n    pass\n",
+      "hint": "Keep a set of seen ids. Skip a note whose id is already in it."
+     }
+    ]
+   }
+  ],
+  "bosses": [
+   {
+    "id": "rc-croak",
+    "name": "Old Croak",
+    "title": "the Toad Who Holds Every Message",
+    "sprite": "fw-toad",
+    "intro": "In the middle of an underground pond sits a toad with a mailbag on each knee. Messages go in. Some come out twice. One has been going round and round since last spring.",
+    "pools": [
+     "rc-queues",
+     "rc-cache"
+    ],
+    "hard": [
+     {
+      "id": "rc-croak.h1",
+      "type": "mcq",
+      "q": "Your consumer charges a card, then crashes before acking. The message is redelivered. How do you avoid a double charge?",
+      "options": [
+       "Charge twice and refund later",
+       "Never ack anything",
+       "Turn off redelivery",
+       "Store a payment id and skip work already done (idempotency)"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "rc-croak.h2",
+      "type": "mcq",
+      "q": "You need events about one account processed strictly in order in Kafka. You…",
+      "options": [
+       "Key messages by account id so they share a partition",
+       "Use a cache",
+       "Use as many partitions as possible with random keys",
+       "Send them by email"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "rc-croak.h3",
+      "type": "mcq",
+      "q": "Users see stale profile pictures for an hour after changing them. The cache TTL is one hour. The best fix?",
+      "options": [
+       "Remove the cache entirely",
+       "Delete or update the cache key when the picture changes",
+       "Ask users to wait",
+       "Set the TTL to one year"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "rc-croak.h4",
+      "type": "order",
+      "q": "Order the cache-aside read path.",
+      "lines": [
+       "Look up the key in the cache",
+       "On a hit, return the cached value",
+       "On a miss, read from the database",
+       "Return the value",
+       "Store the result in the cache with a TTL"
+      ],
+      "tier": "hard"
+     }
+    ],
+    "hp": 140,
+    "hit": 18,
+    "x": 30,
+    "y": 33,
+    "field": true,
+    "brutal": []
+   },
+   {
+    "id": "rc-boss",
+    "name": "Grandmother Morel",
+    "title": "the Mushroom Who Remembers Everything",
+    "sprite": "fw-morel",
+    "intro": "At the heart of the Deeps grows a mushroom taller than the badger's house, glowing softly, with a pair of reading glasses on her cap. She has kept the ledger of every burrow since the oak was an acorn, and she does not allow sloppy records.",
+    "pools": [
+     "rc-sql",
+     "rc-pg",
+     "rc-cache",
+     "rc-queues",
+     "rc-design"
+    ],
+    "hard": [
+     {
+      "id": "rc-boss.h1",
+      "type": "mcq",
+      "q": "Which query returns customers with no orders at all?",
+      "options": [
+       "SELECT c.* FROM customers c WHERE c.orders = 0;",
+       "SELECT * FROM orders WHERE customer_id = NULL;",
+       "SELECT c.* FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.id IS NULL;",
+       "SELECT c.* FROM customers c JOIN orders o ON o.customer_id = c.id;"
+      ],
+      "level": "specialist",
+      "tier": "hard"
+     },
+     {
+      "id": "rc-boss.h2",
+      "type": "mcq",
+      "q": "A transfer runs UPDATE a … then UPDATE b …, and the server dies between them without a transaction. Result?",
+      "options": [
+       "The database refuses the first update",
+       "Both are applied anyway",
+       "Money left account a but never reached b",
+       "Both updates are undone automatically"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "rc-boss.h3",
+      "type": "mcq",
+      "q": "An index on (last_name, first_name) helps which filter most?",
+      "options": [
+       "ORDER BY RANDOM()",
+       "WHERE last_name = 'Badger'",
+       "WHERE first_name = 'Bramwell' only",
+       "WHERE age > 30"
+      ],
+      "level": "specialist",
+      "tier": "hard"
+     },
+     {
+      "id": "rc-boss.h4",
+      "type": "mcq",
+      "q": "A sudden spike sends 10× traffic to a stateless API. The quickest safe response?",
+      "options": [
+       "Rewrite the API",
+       "Add more instances behind the load balancer, and rate limit abusive clients",
+       "Restart the database",
+       "Turn off logging"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "rc-boss.h5",
+      "type": "mcq",
+      "q": "When would you pick Kafka over a simple RabbitMQ queue?",
+      "options": [
+       "For one background job with one worker",
+       "To store user passwords",
+       "When many consumers need to read, and replay, the same stream of events",
+       "To render web pages"
+      ],
+      "level": "specialist",
+      "tier": "hard"
+     },
+     {
+      "id": "rc-boss.h6",
+      "type": "mcq",
+      "q": "Which response fits a client that sent too many requests?",
+      "options": [
+       "429 Too Many Requests, maybe with a Retry-After header",
+       "200 OK",
+       "500 Internal Server Error",
+       "404 Not Found"
+      ],
+      "tier": "hard"
+     }
+    ],
+    "hp": 200,
+    "hit": 22,
+    "x": 32,
+    "y": 5,
+    "brutal": []
+   }
+  ]
+ },
+ {
+  "path": "forest",
+  "id": "hw-heights",
+  "name": "Windwhistle Heights",
+  "subtitle": "Shipping, Running, and Thinking Machines",
+  "stat": "Breeze",
+  "theme": 26,
+  "style": "castle",
+  "scene": "heights",
+  "subject": "DevOps and Kubernetes (Docker, CI/CD, Kubernetes, observability, cloud), how LLMs work, and using AI coding tools well",
+  "tagline": "Up where the wind never stops, windmills turn, kites tug, and every crate that leaves the hill is packed with care.",
+  "quests": [
+   {
+    "id": "wh-docker",
+    "enemy": "Barnaby, the Bear Who Packs Crates",
+    "topic": "Docker and CI/CD",
+    "covers": [
+     "Images and containers",
+     "Dockerfile",
+     "Layers and caching",
+     "docker compose",
+     "Continuous integration",
+     "Continuous delivery"
+    ],
+    "sprite": "golem",
+    "study": [
+     "An image is a read-only template; a container is a running instance of an image",
+     "A Dockerfile lists the steps: FROM, COPY, RUN, CMD",
+     "Each step is a cached layer: copy dependency files and install them before copying the rest of the code",
+     "docker compose starts several containers (app, database, cache) together from one file",
+     "CI runs tests on every push; CD ships every change that passes, automatically"
+    ],
+    "x": 24,
+    "y": 38,
+    "questions": [
+     {
+      "id": "wh-docker.1",
+      "type": "mcq",
+      "q": "What is the difference between an image and a container?",
+      "options": [
+       "An image is the template; a container is a running instance of it",
+       "They are the same thing",
+       "A container is a zipped image",
+       "Images run; containers are stored"
+      ]
+     },
+     {
+      "id": "wh-docker.2",
+      "type": "mcq",
+      "q": "Which Dockerfile line sets the base image?",
+      "options": [
+       "IMAGE python:3.12",
+       "FROM python:3.12-slim",
+       "BASE python",
+       "RUN python"
+      ]
+     },
+     {
+      "id": "wh-docker.3",
+      "type": "mcq",
+      "q": "Why copy requirements.txt and run pip install before copying the rest of the code?",
+      "options": [
+       "It makes the image larger",
+       "Docker requires that order",
+       "To hide the code",
+       "So the install layer stays cached when only the code changes"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "wh-docker.4",
+      "type": "mcq",
+      "q": "What is docker compose for?",
+      "options": [
+       "Signing commits",
+       "Compiling Python",
+       "Writing music",
+       "Running several related containers together, like an app with its database"
+      ]
+     },
+     {
+      "id": "wh-docker.5",
+      "type": "mcq",
+      "q": "What does continuous integration (CI) do?",
+      "options": [
+       "Builds and tests every change automatically as it is pushed",
+       "Backs up laptops",
+       "Writes the code for you",
+       "Deploys only once a year"
+      ]
+     },
+     {
+      "id": "wh-docker.6",
+      "type": "mcq",
+      "q": "Where should secrets like database passwords live?",
+      "options": [
+       "In the Dockerfile",
+       "In environment variables or a secrets manager, never in the image or the repository",
+       "In the image tag",
+       "In the README"
+      ]
+     },
+     {
+      "id": "wh-docker.7",
+      "type": "mcq",
+      "q": "A pipeline runs lint, then tests, then deploy. A test fails. What should happen?",
+      "options": [
+       "It deploys anyway",
+       "It deletes the tests",
+       "It retries forever",
+       "The pipeline stops and nothing is deployed"
+      ]
+     },
+     {
+      "id": "wh-docker.8",
+      "type": "mcq",
+      "q": "Why prefer a slim base image?",
+      "options": [
+       "It runs Python 2",
+       "It has more tools for debugging",
+       "Smaller downloads, faster starts and fewer packages that could have vulnerabilities",
+       "Docker requires it"
+      ]
+     },
+     {
+      "id": "wh-docker.x1",
+      "type": "mcq",
+      "q": "What does a multi-stage Docker build achieve?",
+      "options": [
+       "Makes images mutable",
+       "Runs several apps in one container",
+       "Build in a heavy stage, then copy only the result into a small runtime image",
+       "Builds images on several computers"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "wh-docker.x2",
+      "type": "mcq",
+      "q": "An image is unexpectedly huge. A good first command to see which layer is to blame?",
+      "options": [
+       "docker login",
+       "docker history <image>",
+       "docker ps -a",
+       "docker rm <image>"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "wh-docker.x3",
+      "type": "mcq",
+      "q": "How do you use a secret (like a private package token) during a build without leaving it in the image?",
+      "options": [
+       "Put it in the image label",
+       "A BuildKit secret mount (RUN --mount=type=secret …)",
+       "ENV TOKEN=… in the Dockerfile",
+       "COPY the token file and delete it in a later step"
+      ],
+      "level": "specialist"
+     }
+    ],
+    "critter": "Bear",
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "wh-k8s",
+    "enemy": "The Windmill Mice",
+    "topic": "Kubernetes",
+    "covers": [
+     "Pods",
+     "Deployments and ReplicaSets",
+     "Services",
+     "ConfigMaps and Secrets",
+     "Probes",
+     "kubectl"
+    ],
+    "sprite": "imp",
+    "study": [
+     "A Pod is the smallest unit: one or more containers that share network and storage",
+     "A Deployment keeps the desired number of Pod replicas running and rolls out new versions",
+     "A Service gives a stable name and address in front of changing Pods",
+     "ConfigMaps hold settings; Secrets hold sensitive values; both are passed in as env vars or files",
+     "Liveness probes restart stuck containers; readiness probes keep traffic away until a Pod is ready"
+    ],
+    "x": 42,
+    "y": 36,
+    "questions": [
+     {
+      "id": "wh-k8s.1",
+      "type": "mcq",
+      "q": "What is the smallest deployable unit in Kubernetes?",
+      "options": [
+       "A Namespace",
+       "A Pod",
+       "A Cluster",
+       "A Node"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "wh-k8s.2",
+      "type": "mcq",
+      "q": "What does a Deployment do?",
+      "options": [
+       "Stores files",
+       "Builds Docker images",
+       "Writes logs",
+       "Keeps the desired number of Pods running and rolls out updates"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "wh-k8s.3",
+      "type": "mcq",
+      "q": "Pods come and go with new IP addresses. How do other apps reach them reliably?",
+      "options": [
+       "By hard-coding Pod IPs",
+       "They cannot",
+       "Through a Service, which has a stable name and load-balances to the Pods",
+       "Through the Docker Hub"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "wh-k8s.4",
+      "type": "mcq",
+      "q": "What is a readiness probe for?",
+      "options": [
+       "To delete old Pods",
+       "To build the image",
+       "To send traffic to a Pod only once it is ready to serve",
+       "To restart the cluster"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "wh-k8s.5",
+      "type": "mcq",
+      "q": "Which command lists the Pods in the current namespace?",
+      "options": [
+       "k8s show pods",
+       "kubectl list pods",
+       "docker pods",
+       "kubectl get pods"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "wh-k8s.6",
+      "type": "mcq",
+      "q": "Where should an app's database password go in Kubernetes?",
+      "options": [
+       "The container image",
+       "A public ConfigMap",
+       "A Secret, mounted as an env var or a file",
+       "The Pod's name"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "wh-k8s.7",
+      "type": "mcq",
+      "q": "A Pod is in CrashLoopBackOff. What is the first useful step?",
+      "options": [
+       "Delete the cluster",
+       "Wait a week",
+       "Read its logs (kubectl logs) and events (kubectl describe)",
+       "Add more replicas"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "wh-k8s.8",
+      "type": "mcq",
+      "q": "You change replicas: 2 to replicas: 5 in a Deployment and apply it. What happens?",
+      "options": [
+       "All Pods are deleted",
+       "Kubernetes starts three more Pods to match the desired state",
+       "It creates five clusters",
+       "Nothing until you restart the cluster"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "wh-k8s.x1",
+      "type": "mcq",
+      "q": "A Deployment rolls out a new version with the default strategy. What happens?",
+      "options": [
+       "Nothing until you delete the old Pods",
+       "All Pods stop, then start again",
+       "Pods are replaced gradually (a rolling update), so the app keeps serving",
+       "The cluster restarts"
+      ]
+     },
+     {
+      "id": "wh-k8s.x2",
+      "type": "mcq",
+      "q": "Why run PostgreSQL in a StatefulSet rather than a plain Deployment?",
+      "options": [
+       "It avoids needing storage",
+       "Deployments cannot run databases at all",
+       "StatefulSets are faster",
+       "Each Pod keeps a stable name and its own persistent volume"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "wh-k8s.x3",
+      "type": "mcq",
+      "q": "What does Kubernetes RBAC control?",
+      "options": [
+       "Which image registry is used",
+       "The order Pods start",
+       "Who (users, service accounts) may do what to which resources",
+       "How much CPU a Pod uses"
+      ],
+      "level": "specialist"
+     }
+    ],
+    "critter": "YellowsBat",
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "wh-ops",
+    "enemy": "Kestrel, the Weather-Watcher",
+    "topic": "Observability and the cloud",
+    "covers": [
+     "Logs, metrics and traces",
+     "Alerts",
+     "Infrastructure as code",
+     "Managed services",
+     "Autoscaling",
+     "Rollbacks"
+    ],
+    "sprite": "wizard",
+    "study": [
+     "Logs tell what happened; metrics show numbers over time; traces follow one request through many services",
+     "Alert on symptoms users feel (errors, slow responses), not on every small blip",
+     "Infrastructure as code (Terraform, Pulumi, CloudFormation) makes servers reviewable and repeatable",
+     "Managed services (a hosted database, a queue) trade some control for far less upkeep",
+     "Deploy small changes often, and know how to roll back fast"
+    ],
+    "x": 13,
+    "y": 33,
+    "questions": [
+     {
+      "id": "wh-ops.1",
+      "type": "mcq",
+      "q": "Which tells you how one slow request travelled through five services?",
+      "options": [
+       "A single log line",
+       "A distributed trace",
+       "A CPU graph",
+       "The README"
+      ]
+     },
+     {
+      "id": "wh-ops.2",
+      "type": "mcq",
+      "q": "What makes a good alert?",
+      "options": [
+       "It fires on something users feel and someone can act on",
+       "It is sent only by email once a month",
+       "It fires on every warning",
+       "It fires every hour to be safe"
+      ]
+     },
+     {
+      "id": "wh-ops.3",
+      "type": "mcq",
+      "q": "Why write infrastructure as code?",
+      "options": [
+       "It removes the need for backups",
+       "Servers run faster",
+       "Changes are versioned, reviewed and repeatable",
+       "Clouds forbid the web console"
+      ]
+     },
+     {
+      "id": "wh-ops.4",
+      "type": "mcq",
+      "q": "What is a benefit of a managed database service?",
+      "options": [
+       "It cannot lose data, ever",
+       "The provider handles backups, patches and failover",
+       "It needs no schema",
+       "It is always free"
+      ]
+     },
+     {
+      "id": "wh-ops.5",
+      "type": "mcq",
+      "q": "A new release doubles the error rate. The safest first move?",
+      "options": [
+       "Wait and see",
+       "Roll back to the last good version, then investigate",
+       "Turn off monitoring",
+       "Deploy three more changes on top"
+      ]
+     },
+     {
+      "id": "wh-ops.6",
+      "type": "mcq",
+      "q": "What does autoscaling do?",
+      "options": [
+       "Resizes images",
+       "Adds or removes instances based on load",
+       "Writes tests",
+       "Makes code shorter"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "wh-ops.7",
+      "type": "mcq",
+      "q": "Structured logs (JSON with fields) are better than free text because…",
+      "options": [
+       "They are required by Python",
+       "They use fewer characters",
+       "They hide errors",
+       "They are easy to search, filter and count"
+      ]
+     },
+     {
+      "id": "wh-ops.8",
+      "type": "mcq",
+      "q": "Metrics like p95 latency mean…",
+      "options": [
+       "The average latency",
+       "95% of requests were faster than this value",
+       "The slowest request ever",
+       "95 requests per second"
+      ],
+      "level": "specialist"
+     }
+    ],
+    "critter": "Fish",
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "wh-llm",
+    "enemy": "Hoot, the Owl Who Predicts the Next Word",
+    "topic": "How LLMs work",
+    "covers": [
+     "Tokens",
+     "Next-token prediction",
+     "Context window",
+     "Temperature",
+     "Hallucinations",
+     "Embeddings and RAG"
+    ],
+    "sprite": "snake",
+    "study": [
+     "A large language model reads and writes tokens (pieces of words) and predicts the next one, again and again",
+     "The context window is everything it can see at once: instructions, documents and the chat so far",
+     "Temperature controls randomness: low is focused, high is varied",
+     "Models can state wrong things confidently (hallucinations); give them sources and check the output",
+     "Embeddings turn text into vectors so similar meanings sit close together; RAG retrieves relevant text and puts it in the prompt"
+    ],
+    "x": 54,
+    "y": 31,
+    "questions": [
+     {
+      "id": "wh-llm.1",
+      "type": "mcq",
+      "q": "At heart, what does a large language model do?",
+      "options": [
+       "Predicts the next token, over and over",
+       "Copies whole web pages",
+       "Runs a search engine",
+       "Looks answers up in a database"
+      ]
+     },
+     {
+      "id": "wh-llm.2",
+      "type": "mcq",
+      "q": "What is a token?",
+      "options": [
+       "A chunk of text, often part of a word, that the model reads and writes",
+       "A password",
+       "A single pixel",
+       "One whole sentence"
+      ]
+     },
+     {
+      "id": "wh-llm.3",
+      "type": "mcq",
+      "q": "What is the context window?",
+      "options": [
+       "The training dataset",
+       "The amount of text (in tokens) the model can consider at once",
+       "The browser window",
+       "A chat history saved forever"
+      ]
+     },
+     {
+      "id": "wh-llm.4",
+      "type": "mcq",
+      "q": "Lower temperature makes answers…",
+      "options": [
+       "Faster",
+       "Longer",
+       "More creative and random",
+       "More focused and predictable"
+      ]
+     },
+     {
+      "id": "wh-llm.5",
+      "type": "mcq",
+      "q": "A hallucination is when a model…",
+      "options": [
+       "Uses emojis",
+       "Refuses to answer",
+       "States something false with confidence",
+       "Answers slowly"
+      ]
+     },
+     {
+      "id": "wh-llm.6",
+      "type": "mcq",
+      "q": "What does RAG (retrieval-augmented generation) do?",
+      "options": [
+       "Generates images",
+       "Retrains the model on every question",
+       "Removes the context window",
+       "Finds relevant documents and puts them in the prompt so answers are grounded"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "wh-llm.7",
+      "type": "mcq",
+      "q": "Embeddings are useful because…",
+      "options": [
+       "Texts with similar meaning get vectors that are close together",
+       "They encrypt prompts",
+       "They count words",
+       "They compress files"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "wh-llm.8",
+      "type": "mcq",
+      "q": "A model trained a year ago is asked about last week's news without tools. It…",
+      "options": [
+       "Cannot know it, and may guess",
+       "Knows it from its weights",
+       "Downloads it secretly",
+       "Always refuses"
+      ]
+     }
+    ],
+    "critter": "Spirit2",
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "wh-ai",
+    "enemy": "Quill, the Robin With a Robot Friend",
+    "topic": "AI coding tools",
+    "covers": [
+     "Claude Code",
+     "OpenAI Codex",
+     "Project instruction files (CLAUDE.md, AGENTS.md)",
+     "Plan first",
+     "Reviewing AI code",
+     "Secrets and safety"
+    ],
+    "sprite": "slime",
+    "study": [
+     "Claude Code (Anthropic) and Codex (OpenAI) are coding agents: they read your repository, run commands and edit files",
+     "Project instruction files tell the agent your rules: CLAUDE.md for Claude Code, AGENTS.md for Codex and other tools",
+     "Ask for a plan before big changes; work in small steps and run the tests after each",
+     "Review every diff as if a new teammate wrote it: you are responsible for what you merge",
+     "Never paste secrets into prompts; be careful which commands an agent may run on its own"
+    ],
+    "x": 36,
+    "y": 28,
+    "questions": [
+     {
+      "id": "wh-ai.1",
+      "type": "mcq",
+      "q": "What makes a coding agent like Claude Code or Codex different from a chat window?",
+      "options": [
+       "It only answers trivia",
+       "It cannot see code",
+       "It can read the repository, run commands and edit files itself",
+       "It works only offline"
+      ]
+     },
+     {
+      "id": "wh-ai.2",
+      "type": "mcq",
+      "q": "Which file gives Claude Code your project's rules and context at the start of a session?",
+      "options": [
+       "Dockerfile",
+       "package.json",
+       "CLAUDE.md",
+       ".gitignore"
+      ]
+     },
+     {
+      "id": "wh-ai.3",
+      "type": "mcq",
+      "q": "Codex and several other agents read project instructions from…",
+      "options": [
+       ".codexrc.exe",
+       "AGENTS.md",
+       "agents.yaml in the home folder only",
+       "README.lock"
+      ]
+     },
+     {
+      "id": "wh-ai.4",
+      "type": "mcq",
+      "q": "Before asking an agent for a large refactor, a good habit is…",
+      "options": [
+       "Ask it to explain the code and propose a plan you agree on first",
+       "Skip version control",
+       "Let it change everything at once",
+       "Turn off the tests"
+      ]
+     },
+     {
+      "id": "wh-ai.5",
+      "type": "mcq",
+      "q": "The agent says \"all tests pass\". What do you do?",
+      "options": [
+       "Merge without looking",
+       "Ask it if it is sure and merge",
+       "Delete the tests",
+       "Look at the diff and the test run yourself before merging"
+      ]
+     },
+     {
+      "id": "wh-ai.6",
+      "type": "mcq",
+      "q": "Why work in small steps with an agent and commit often?",
+      "options": [
+       "Agents cannot write long files",
+       "Each step is easy to review, test and undo",
+       "It saves electricity",
+       "Git requires it"
+      ]
+     },
+     {
+      "id": "wh-ai.7",
+      "type": "mcq",
+      "q": "Which is the safest habit with an agent that can run shell commands?",
+      "options": [
+       "Disable all permission checks everywhere",
+       "Approve risky commands yourself and keep secrets out of prompts and logs",
+       "Give it production passwords for speed",
+       "Let it push to main unreviewed"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "wh-ai.8",
+      "type": "mcq",
+      "q": "An AI suggests a library you have never heard of. Before installing it you…",
+      "options": [
+       "Trust the name",
+       "Check it exists, is maintained and is the real package (not a look-alike)",
+       "Install it straight away",
+       "Copy it into your repo by hand"
+      ],
+      "level": "specialist"
+     },
+     {
+      "id": "wh-ai.x1",
+      "type": "mcq",
+      "q": "Some companies now allow AI assistants in coding interviews. What are they mostly looking at?",
+      "options": [
+       "How you break down the problem, check the AI's output and fix what it gets wrong",
+       "Whether you never type yourself",
+       "How fast you can paste code",
+       "Which AI brand you prefer"
+      ]
+     },
+     {
+      "id": "wh-ai.x2",
+      "type": "mcq",
+      "q": "An agent wrote 400 lines you do not fully understand, and the tests pass. Before merging you should…",
+      "options": [
+       "Ask it to add more lines",
+       "Merge: tests pass",
+       "Read it until you can explain it, and simplify what you cannot",
+       "Delete the tests"
+      ]
+     }
+    ],
+    "critter": "ButterflyBlue",
+    "write": [],
+    "deep": []
+   }
+  ],
+  "forges": [
+   {
+    "id": "wh-forge",
+    "name": "The Windmill Loft",
+    "x": 39,
+    "y": 42,
+    "challenges": [
+     {
+      "id": "whf-backoff",
+      "title": "Patience on the Wind",
+      "prompt": "When a call to another service fails, wait longer before each retry (exponential backoff).\n\nWrite `delays(base, attempts, cap)` returning the list of waits in seconds: base, base*2, base*4, … for `attempts` retries, but never more than `cap`.\n\ndelays(1, 5, 10) → [1, 2, 4, 8, 10]",
+      "starter": "def delays(base, attempts, cap):\n    pass\n",
+      "hint": "[min(cap, base * 2 ** i) for i in range(attempts)]"
+     },
+     {
+      "id": "whf-ready",
+      "title": "Counting the Windmills",
+      "prompt": "Each pod is a dict like {\"name\": \"mill-1\", \"phase\": \"Running\", \"ready\": [True, True]} where \"ready\" lists whether each container is ready.\n\nWrite `ready_pods(pods)` returning the sorted names of pods that are Running AND have every container ready (and at least one container).",
+      "starter": "def ready_pods(pods):\n    pass\n",
+      "hint": "Keep p when p[\"phase\"] == \"Running\" and p[\"ready\"] and all(p[\"ready\"]). Then sort the names."
+     }
+    ]
+   }
+  ],
+  "bosses": [
+   {
+    "id": "wh-hoot",
+    "name": "Professor Hoot",
+    "title": "the Owl Who Thinks Out Loud",
+    "sprite": "fw-owl",
+    "intro": "In the top of the tallest windmill an old owl reads three books at once and finishes your sentences. Mostly correctly. He would like to know whether you can tell when he is guessing.",
+    "pools": [
+     "wh-llm",
+     "wh-ai"
+    ],
+    "hard": [
+     {
+      "id": "wh-hoot.h1",
+      "type": "mcq",
+      "q": "An assistant invents a function that does not exist in your library. The best habit?",
+      "options": [
+       "Check the official docs or run the code before trusting it",
+       "Trust it: it sounded sure",
+       "Ask the same question louder",
+       "Raise the temperature"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "wh-hoot.h2",
+      "type": "mcq",
+      "q": "Your support bot should answer only from your help pages. Which approach fits?",
+      "options": [
+       "Set temperature to 2",
+       "Hope the model memorised them",
+       "Fine-tune on random internet text",
+       "Retrieve the relevant pages and put them in the prompt (RAG), telling it to say when the answer is not there"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "wh-hoot.h3",
+      "type": "mcq",
+      "q": "An agent proposes deleting a folder to \"clean up\". You should…",
+      "options": [
+       "Approve everything to save time",
+       "Read the command and approve it only if you understand and want it",
+       "Ignore it and let it continue",
+       "Give it admin rights everywhere"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "wh-hoot.h4",
+      "type": "order",
+      "q": "Order a good loop for building a feature with an AI coding agent.",
+      "lines": [
+       "Agree on a short plan",
+       "Ask it to read the relevant code and explain it",
+       "Commit, then take the next step",
+       "Implement one small step",
+       "Review the diff yourself",
+       "Run the tests"
+      ],
+      "tier": "hard"
+     }
+    ],
+    "hp": 140,
+    "hit": 18,
+    "x": 30,
+    "y": 33,
+    "field": true,
+    "brutal": []
+   },
+   {
+    "id": "wh-boss",
+    "name": "Captain Nimbus",
+    "title": "the Heron Who Steers the Clouds",
+    "sprite": "fw-heron",
+    "intro": "On the highest hill, where the windmills whisper, a grey heron in a captain's coat steers a fleet of cloud-ships full of crates. Nothing leaves the Heights without her nod, and she only nods at careful hands.",
+    "pools": [
+     "wh-docker",
+     "wh-k8s",
+     "wh-ops",
+     "wh-llm",
+     "wh-ai"
+    ],
+    "hard": [
+     {
+      "id": "wh-boss.h1",
+      "type": "mcq",
+      "q": "Every code change makes the Docker build reinstall all dependencies. The likely cause?",
+      "options": [
+       "The base image is too small",
+       "Dependencies always reinstall",
+       "The Dockerfile copies all the code before running pip install, breaking the layer cache",
+       "Docker has no cache"
+      ],
+      "level": "specialist",
+      "tier": "hard"
+     },
+     {
+      "id": "wh-boss.h2",
+      "type": "mcq",
+      "q": "A Pod starts, but traffic arrives before the app has loaded and users get errors. What is missing?",
+      "options": [
+       "More CPU",
+       "A readiness probe",
+       "A ConfigMap",
+       "A bigger image"
+      ],
+      "level": "specialist",
+      "tier": "hard"
+     },
+     {
+      "id": "wh-boss.h3",
+      "type": "mcq",
+      "q": "Which file describes a Kubernetes Deployment of 3 replicas?",
+      "options": [
+       "A YAML manifest with kind: Deployment and replicas: 3",
+       "A Dockerfile with REPLICAS 3",
+       "A .env file",
+       "A package.json script"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "wh-boss.h4",
+      "type": "mcq",
+      "q": "Users report slowness, but average latency looks fine. What should you check?",
+      "options": [
+       "Only the average",
+       "The number of commits",
+       "The p95 or p99 latency, and traces of the slow requests",
+       "The colour of the dashboard"
+      ],
+      "level": "specialist",
+      "tier": "hard"
+     },
+     {
+      "id": "wh-boss.h5",
+      "type": "mcq",
+      "q": "Where should your rule \"always run the tests before committing\" live so the coding agent follows it?",
+      "options": [
+       "In the Dockerfile",
+       "In the project's instruction file (CLAUDE.md or AGENTS.md)",
+       "Nowhere: agents know already",
+       "In a sticky note on your monitor"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "wh-boss.h6",
+      "type": "mcq",
+      "q": "A deploy broke checkout at 5 pm on Friday. The calmest professional move?",
+      "options": [
+       "Blame whoever deployed",
+       "Do nothing until Monday",
+       "Roll back, confirm checkout works, then write down what happened without blame",
+       "Debug in production all night"
+      ],
+      "tier": "hard"
+     }
+    ],
+    "hp": 200,
+    "hit": 22,
+    "x": 32,
+    "y": 5,
+    "brutal": []
+   }
+  ]
  }
 ]

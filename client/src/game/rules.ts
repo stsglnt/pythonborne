@@ -171,6 +171,13 @@ export function recordAnswer(s: SaveState, correct: boolean, embers = 0) {
 /** Death: carried embers drop where you fell (an older drop is lost), HP and flasks refill at the campfire. */
 export function die(s: SaveState, spot: { x: number; y: number }, region: string, camp: { x: number; y: number }) {
   s.stats.deaths++;
+  if (s.path === 'forest') {
+    // Hearthwood is gentle: you only nap by the hearth, and your embers stay in your pocket
+    s.hp = maxHp(s);
+    s.flasks = s.maxFlasks;
+    s.pos = { x: camp.x, y: camp.y - 1 };
+    return { dropped: 0, lostForever: 0 };
+  }
   const lost = s.drop?.embers ?? 0;
   s.drop = s.embers > 0 ? { x: spot.x, y: spot.y, embers: s.embers, region } : null;
   s.embers = 0;

@@ -7785,6 +7785,1037 @@
   "tests": "p = {\"input\": 3.0, \"output\": 15.0}\nassert cost({\"input\": 1_000_000, \"output\": 0}, p) == 3.0\nassert cost({\"input\": 0, \"output\": 2_000}, p) == 0.03\nassert cost({\"cache_read\": 1_000_000}, p) == 0.3\nassert cost({\"cache_write\": 1_000_000}, p) == 3.75\nassert cost({\"input\": 1000, \"output\": 500, \"cache_read\": 10000}, p) == 0.0135",
   "solution": "def cost(usage, price):\n    u = lambda k: usage.get(k, 0)\n    pi, po = price[\"input\"], price[\"output\"]\n    total = (u(\"input\") * pi + u(\"output\") * po + u(\"cache_read\") * pi * 0.1 + u(\"cache_write\") * pi * 1.25) / 1_000_000\n    return round(total, 6)\n"
  },
+ "hh-basics.1": {
+  "answer": 3,
+  "explain": "Index 0 is the first item of the list."
+ },
+ "hh-basics.2": {
+  "answer": 2,
+  "explain": "Negative indexes count from the end: -1 is the last item."
+ },
+ "hh-basics.3": {
+  "answer": 1,
+  "explain": "Only the f-string fills the braces; adding a str and an int raises a TypeError."
+ },
+ "hh-basics.4": {
+  "answer": 3,
+  "explain": "An empty list is falsy; a list with something in it is truthy, even if that something is 0."
+ },
+ "hh-basics.5": {
+  "answer": 3,
+  "explain": "range stops before its end value."
+ },
+ "hh-basics.6": {
+  "answer": 3,
+  "explain": "A single slash always gives a float. Use // for whole-number division."
+ },
+ "hh-basics.7": {
+  "answer": 3,
+  "explain": "None is a single object, so compare by identity with \"is\"."
+ },
+ "hh-basics.8": {
+  "answer": 2,
+  "explain": "len counts the characters of a string."
+ },
+ "hh-funcs.1": {
+  "answer": 1,
+  "explain": "get returns the default instead of raising."
+ },
+ "hh-funcs.2": {
+  "answer": 1,
+  "explain": "The comprehension doubles every item."
+ },
+ "hh-funcs.3": {
+  "answer": 2,
+  "explain": "items() yields (key, value) pairs."
+ },
+ "hh-funcs.4": {
+  "answer": 0,
+  "explain": "Catch it with try / except ValueError if the input comes from a user."
+ },
+ "hh-funcs.5": {
+  "answer": 1,
+  "explain": "Use basket=None and create the list inside the function."
+ },
+ "hh-funcs.6": {
+  "answer": 1,
+  "explain": "Every Python function returns something; by default it is None."
+ },
+ "hh-funcs.7": {
+  "answer": 3,
+  "explain": "Assigning to an existing key replaces its value."
+ },
+ "hh-funcs.8": {
+  "answer": 1,
+  "explain": "finally is for cleanup, like closing a file."
+ },
+ "hh-funcs.x1": {
+  "answer": 0,
+  "explain": "@functools.lru_cache is a decorator you can use today."
+ },
+ "hh-funcs.x2": {
+  "answer": 1,
+  "explain": "yield hands out one value at a time; the loop pulls them as needed."
+ },
+ "hh-funcs.x3": {
+  "answer": 2,
+  "explain": "Lazy evaluation: nothing is computed until asked for."
+ },
+ "hh-idioms.1": {
+  "answer": 2,
+  "explain": "Two projects can then need different versions of the same library."
+ },
+ "hh-idioms.2": {
+  "answer": 3,
+  "explain": "with uses a context manager to clean up."
+ },
+ "hh-idioms.3": {
+  "answer": 1,
+  "explain": "enumerate yields (index, item), starting at 0."
+ },
+ "hh-idioms.4": {
+  "answer": 3,
+  "explain": "Hints are for people and checkers, not for the interpreter."
+ },
+ "hh-idioms.5": {
+  "answer": 1,
+  "explain": "zip pairs items by position."
+ },
+ "hh-idioms.6": {
+  "answer": 3,
+  "explain": "While one task waits, the event loop runs another."
+ },
+ "hh-idioms.7": {
+  "answer": 0,
+  "explain": "pip install -r requirements.txt rebuilds the same environment."
+ },
+ "hh-idioms.8": {
+  "answer": 0,
+  "explain": "Functions and variables use snake_case; classes use CapWords."
+ },
+ "hh-idioms.x1": {
+  "answer": 3,
+  "explain": "For CPU-heavy work, use multiprocessing (or native extensions). Newer Python versions also offer an optional free-threaded build."
+ },
+ "hh-idioms.x2": {
+  "answer": 0,
+  "explain": "pytest finds test_*.py files and shows clear failure diffs."
+ },
+ "hh-idioms.x3": {
+  "answer": 1,
+  "explain": "Waiting is not working: async frees the worker while it waits."
+ },
+ "hh-langs.1": {
+  "answer": 1,
+  "explain": "Static typing catches many mistakes before the program runs."
+ },
+ "hh-langs.2": {
+  "answer": 3,
+  "explain": "Start one with the go keyword: go fetch(url)."
+ },
+ "hh-langs.3": {
+  "answer": 1,
+  "explain": "Go's motto: share memory by communicating."
+ },
+ "hh-langs.4": {
+  "answer": 1,
+  "explain": "Memory safety without a garbage collector."
+ },
+ "hh-langs.5": {
+  "answer": 3,
+  "explain": "value, err := doThing(); if err != nil { … }"
+ },
+ "hh-langs.6": {
+  "answer": 1,
+  "explain": "Option<T> is its cousin for \"a value or nothing\"."
+ },
+ "hh-langs.7": {
+  "answer": 3,
+  "explain": "Many fast Python tools (like Ruff or Pydantic's core) are written in Rust."
+ },
+ "hh-langs.8": {
+  "answer": 0,
+  "explain": "Go compiles to one static binary and has concurrency built in."
+ },
+ "hh-langs.x1": {
+  "answer": 1,
+  "explain": "Use context cancellation or close the channel so goroutines can exit."
+ },
+ "hh-langs.x2": {
+  "answer": 0,
+  "explain": "Often combined with a timeout or ctx.Done()."
+ },
+ "hh-langs.x3": {
+  "answer": 3,
+  "explain": "Arc shares ownership across threads; Mutex allows one writer at a time."
+ },
+ "hh-git.1": {
+  "answer": 1,
+  "explain": "Older guides use git checkout -b for the same thing."
+ },
+ "hh-git.2": {
+  "answer": 0,
+  "explain": "Review catches bugs and spreads knowledge."
+ },
+ "hh-git.3": {
+  "answer": 3,
+  "explain": "Edit the file, keep the right lines, remove the markers, then commit."
+ },
+ "hh-git.4": {
+  "answer": 1,
+  "explain": "Say what changed and why, in a short line."
+ },
+ "hh-git.5": {
+  "answer": 1,
+  "explain": "Do not rebase commits others already pulled: it rewrites history."
+ },
+ "hh-git.6": {
+  "answer": 0,
+  "explain": "fetch downloads; the second step combines."
+ },
+ "hh-git.7": {
+  "answer": 1,
+  "explain": "Be specific, suggest, and review the code, not the person."
+ },
+ "hh-git.8": {
+  "answer": 1,
+  "explain": "Secrets and generated files stay out of the repository."
+ },
+ "hh-git.x1": {
+  "answer": 3,
+  "explain": "Code comprehension rounds are becoming common."
+ },
+ "hh-git.x2": {
+  "answer": 0,
+  "explain": "git stash pop brings them back."
+ },
+ "hh-tangle.h1": {
+  "answer": 1,
+  "explain": "Conflicts are normal; read both sides and decide."
+ },
+ "hh-tangle.h2": {
+  "answer": 0,
+  "explain": "revert adds history instead of rewriting it."
+ },
+ "hh-tangle.h3": {
+  "answer": 3,
+  "explain": "Go returns errors as values; nil means no error."
+ },
+ "hh-tangle.h4": {
+  "explain": "Branch, commit, push, review, merge.",
+  "lines": [
+   "Create a branch for the change",
+   "Commit small steps with clear messages",
+   "Push and open a pull request",
+   "Answer review comments and update",
+   "Merge once approved and checks pass"
+  ]
+ },
+ "hh-boss.h1": {
+  "answer": 2,
+  "explain": "Both calls share the same default list: the classic mutable default trap."
+ },
+ "hh-boss.h2": {
+  "answer": 3,
+  "explain": "The second assignment replaces the value for \"snack\"."
+ },
+ "hh-boss.h3": {
+  "answer": 2,
+  "explain": "items[::4] takes every fourth item, starting at index 0."
+ },
+ "hh-boss.h4": {
+  "answer": 0,
+  "explain": "Ownership decides when memory is freed."
+ },
+ "hh-boss.h5": {
+  "answer": 3,
+  "explain": "Specific and kind beats vague or harsh."
+ },
+ "hh-boss.h6": {
+  "explain": "Start the counter, loop, check, add, return.",
+  "lines": [
+   "def ripe_count(berries):",
+   "    count = 0",
+   "    for b in berries:",
+   "        if b[\"ripe\"]:",
+   "            count += 1",
+   "    return count"
+  ]
+ },
+ "hhf-pantry": {
+  "tests": "assert count_items([]) == {}\nassert count_items([\"acorn\", \"berry\", \"acorn\"]) == {\"acorn\": 2, \"berry\": 1}\nassert count_items([\"nut\"] * 4) == {\"nut\": 4}",
+  "solution": "def count_items(items):\n    counts = {}\n    for item in items:\n        counts[item] = counts.get(item, 0) + 1\n    return counts\n"
+ },
+ "hhf-share": {
+  "tests": "assert share(10, 3) == (3, 1)\nassert share(9, 3) == (3, 0)\nassert share(2, 5) == (0, 2)\ntry:\n    share(4, 0)\n    assert False, \"should raise\"\nexcept ValueError:\n    pass",
+  "solution": "def share(berries, friends):\n    if friends == 0:\n        raise ValueError(\"nobody to share with\")\n    return divmod(berries, friends)\n"
+ },
+ "lm-react.1": {
+  "answer": 0,
+  "explain": "Components compose into the whole page."
+ },
+ "lm-react.2": {
+  "answer": 3,
+  "explain": "To change them, the parent changes its state and passes new props."
+ },
+ "lm-react.3": {
+  "answer": 3,
+  "explain": "const [count, setCount] = useState(0)."
+ },
+ "lm-react.4": {
+  "answer": 0,
+  "explain": "Stable keys keep state and focus attached to the right item."
+ },
+ "lm-react.5": {
+  "answer": 2,
+  "explain": "The last one calls setOpen during render, not on click."
+ },
+ "lm-react.6": {
+  "answer": 2,
+  "explain": "class is a reserved word in JavaScript, so JSX uses className."
+ },
+ "lm-react.7": {
+  "answer": 2,
+  "explain": "Both calls read the same old count. Use setCount(c => c + 1) to add twice."
+ },
+ "lm-react.8": {
+  "answer": 0,
+  "explain": "Plain JavaScript expressions inside braces."
+ },
+ "lm-react.x1": {
+  "answer": 2,
+  "explain": "These are the Rules of Hooks; the linter enforces them."
+ },
+ "lm-react.x2": {
+  "answer": 2,
+  "explain": "Server Components can fetch data directly but cannot use state or effects."
+ },
+ "lm-hooks.1": {
+  "answer": 3,
+  "explain": "In development, Strict Mode runs it twice on purpose to find missing cleanups."
+ },
+ "lm-hooks.2": {
+  "answer": 1,
+  "explain": "Cleanup runs before the next effect and on unmount."
+ },
+ "lm-hooks.3": {
+  "answer": 0,
+  "explain": "One source of truth."
+ },
+ "lm-hooks.4": {
+  "answer": 2,
+  "explain": "Themes, the signed-in user and locale are typical uses."
+ },
+ "lm-hooks.5": {
+  "answer": 0,
+  "explain": "List every value from the component that the effect reads."
+ },
+ "lm-hooks.6": {
+  "answer": 3,
+  "explain": "Measure first; memoising cheap work only adds noise."
+ },
+ "lm-hooks.7": {
+  "answer": 1,
+  "explain": "React state is the single source of truth for the field."
+ },
+ "lm-hooks.8": {
+  "answer": 1,
+  "explain": "Or use a data library (like TanStack Query) that handles it."
+ },
+ "lm-hooks.x1": {
+  "answer": 3,
+  "explain": "They handle caching, retries and race conditions for you."
+ },
+ "lm-hooks.x2": {
+  "answer": 1,
+  "explain": "Unlike other hooks, it can be called inside conditions."
+ },
+ "lm-hooks.x3": {
+  "answer": 0,
+  "explain": "Urgent updates (typing) win over transitions (filtering a big list)."
+ },
+ "lm-angular.1": {
+  "answer": 2,
+  "explain": "track tells Angular how to keep each item's identity."
+ },
+ "lm-angular.2": {
+  "answer": 2,
+  "explain": "Outputs go the other way: child to parent."
+ },
+ "lm-angular.3": {
+  "answer": 2,
+  "explain": "Keep components thin; move logic into services."
+ },
+ "lm-angular.4": {
+  "answer": 2,
+  "explain": "The injector creates and shares instances for you."
+ },
+ "lm-angular.5": {
+  "answer": 1,
+  "explain": "Standalone is the default in recent Angular versions."
+ },
+ "lm-angular.6": {
+  "answer": 0,
+  "explain": "Built-in control flow blocks replaced *ngIf in new code."
+ },
+ "lm-angular.7": {
+  "answer": 1,
+  "explain": "Data down, events up."
+ },
+ "lm-angular.8": {
+  "answer": 0,
+  "explain": "It shows the value as text and updates when it changes."
+ },
+ "lm-angular.x1": {
+  "answer": 1,
+  "explain": "output() is its counterpart for events."
+ },
+ "lm-angular.x2": {
+  "answer": 0,
+  "explain": "Less boilerplate, clearer dependencies."
+ },
+ "lm-signals.1": {
+  "answer": 1,
+  "explain": "Calling the signal reads it and tracks the dependency."
+ },
+ "lm-signals.2": {
+  "answer": 0,
+  "explain": "It is lazy and cached."
+ },
+ "lm-signals.3": {
+  "answer": 1,
+  "explain": "Observables are lazy; each subscription starts the request."
+ },
+ "lm-signals.4": {
+  "answer": 3,
+  "explain": "No forgotten subscriptions, no leaks."
+ },
+ "lm-signals.5": {
+  "answer": 0,
+  "explain": "switchMap keeps only the latest inner request."
+ },
+ "lm-signals.6": {
+  "answer": 0,
+  "explain": "update computes the next value from the current one."
+ },
+ "lm-signals.7": {
+  "answer": 2,
+  "explain": "Fewer checks, faster apps."
+ },
+ "lm-signals.8": {
+  "answer": 0,
+  "explain": "Handy for using HTTP results in signal-based templates."
+ },
+ "lm-signals.x1": {
+  "answer": 3,
+  "explain": "Smaller bundles and more predictable updates."
+ },
+ "lm-signals.x2": {
+  "answer": 0,
+  "explain": "Keep view state in signals (and update them immutably)."
+ },
+ "lm-signals.x3": {
+  "answer": 0,
+  "explain": "Signals and services cover a lot; reach for NgRx when the complexity is real."
+ },
+ "lm-tests.1": {
+  "answer": 0,
+  "explain": "They are cheap to run and pinpoint failures."
+ },
+ "lm-tests.2": {
+  "answer": 3,
+  "explain": "Slow but the closest to reality."
+ },
+ "lm-tests.3": {
+  "answer": 3,
+  "explain": "Test your code, not someone else's server."
+ },
+ "lm-tests.4": {
+  "answer": 0,
+  "explain": "Roles and names follow what the user sees and survive layout changes."
+ },
+ "lm-tests.5": {
+  "answer": 1,
+  "explain": "Fixed sleeps make tests slow and still flaky."
+ },
+ "lm-tests.6": {
+  "answer": 3,
+  "explain": "Web-first assertions retry until the condition holds or time runs out."
+ },
+ "lm-tests.7": {
+  "answer": 1,
+  "explain": "Flaky tests teach people to ignore red builds."
+ },
+ "lm-tests.8": {
+  "answer": 0,
+  "explain": "Record traces on failure in CI and open them locally."
+ },
+ "lm-tests.x1": {
+  "answer": 0,
+  "explain": "Custom fixtures keep tests short and isolated."
+ },
+ "lm-tests.x2": {
+  "answer": 1,
+  "explain": "Each test still gets its own fresh context."
+ },
+ "lm-tests.x3": {
+  "answer": 3,
+  "explain": "Use retries as a signal, and fix what they reveal."
+ },
+ "lm-flaky.h1": {
+  "answer": 0,
+  "explain": "Auto-waiting removes the race."
+ },
+ "lm-flaky.h2": {
+  "answer": 2,
+  "explain": "Isolate each test's data."
+ },
+ "lm-flaky.h3": {
+  "answer": 3,
+  "explain": "Return () => clearInterval(id) from the effect."
+ },
+ "lm-flaky.h4": {
+  "explain": "Arrange, act, assert.",
+  "lines": [
+   "Arrange: open the page with known test data",
+   "Act: fill the form by role and label",
+   "Act: click \"Save\"",
+   "Assert: expect the success message to be visible"
+  ]
+ },
+ "lm-boss.h1": {
+  "answer": 0,
+  "explain": "Use a stable id from the data."
+ },
+ "lm-boss.h2": {
+  "answer": 1,
+  "explain": "Updater functions see the latest pending value."
+ },
+ "lm-boss.h3": {
+  "answer": 3,
+  "explain": "computed is lazy and memoised."
+ },
+ "lm-boss.h4": {
+  "answer": 3,
+  "explain": "Wait for a pause, and cancel stale requests."
+ },
+ "lm-boss.h5": {
+  "answer": 2,
+  "explain": "Labels are what users see."
+ },
+ "lm-boss.h6": {
+  "answer": 0,
+  "explain": "One source of truth, in any framework."
+ },
+ "lmf-cart": {
+  "tests": "assert(basketTotal([]) === 0, \"empty basket is 0\");\nassert(basketTotal([{ name: \"jam\", price: 2.5, qty: 2 }, { name: \"bun\", price: 1.2, qty: 1 }]) === 6.2, \"jam and bun\");\nassert(basketTotal([{ name: \"pear\", price: 0.1, qty: 3 }]) === 0.3, \"rounded to cents\");",
+  "solution": "function basketTotal(items) {\n  const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);\n  return Math.round(total * 100) / 100;\n}\n"
+ },
+ "lmf-group": {
+  "tests": "assert(eq(groupBy([], \"k\"), {}), \"empty\");\nconst g = groupBy([{ k: \"a\", n: 1 }, { k: \"b\", n: 2 }, { k: \"a\", n: 3 }], \"k\");\nassert(eq(g, { a: [{ k: \"a\", n: 1 }, { k: \"a\", n: 3 }], b: [{ k: \"b\", n: 2 }] }), \"grouped in order: \" + JSON.stringify(g));",
+  "solution": "function groupBy(items, key) {\n  const out = {};\n  for (const item of items) (out[item[key]] ??= []).push(item);\n  return out;\n}\n"
+ },
+ "rc-sql.1": {
+  "answer": 2,
+  "explain": "SELECT … FROM … WHERE … is the basic shape."
+ },
+ "rc-sql.2": {
+  "answer": 1,
+  "explain": "orders.customer_id → customers.id, for example."
+ },
+ "rc-sql.3": {
+  "answer": 1,
+  "explain": "INNER JOIN would drop customers without orders."
+ },
+ "rc-sql.4": {
+  "answer": 0,
+  "explain": "Anything = NULL is unknown, so it never matches."
+ },
+ "rc-sql.5": {
+  "answer": 1,
+  "explain": "GROUP BY makes one row per customer."
+ },
+ "rc-sql.6": {
+  "answer": 0,
+  "explain": "HAVING COUNT(*) > 5 keeps only big groups."
+ },
+ "rc-sql.7": {
+  "answer": 3,
+  "explain": "It identifies the row."
+ },
+ "rc-sql.8": {
+  "answer": 2,
+  "explain": "cursor.execute(\"… WHERE id = %s\", (user_id,))."
+ },
+ "rc-sql.x1": {
+  "answer": 2,
+  "explain": "Both are serious: be sure of what you remove."
+ },
+ "rc-sql.x2": {
+  "answer": 3,
+  "explain": "Denormalise later, on purpose, for read speed."
+ },
+ "rc-pg.1": {
+  "answer": 0,
+  "explain": "Measure, then index the column you filter by."
+ },
+ "rc-pg.2": {
+  "answer": 3,
+  "explain": "Every write must update every index."
+ },
+ "rc-pg.3": {
+  "answer": 1,
+  "explain": "Atomicity, the A in ACID."
+ },
+ "rc-pg.4": {
+  "answer": 3,
+  "explain": "Join the authors or load them in one batch."
+ },
+ "rc-pg.5": {
+  "answer": 2,
+  "explain": "Look for sequential scans on big tables."
+ },
+ "rc-pg.6": {
+  "answer": 2,
+  "explain": "The same steps run locally, in tests and in production."
+ },
+ "rc-pg.7": {
+  "answer": 3,
+  "explain": "GIN indexes make JSONB queries fast."
+ },
+ "rc-pg.8": {
+  "answer": 3,
+  "explain": "Pools also cap how many connections hit the database."
+ },
+ "rc-pg.x1": {
+  "answer": 3,
+  "explain": "SERIALIZABLE is the strongest; apps must retry on serialization failures."
+ },
+ "rc-pg.x2": {
+  "answer": 1,
+  "explain": "Readers do not block writers, and writers do not block readers."
+ },
+ "rc-pg.x3": {
+  "answer": 0,
+  "explain": "Very long transactions can stop it from cleaning up."
+ },
+ "rc-cache.1": {
+  "answer": 1,
+  "explain": "Memory reads take far less time than disk reads."
+ },
+ "rc-cache.2": {
+  "answer": 1,
+  "explain": "SET weather \"sunny\" EX 600 lives for ten minutes."
+ },
+ "rc-cache.3": {
+  "answer": 3,
+  "explain": "The next read is a hit."
+ },
+ "rc-cache.4": {
+  "answer": 1,
+  "explain": "Delete or refresh the cache key when you write."
+ },
+ "rc-cache.5": {
+  "answer": 1,
+  "explain": "ZADD and ZRANGE keep members ordered by score."
+ },
+ "rc-cache.6": {
+  "answer": 2,
+  "explain": "Choose by how you read and write the data."
+ },
+ "rc-cache.7": {
+  "answer": 2,
+  "explain": "Fix with locking, early refresh or a little random jitter on TTLs."
+ },
+ "rc-cache.8": {
+  "answer": 1,
+  "explain": "Its INCR and EXPIRE make counters easy."
+ },
+ "rc-queues.1": {
+  "answer": 3,
+  "explain": "Decoupling: each side works at its own pace."
+ },
+ "rc-queues.2": {
+  "answer": 3,
+  "explain": "Unacked messages are redelivered if the consumer dies."
+ },
+ "rc-queues.3": {
+  "answer": 1,
+  "explain": "Partitions let a topic scale across brokers."
+ },
+ "rc-queues.4": {
+  "answer": 1,
+  "explain": "Ordering is guaranteed within a partition."
+ },
+ "rc-queues.5": {
+  "answer": 1,
+  "explain": "Record processed ids or use upserts."
+ },
+ "rc-queues.6": {
+  "answer": 1,
+  "explain": "Do not let one bad message block everything behind it."
+ },
+ "rc-queues.7": {
+  "answer": 0,
+  "explain": "A log is history; a queue is a to-do list."
+ },
+ "rc-queues.8": {
+  "answer": 2,
+  "explain": "Add consumers (up to the number of partitions) to scale."
+ },
+ "rc-queues.x1": {
+  "answer": 1,
+  "explain": "ZooKeeper mode has been phased out."
+ },
+ "rc-queues.x2": {
+  "answer": 0,
+  "explain": "In-sync replicas (ISR) are the copies that are up to date."
+ },
+ "rc-queues.x3": {
+  "answer": 0,
+  "explain": "A small prefetch spreads work fairly between workers."
+ },
+ "rc-design.1": {
+  "answer": 1,
+  "explain": "GET is safe: it should never change data."
+ },
+ "rc-design.2": {
+  "answer": 0,
+  "explain": "It is the client's mistake, so a 4xx."
+ },
+ "rc-design.3": {
+  "answer": 0,
+  "explain": "500 means the problem is on the server."
+ },
+ "rc-design.4": {
+  "answer": 0,
+  "explain": "Keep sessions in a shared store, not in memory."
+ },
+ "rc-design.5": {
+  "answer": 2,
+  "explain": "Microservices add network, deployment and debugging costs."
+ },
+ "rc-design.6": {
+  "answer": 1,
+  "explain": "Return 429 Too Many Requests when the limit is hit."
+ },
+ "rc-design.7": {
+  "answer": 3,
+  "explain": "Separation of concerns."
+ },
+ "rc-design.8": {
+  "answer": 2,
+  "explain": "PUT replaces; repeating it leaves the same result."
+ },
+ "rc-design.x1": {
+  "answer": 0,
+  "explain": "Talk through choices out loud."
+ },
+ "rc-design.x2": {
+  "answer": 3,
+  "explain": "Caching at the edge."
+ },
+ "rc-croak.h1": {
+  "answer": 3,
+  "explain": "At-least-once delivery needs idempotent work."
+ },
+ "rc-croak.h2": {
+  "answer": 0,
+  "explain": "Same key, same partition, same order."
+ },
+ "rc-croak.h3": {
+  "answer": 1,
+  "explain": "Invalidate on write; keep the TTL as a safety net."
+ },
+ "rc-croak.h4": {
+  "explain": "Cache first, database on a miss, then fill the cache.",
+  "lines": [
+   "Look up the key in the cache",
+   "On a hit, return the cached value",
+   "On a miss, read from the database",
+   "Store the result in the cache with a TTL",
+   "Return the value"
+  ]
+ },
+ "rc-boss.h1": {
+  "answer": 2,
+  "explain": "LEFT JOIN, then keep the rows that found no match."
+ },
+ "rc-boss.h2": {
+  "answer": 2,
+  "explain": "Wrap both in BEGIN … COMMIT."
+ },
+ "rc-boss.h3": {
+  "answer": 1,
+  "explain": "A composite index is used from its leftmost column."
+ },
+ "rc-boss.h4": {
+  "answer": 1,
+  "explain": "Stateless services scale out."
+ },
+ "rc-boss.h5": {
+  "answer": 2,
+  "explain": "Logs are for history and fan-out."
+ },
+ "rc-boss.h6": {
+  "answer": 0,
+  "explain": "Tell the client to slow down, and when to try again."
+ },
+ "rcf-lru": {
+  "tests": "s = Shelf(2)\ns.put(\"jam\", 1)\ns.put(\"honey\", 2)\nassert s.get(\"jam\") == 1\ns.put(\"nuts\", 3)\nassert s.get(\"honey\") is None, \"honey was least recently used\"\nassert s.get(\"jam\") == 1 and s.get(\"nuts\") == 3\ns.put(\"jam\", 9)\nassert s.get(\"jam\") == 9\nassert s.get(\"missing\") is None",
+  "solution": "class Shelf:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.d = {}\n\n    def get(self, key):\n        if key not in self.d:\n            return None\n        value = self.d.pop(key)\n        self.d[key] = value\n        return value\n\n    def put(self, key, value):\n        self.d.pop(key, None)\n        self.d[key] = value\n        if len(self.d) > self.capacity:\n            del self.d[next(iter(self.d))]\n"
+ },
+ "rcf-ferry": {
+  "tests": "assert deliver([]) == 0\nassert deliver([{\"id\": \"a\", \"acorns\": 2}, {\"id\": \"a\", \"acorns\": 2}, {\"id\": \"b\", \"acorns\": 1}]) == 3\nassert deliver([{\"id\": \"x\", \"acorns\": 5}] * 4) == 5",
+  "solution": "def deliver(notes):\n    seen = set()\n    total = 0\n    for note in notes:\n        if note[\"id\"] in seen:\n            continue\n        seen.add(note[\"id\"])\n        total += note[\"acorns\"]\n    return total\n"
+ },
+ "wh-docker.1": {
+  "answer": 0,
+  "explain": "Many containers can run from one image."
+ },
+ "wh-docker.2": {
+  "answer": 1,
+  "explain": "Every Dockerfile starts from something."
+ },
+ "wh-docker.3": {
+  "answer": 3,
+  "explain": "Rebuilds then take seconds, not minutes."
+ },
+ "wh-docker.4": {
+  "answer": 3,
+  "explain": "One docker-compose.yml, one command."
+ },
+ "wh-docker.5": {
+  "answer": 0,
+  "explain": "Problems show up minutes after they are made."
+ },
+ "wh-docker.6": {
+  "answer": 1,
+  "explain": "Images and repos get shared; secrets must not travel with them."
+ },
+ "wh-docker.7": {
+  "answer": 3,
+  "explain": "The pipeline is a safety gate."
+ },
+ "wh-docker.8": {
+  "answer": 2,
+  "explain": "Ship only what the app needs."
+ },
+ "wh-docker.x1": {
+  "answer": 2,
+  "explain": "Compilers and test tools never reach production."
+ },
+ "wh-docker.x2": {
+  "answer": 1,
+  "explain": "Then fix the step that adds the weight."
+ },
+ "wh-docker.x3": {
+  "answer": 1,
+  "explain": "A later delete still leaves it in an earlier layer."
+ },
+ "wh-k8s.1": {
+  "answer": 1,
+  "explain": "A Pod wraps one or more containers."
+ },
+ "wh-k8s.2": {
+  "answer": 3,
+  "explain": "You declare the state; Kubernetes makes it so."
+ },
+ "wh-k8s.3": {
+  "answer": 2,
+  "explain": "Service names resolve through cluster DNS."
+ },
+ "wh-k8s.4": {
+  "answer": 2,
+  "explain": "A liveness probe, by contrast, restarts a stuck container."
+ },
+ "wh-k8s.5": {
+  "answer": 3,
+  "explain": "kubectl describe pod <name> shows the details and events."
+ },
+ "wh-k8s.6": {
+  "answer": 2,
+  "explain": "Secrets are only base64-encoded by default, so restrict who can read them."
+ },
+ "wh-k8s.7": {
+  "answer": 2,
+  "explain": "The container keeps starting and crashing; the logs say why."
+ },
+ "wh-k8s.8": {
+  "answer": 1,
+  "explain": "Declarative: describe the goal, the controller does the rest."
+ },
+ "wh-k8s.x1": {
+  "answer": 2,
+  "explain": "kubectl rollout undo goes back if it goes wrong."
+ },
+ "wh-k8s.x2": {
+  "answer": 3,
+  "explain": "Stateful apps need stable identity and storage."
+ },
+ "wh-k8s.x3": {
+  "answer": 2,
+  "explain": "Give each workload the least access it needs."
+ },
+ "wh-ops.1": {
+  "answer": 1,
+  "explain": "Traces link the spans of one request."
+ },
+ "wh-ops.2": {
+  "answer": 0,
+  "explain": "Noisy alerts get ignored."
+ },
+ "wh-ops.3": {
+  "answer": 2,
+  "explain": "terraform plan shows what will change before it does."
+ },
+ "wh-ops.4": {
+  "answer": 1,
+  "explain": "You still own your data model and your queries."
+ },
+ "wh-ops.5": {
+  "answer": 1,
+  "explain": "Restore service first, find the cause second."
+ },
+ "wh-ops.6": {
+  "answer": 1,
+  "explain": "In Kubernetes, the HorizontalPodAutoscaler does this for Pods."
+ },
+ "wh-ops.7": {
+  "answer": 3,
+  "explain": "Filter by user_id or request_id in seconds."
+ },
+ "wh-ops.8": {
+  "answer": 1,
+  "explain": "Percentiles show the experience of slower users that averages hide."
+ },
+ "wh-llm.1": {
+  "answer": 0,
+  "explain": "Writing an answer is a loop of next-token guesses."
+ },
+ "wh-llm.2": {
+  "answer": 0,
+  "explain": "In English, one token is roughly four characters."
+ },
+ "wh-llm.3": {
+  "answer": 1,
+  "explain": "Long chats and big documents share the same window."
+ },
+ "wh-llm.4": {
+  "answer": 3,
+  "explain": "Good for extraction; higher suits brainstorming."
+ },
+ "wh-llm.5": {
+  "answer": 2,
+  "explain": "Fluent is not the same as true."
+ },
+ "wh-llm.6": {
+  "answer": 3,
+  "explain": "Fresh, private knowledge without retraining."
+ },
+ "wh-llm.7": {
+  "answer": 0,
+  "explain": "That is how semantic search works."
+ },
+ "wh-llm.8": {
+  "answer": 0,
+  "explain": "Give it a search tool or the article."
+ },
+ "wh-ai.1": {
+  "answer": 2,
+  "explain": "It acts in your project, so give it rules and check its work."
+ },
+ "wh-ai.2": {
+  "answer": 2,
+  "explain": "Keep it short: commands, conventions, gotchas."
+ },
+ "wh-ai.3": {
+  "answer": 1,
+  "explain": "A shared, plain Markdown convention."
+ },
+ "wh-ai.4": {
+  "answer": 0,
+  "explain": "Plan, then small steps, then verify."
+ },
+ "wh-ai.5": {
+  "answer": 3,
+  "explain": "You own what ships."
+ },
+ "wh-ai.6": {
+  "answer": 1,
+  "explain": "A bad step is one revert away."
+ },
+ "wh-ai.7": {
+  "answer": 1,
+  "explain": "Trust, but keep a hand on the brakes."
+ },
+ "wh-ai.8": {
+  "answer": 1,
+  "explain": "Models sometimes invent package names; attackers register look-alikes."
+ },
+ "wh-ai.x1": {
+  "answer": 0,
+  "explain": "Judgment and verification are the skill."
+ },
+ "wh-ai.x2": {
+  "answer": 2,
+  "explain": "If you cannot explain it, you cannot maintain it."
+ },
+ "wh-hoot.h1": {
+  "answer": 0,
+  "explain": "Verify, then use."
+ },
+ "wh-hoot.h2": {
+  "answer": 3,
+  "explain": "Ground answers in your own sources."
+ },
+ "wh-hoot.h3": {
+  "answer": 1,
+  "explain": "Destructive commands deserve a human look."
+ },
+ "wh-hoot.h4": {
+  "explain": "Explore, plan, code, test, review, commit.",
+  "lines": [
+   "Ask it to read the relevant code and explain it",
+   "Agree on a short plan",
+   "Implement one small step",
+   "Run the tests",
+   "Review the diff yourself",
+   "Commit, then take the next step"
+  ]
+ },
+ "wh-boss.h1": {
+  "answer": 2,
+  "explain": "Copy the dependency file first, install, then copy the code."
+ },
+ "wh-boss.h2": {
+  "answer": 1,
+  "explain": "Readiness keeps the Pod out of the Service until it is ready."
+ },
+ "wh-boss.h3": {
+  "answer": 0,
+  "explain": "kubectl apply -f deployment.yaml."
+ },
+ "wh-boss.h4": {
+  "answer": 2,
+  "explain": "Averages hide the slow tail."
+ },
+ "wh-boss.h5": {
+  "answer": 1,
+  "explain": "Agents read those files at the start of every session."
+ },
+ "wh-boss.h6": {
+  "answer": 2,
+  "explain": "Restore first; learn in a blameless review."
+ },
+ "whf-backoff": {
+  "tests": "assert delays(1, 5, 10) == [1, 2, 4, 8, 10]\nassert delays(0.5, 3, 100) == [0.5, 1.0, 2.0]\nassert delays(3, 0, 10) == []\nassert delays(5, 3, 5) == [5, 5, 5]",
+  "solution": "def delays(base, attempts, cap):\n    return [min(cap, base * 2 ** i) for i in range(attempts)]\n"
+ },
+ "whf-ready": {
+  "tests": "pods = [\n    {\"name\": \"mill-2\", \"phase\": \"Running\", \"ready\": [True, True]},\n    {\"name\": \"mill-1\", \"phase\": \"Running\", \"ready\": [True]},\n    {\"name\": \"mill-3\", \"phase\": \"Running\", \"ready\": [True, False]},\n    {\"name\": \"mill-4\", \"phase\": \"Pending\", \"ready\": [True]},\n    {\"name\": \"mill-5\", \"phase\": \"Running\", \"ready\": []},\n]\nassert ready_pods(pods) == [\"mill-1\", \"mill-2\"]\nassert ready_pods([]) == []",
+  "solution": "def ready_pods(pods):\n    return sorted(p[\"name\"] for p in pods if p[\"phase\"] == \"Running\" and p[\"ready\"] and all(p[\"ready\"]))\n"
+ },
  "lg.q1": {
   "answer": 3,
   "explain": "print became a function in Python 3, so it needs parentheses (and gained sep=, end= and file=)."
@@ -9305,5 +10336,197 @@
  "sx-ai-dream.h6": {
   "answer": 1,
   "explain": "No single layer is perfect."
+ },
+ "sx-fw-kettle.q1": {
+  "answer": 0,
+  "explain": "Too little sleep hurts memory, mood and focus."
+ },
+ "sx-fw-kettle.q2": {
+  "answer": 1,
+  "explain": "A break or a \"rubber duck\" often unsticks the mind."
+ },
+ "sx-fw-kettle.q3": {
+  "answer": 3,
+  "explain": "Recommended by eye doctors to ease screen strain."
+ },
+ "sx-fw-kettle.q4": {
+  "answer": 3,
+  "explain": "Named after a tomato-shaped kitchen timer."
+ },
+ "sx-fw-kettle.q5": {
+  "answer": 1,
+  "explain": "Even 10 to 15 minutes helps."
+ },
+ "sx-fw-kettle.q6": {
+  "answer": 1,
+  "explain": "A sustainable pace beats a sprint that never ends."
+ },
+ "sx-fw-kettle.q7": {
+  "answer": 2,
+  "explain": "Seniors ask for help too; they just do it sooner."
+ },
+ "sx-fw-kettle.q8": {
+  "answer": 3,
+  "explain": "Brisk walks count."
+ },
+ "sx-fw-kettle.h1": {
+  "answer": 3,
+  "explain": "Notice it early, talk about it, and rest."
+ },
+ "sx-fw-kettle.h2": {
+  "answer": 2,
+  "explain": "Use your energy where it counts."
+ },
+ "sx-fw-kettle.h3": {
+  "answer": 0,
+  "explain": "It keeps one bug from eating a whole day."
+ },
+ "sx-fw-kettle.h4": {
+  "answer": 2,
+  "explain": "Stepping away is part of thinking."
+ },
+ "sx-fw-door.q1": {
+  "answer": 0,
+  "explain": "People make mistakes; systems should catch them."
+ },
+ "sx-fw-door.q2": {
+  "answer": 1,
+  "explain": "Teams learn faster when mistakes can be said out loud."
+ },
+ "sx-fw-door.q3": {
+  "answer": 0,
+  "explain": "Good onboarding pays back for years."
+ },
+ "sx-fw-door.q4": {
+  "answer": 3,
+  "explain": "Review the work, respect the worker."
+ },
+ "sx-fw-door.q5": {
+  "answer": 2,
+  "explain": "The best docs are the ones that exist."
+ },
+ "sx-fw-door.q6": {
+  "answer": 0,
+  "explain": "Curiosity before conviction."
+ },
+ "sx-fw-door.q7": {
+  "answer": 0,
+  "explain": "Accessibility is part of quality."
+ },
+ "sx-fw-door.q8": {
+  "answer": 1,
+  "explain": "Appreciation keeps teams kind."
+ },
+ "sx-fw-door.h1": {
+  "answer": 2,
+  "explain": "Fix the guard rails, not the human."
+ },
+ "sx-fw-door.h2": {
+  "answer": 2,
+  "explain": "Different people share ideas in different ways."
+ },
+ "sx-fw-door.h3": {
+  "answer": 2,
+  "explain": "Web Content Accessibility Guidelines, from the W3C."
+ },
+ "sx-fw-door.h4": {
+  "answer": 2,
+  "explain": "Text loses tone; a quick chat restores it."
+ },
+ "sx-fw-ledger.q1": {
+  "answer": 0,
+  "explain": "The phantoms in this game work the same way."
+ },
+ "sx-fw-ledger.q2": {
+  "answer": 1,
+  "explain": "Researchers call it the testing effect, or retrieval practice."
+ },
+ "sx-fw-ledger.q3": {
+  "answer": 1,
+  "explain": "Small, hard, focused steps."
+ },
+ "sx-fw-ledger.q4": {
+  "answer": 2,
+  "explain": "Gaps show up the moment you explain."
+ },
+ "sx-fw-ledger.q5": {
+  "answer": 1,
+  "explain": "Official docs match the current version."
+ },
+ "sx-fw-ledger.q6": {
+  "answer": 3,
+  "explain": "Breadth to collaborate, depth to deliver."
+ },
+ "sx-fw-ledger.q7": {
+  "answer": 3,
+  "explain": "Concrete stories beat vague claims."
+ },
+ "sx-fw-ledger.q8": {
+  "answer": 3,
+  "explain": "Future you will thank present you."
+ },
+ "sx-fw-ledger.h1": {
+  "answer": 2,
+  "explain": "Spacing beats cramming."
+ },
+ "sx-fw-ledger.h2": {
+  "answer": 1,
+  "explain": "Desirable difficulty."
+ },
+ "sx-fw-ledger.h3": {
+  "answer": 2,
+  "explain": "Finished and slightly hard beats huge and abandoned."
+ },
+ "sx-fw-ledger.h4": {
+  "answer": 0,
+  "explain": "Interviewers value honest problem-solving."
+ },
+ "sx-fw-lighthouse.q1": {
+  "answer": 2,
+  "explain": "Reused passwords fall together when one site leaks."
+ },
+ "sx-fw-lighthouse.q2": {
+  "answer": 3,
+  "explain": "Turn it on for email and code hosting first."
+ },
+ "sx-fw-lighthouse.q3": {
+  "answer": 1,
+  "explain": "Urgency is a classic phishing trick."
+ },
+ "sx-fw-lighthouse.q4": {
+  "answer": 1,
+  "explain": "Less access, smaller accidents."
+ },
+ "sx-fw-lighthouse.q5": {
+  "answer": 2,
+  "explain": "And test that you can restore them."
+ },
+ "sx-fw-lighthouse.q6": {
+  "answer": 2,
+  "explain": "Bots scan public repos for keys within minutes."
+ },
+ "sx-fw-lighthouse.q7": {
+  "answer": 3,
+  "explain": "Tools like Dependabot help."
+ },
+ "sx-fw-lighthouse.q8": {
+  "answer": 3,
+  "explain": "Even you should not be able to read them."
+ },
+ "sx-fw-lighthouse.h1": {
+  "answer": 0,
+  "explain": "Shared accounts break auditing and trust."
+ },
+ "sx-fw-lighthouse.h2": {
+  "answer": 0,
+  "explain": "Reproducible builds remove surprises."
+ },
+ "sx-fw-lighthouse.h3": {
+  "answer": 2,
+  "explain": "Data minimisation: less to leak, less to protect."
+ },
+ "sx-fw-lighthouse.h4": {
+  "answer": 3,
+  "explain": "Untested backups are hopes, not backups."
  }
 }

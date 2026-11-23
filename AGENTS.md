@@ -54,6 +54,7 @@ Then play-test the changed feature in a browser (`npm run dev`) and check the co
 - The Angular path contains **no Python** anywhere (text, tips, forges, help screens). Its forges are plain JavaScript (Web Worker). No TypeScript forges, no write-it-yourself questions there.
 - Inspiration from Elden Ring / Dark Souls / Bloodborne is welcome, but **never copy their names**, characters or text. Invent original names in the same spirit.
 - Facts in chest tips and lore must be real: research them, don't invent history.
+- **Hearthwood** (`forest`, `content/forest/`) is a separate, gentle game, not a souls-like path: no brutal sets, no poison lakes, no write-it-yourself questions, cosy wording ("befriend", "nap"). Keep its question mix and topics in line with `docs/hearthwood-matrix.md` and `content/forest/matrix.ts` (the in-game Skills Map); every camp must appear there. Life tips must be well-established advice.
 - Third-party art: only CC0 / properly licensed (currently the Ninja Adventure pack, licence in `client/src/art/`). Everything else is procedural pixel art in code.
 - Difficulty is hidden from the player: never reveal scaling rules in game text. Spoilers for hidden places go only in `SPOILERS.md`.
 

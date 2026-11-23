@@ -21,6 +21,11 @@ const THEMES: Record<string, Theme> = {
   caverns: { sky: ['#06121e', '#1a3a5a'], far: '#12304a', mid: '#2a5a7a', ground: '#9ac8e0', groundD: '#5a8aa8', accent: '#e8f8ff', hazard: '#9ac8e0', hazardD: '#4a7898', coin: '#60e0ff', label: 'replicas' },
   factory: { sky: ['#140806', '#3a1a0e'], far: '#2a140a', mid: '#4a2614', ground: '#7a4a2a', groundD: '#4a2a14', accent: '#ffb050', hazard: '#ff6a20', hazardD: '#a03008', coin: '#ffd060', label: 'builds' },
   spire: { sky: ['#0c2a5a', '#2a5a9a'], far: '#1a3e74', mid: '#2a5290', ground: '#e8f0ff', groundD: '#9ab0d8', accent: '#ffffff', hazard: '#ff6a6a', hazardD: '#a02a2a', coin: '#fff4a0', label: 'sketches' },
+  // Hearthwood's glades: soft daylight colours
+  dandelion: { sky: ['#cfe6ec', '#f6f0dc'], far: '#b8d4b0', mid: '#8cc06a', ground: '#7a5232', groundD: '#5a3a22', accent: '#fff6c8', hazard: '#6a4a2a', hazardD: '#4a3020', coin: '#ffffff', label: 'seeds' },
+  blossom: { sky: ['#f4d8b0', '#fcf4e2'], far: '#d8c890', mid: '#b8c868', ground: '#8a9a4a', groundD: '#6a7a34', accent: '#f4a0b4', hazard: '#8a6aa0', hazardD: '#5a4470', coin: '#f8c040', label: 'nectar' },
+  burrow: { sky: ['#2a1e16', '#5a4430'], far: '#4a3828', mid: '#6a523a', ground: '#a07850', groundD: '#7a5a3a', accent: '#ffd890', hazard: '#3a2a1e', hazardD: '#2a1e16', coin: '#c0f0a0', label: 'books' },
+  clouds: { sky: ['#a8c8e8', '#f2f6fa'], far: '#c8dcf0', mid: '#dce8f6', ground: '#ffffff', groundD: '#d0dcea', accent: '#ffffff', hazard: '#8a909a', hazardD: '#5a606a', coin: '#f8d040', label: 'stars' },
   storm: { sky: ['#0a0a18', '#2a2a48'], far: '#1a1a30', mid: '#2e2e4a', ground: '#4a4a62', groundD: '#2a2a3e', accent: '#fff4a0', hazard: '#3a3a52', hazardD: '#1a1a2a', coin: '#6af0d0', label: 'tokens' },
 };
 

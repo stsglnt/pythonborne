@@ -6,6 +6,7 @@ export function studyPrompt(q: Quest, region?: Region): string {
   const study = q.study?.length ? q.study : q.covers;
   if (region && pathOfRegion(region.id) === 'angular') return frontendPrompt(q, region.subject ?? 'Angular', study);
   if (region && pathOfRegion(region.id) === 'llm') return aiPrompt(q, region.subject ?? 'LLM engineering', study);
+  if (region && pathOfRegion(region.id) === 'forest') return forestPrompt(q, region.subject ?? 'software engineering', study);
   const subject = region?.subject ?? 'Python';
   return `You are an expert ${subject} mentor. Teach me the topic below so that I understand it deeply and can use it in real backend code.
 
@@ -89,4 +90,32 @@ Structure your answer exactly like this:
 Rules:
 - Do NOT quiz me, and don't end with practice questions or exercises. I test myself separately.
 - Be concrete and current; say clearly when something is uncertain or changes quickly.`;
+}
+
+/** Hearthwood's version: a friendly, broad software engineering mentor */
+function forestPrompt(q: Quest, subject: string, study: string[]): string {
+  return `You are a friendly, patient software engineering mentor (${subject}). Teach me the topic below so I understand it well enough to use it at work.
+
+About me:
+- I'm on my way to becoming a well-rounded software engineer: Python and full-stack web (React or Angular), databases and infrastructure, DevOps, and working with AI tools.
+- I like clear explanations with small, practical examples.
+
+Topic: ${q.topic}
+Matrix items: ${q.covers.join('; ')}
+
+Key concepts to cover:
+${study.map(s => `- ${s}`).join('\n')}
+
+Structure your answer exactly like this:
+1. Big picture: what this is and why it matters, in 3-4 friendly sentences.
+2. Core concepts: for each key concept, a short explanation and a minimal example (code, a command, or a small diagram in text).
+3. Good habits: what experienced engineers do, and why.
+4. Common mistakes: each with a one-line fix.
+5. A tiny real-world story that uses several of the concepts together.
+6. Where to read more: the official docs or one great article.
+7. Cheat sheet: a compact summary I can save.
+
+Rules:
+- Do NOT quiz me, and don't end with practice questions or exercises. I test myself separately.
+- Keep it warm and plain; avoid jargon unless you explain it.`;
 }

@@ -6,7 +6,8 @@ import { CHARMS } from '../content/npcs';
 import { AMULETS } from '../content/amulets';
 import { accessoryImg } from '../art/accessories';
 import { gearList } from '../game/gear';
-import { SLOTS, PRESETS, currentLook, isUnlocked, previewItem, type Slot } from '../game/look';
+import { SLOTS, PRESETS, CHEST, currentLook, isUnlocked, previewItem, scarfColour, type Slot } from '../game/look';
+import { CRITTERS, critterPortrait } from '../art/critters';
 import { keyItemsFor } from '../content/keyitems';
 import { keyItemImg } from '../art/accessories';
 import { type SaveState, maxHp, mastery, bossDamage, levelCost, saveState, wears, charmSlots, toggleCharm, rankTitle, landsCleared, amuletSlots, wornCharms, wornAmulets, hasAmulet, toggleAmulet, pendingSlots, pickSlot } from '../game/state';
@@ -27,10 +28,14 @@ export function openCharacter(s: SaveState, heroCanvas: () => HTMLCanvasElement,
     let slot: Slot = 'head';
     let dir = 0;
     let hover: string | null = null;
+    // Hearthwood: you are an animal; the wardrobe is your animal and your scarf
+    const fw = s.path === 'forest';
+    let fslot: 'animal' | 'scarf' = 'animal';
+    const SCARVES = CHEST.filter(c => c.path === 'forest');
 
     const el = layer(`<div class="panel char">
       <div class="row" style="justify-content:space-between;align-items:baseline">
-        <div><div class="title">Character</div><div class="subtitle" style="margin-bottom:6px">${esc(rankTitle(landsCleared(s), s.path))} · walking ${s.path === 'llm' ? 'the Neon Path of the AI engineer' : s.path === 'angular' ? 'the Angular Path of the Full-Stack' : 'the Python Path of the Full-Stack'}</div></div>
+        <div><div class="title">Character</div><div class="subtitle" style="margin-bottom:6px">${esc(rankTitle(landsCleared(s), s.path))} · walking ${s.path === 'forest' ? 'Hearthwood, on the way to software engineer' : s.path === 'llm' ? 'the Neon Path of the AI engineer' : s.path === 'angular' ? 'the Angular Path of the Full-Stack' : 'the Python Path of the Full-Stack'}</div></div>
         <button class="btn close"><span class="kbd">Esc</span>Close</button>
       </div>
       <div class="char-grid">
@@ -71,6 +76,17 @@ export function openCharacter(s: SaveState, heroCanvas: () => HTMLCanvasElement,
     }
 
     function renderSlots() {
+      if (fw) {
+        const crit = CRITTERS.find(c => c.id === (s.critter ?? 'fox')) ?? CRITTERS[0];
+        const scarf = SCARVES.find(c => c.id === currentLook(s).chest) ?? SCARVES[0];
+        el.querySelector<HTMLElement>('.slots[data-group="Body"]')!.innerHTML = `
+          <button class="btn slot ${fslot === 'animal' ? 'active' : ''}" data-fslot="animal"><img src="${critterPortrait(crit.id, scarfColour(s), 1)}" width="32" height="32" alt="" style="image-rendering:pixelated"><span><small>Animal</small><br>${esc(crit.name)}</span></button>
+          <button class="btn slot ${fslot === 'scarf' ? 'active' : ''}" data-fslot="scarf"><img src="${critterPortrait(crit.id, scarf.pal?.c ?? '#c8584a', 1)}" width="32" height="32" alt="" style="image-rendering:pixelated"><span><small>Scarf</small><br>${esc(scarf.name)}</span></button>`;
+        el.querySelector<HTMLElement>('.slots[data-group="Gear"]')!.closest('.sect')!.setAttribute('hidden', '');
+        $('.presets').closest('.sect')!.setAttribute('hidden', '');
+        el.querySelectorAll<HTMLButtonElement>('[data-fslot]').forEach(b => b.onclick = () => { fslot = b.dataset.fslot as 'animal' | 'scarf'; renderAll(); });
+        return;
+      }
       const look = currentLook(s);
       for (const host of el.querySelectorAll<HTMLElement>('.slots')) host.innerHTML = SLOTS.filter(sl => sl.group === host.dataset.group).map(sl => {
         const item = sl.items.find(i => i.id === look[sl.slot]) ?? sl.items[0];
@@ -88,6 +104,30 @@ export function openCharacter(s: SaveState, heroCanvas: () => HTMLCanvasElement,
     }
 
     function renderTiles() {
+      if (fw) {
+        $('.slotTitle').textContent = fslot === 'animal' ? 'Animal' : 'Scarf';
+        const items = fslot === 'animal'
+          ? CRITTERS.map(c => ({ id: c.id, name: c.name, open: true, img: critterPortrait(c.id, scarfColour(s), 2), on: (s.critter ?? 'fox') === c.id }))
+          : SCARVES.map(c => ({ id: c.id, name: c.name, open: isUnlocked(s, c), img: critterPortrait(s.critter ?? 'fox', c.pal?.c ?? '#c8584a', 2), on: currentLook(s).chest === c.id }));
+        $('.tiles').innerHTML = items.map(it => `<button class="btn tile ${it.on ? 'on' : ''} ${it.open ? '' : 'locked'}" data-fitem="${it.id}"><img src="${it.img}" width="48" height="48" alt="" style="image-rendering:pixelated;${it.open ? '' : 'filter:brightness(.3) grayscale(1)'}"><span>${it.open ? esc(it.name) : '???'}</span></button>`).join('');
+        const desc = (id: string | null) => {
+          const c = fslot === 'animal' ? CRITTERS.find(x => x.id === (id ?? s.critter ?? 'fox')) : undefined;
+          const sc = fslot === 'scarf' ? SCARVES.find(x => x.id === (id ?? currentLook(s).chest)) ?? SCARVES[0] : undefined;
+          $('.desc').innerHTML = c ? `<div class="name gold">${esc(c.name)}</div><div style="line-height:1.5;margin-top:4px">${esc(c.desc)}</div>`
+            : sc ? `<div class="name gold">${isUnlocked(s, sc) ? esc(sc.name) : 'Locked'}</div><div style="line-height:1.5;margin-top:4px">${isUnlocked(s, sc) ? esc(sc.desc) : `Unlock: ${esc(sc.unlock?.hint ?? '')}`}</div>` : '';
+        };
+        el.querySelectorAll<HTMLButtonElement>('[data-fitem]').forEach(b => {
+          const id = b.dataset.fitem!;
+          b.onmouseenter = () => desc(id); b.onmouseleave = () => desc(null);
+          b.onclick = () => {
+            if (fslot === 'animal') s.critter = id;
+            else { const sc = SCARVES.find(x => x.id === id)!; if (!isUnlocked(s, sc)) return; s.look = { ...currentLook(s), chest: id }; }
+            applyLook(); saveState(s); renderAll();
+          };
+        });
+        desc(null);
+        return;
+      }
       const look = currentLook(s);
       const sl = SLOTS.find(x => x.slot === slot)!;
       $('.slotTitle').textContent = sl.label;
@@ -118,6 +158,7 @@ export function openCharacter(s: SaveState, heroCanvas: () => HTMLCanvasElement,
     }
 
     function renderDesc() {
+      if (fw) return;
       const look = currentLook(s);
       const sl = SLOTS.find(x => x.slot === slot)!;
       const it = sl.items.find(i => i.id === (hover ?? look[slot])) ?? sl.items[0];

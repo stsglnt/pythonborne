@@ -114,6 +114,17 @@ describe('death and recovery', () => {
     expect(s.stats.deaths).toBe(2);
   });
 
+  it('in Hearthwood fainting only sends you to the hearth: embers stay with you', () => {
+    s.path = 'forest';
+    s.embers = 120; s.hp = 0;
+    expect(R.die(s, { x: 5, y: 6 }, 'hw-hollow', { x: 32, y: 43 })).toEqual({ dropped: 0, lostForever: 0 });
+    expect(s.embers).toBe(120);
+    expect(s.drop ?? null).toBeNull();
+    expect(s.hp).toBeGreaterThan(0);
+    expect(s.pos).toEqual({ x: 32, y: 42 });
+    expect(s.stats.deaths).toBe(1);
+  });
+
   it('recovering the drop gives the embers back once', () => {
     s.drop = { x: 1, y: 1, embers: 77, region: 'python-core' };
     expect(R.recoverDrop(s)).toBe(77);

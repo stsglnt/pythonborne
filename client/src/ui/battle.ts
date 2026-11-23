@@ -3,6 +3,7 @@ import { game } from '../game/service';
 import { grade } from './grader';
 import { type SaveState, maxHp, recordWrong, phantomCorrect, wears, hasAmulet, wornAmulets } from '../game/state';
 import { amuletMods } from '../content/amulets';
+import { cosy } from '../content';
 import { admin } from '../game/admin';
 import { layer, closeLayer, esc, richText, highlight, shuffle, toast } from './overlay';
 import { Arena, type SceneKind, type SpriteArt } from './arena';
@@ -172,7 +173,9 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
     const explainPool = [...new Set([...o.questions, ...(o.phase2 ?? []), ...(o.survival?.pool ?? [])].map(q => q.explain).filter(Boolean))];
     /** damage dealt: in heart fights a multiplier of 1.5 or more takes two hearts, never less than one */
     const deal = (base: number, mul: number) => o.hearts ? (mul >= 1.5 ? 2 : 1) : Math.max(1, Math.round(base * mul));
-    const take = (h: number, mul: number) => Math.max(1, Math.round(h * mul));
+    // Hearthwood is a gentler game: every blow lands at 60%
+    const gentle = cosy() ? 0.6 : 1;
+    const take = (h: number, mul: number) => Math.max(1, Math.round(h * mul * gentle));
     let ward = !!s.gear?.['replica-amulet'];
     const critAt = s.gear?.['fastapi-staff'] ? 2 : 3;
     let shieldUp = !!s.gear?.['try-shield'];

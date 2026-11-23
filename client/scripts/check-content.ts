@@ -18,12 +18,14 @@ const fail = (m: string) => { problems++; console.error('✗ ' + m); };
 
 for (const r of regions) {
   const all = [...r.quests.flatMap(q => [...q.questions, ...(q.deep ?? []), ...(q.write ?? [])]), ...r.bosses.flatMap(b => [...b.hard, ...(BRUTAL[b.id] ?? [])])];
-  for (const b of r.bosses) if (!b.field && !b.hidden && (BRUTAL[b.id]?.length ?? 0) < 7) fail(`${b.id}: needs at least 7 brutal questions`);
+  // Hearthwood is the gentle game: no brutal sets, lighter hidden glades (8 questions and 4 hard ones)
+  const gentle = pathOfRegion(r.id) === 'forest';
+  for (const b of r.bosses) if (!gentle && !b.field && !b.hidden && (BRUTAL[b.id]?.length ?? 0) < 7) fail(`${b.id}: needs at least 7 brutal questions`);
   // the Angular path has forges but no write-it-yourself questions (by design)
   if (pathOfRegion(r.id) === 'python') for (const q of r.quests) if (!q.write?.length) fail(`${q.id}: has no write question`);
   if (r.id === 'python-core') all.push(...LEGACY_QS, ...LEGACY_HARD, ...LEGACY_WRITES);
   if (r.id === 'js-core') all.push(...OW_QS, ...OW_HARD);
-  for (const p of SECRET_PLACES.filter(pp => pp.region === r.id)) { all.push(...p.qs, ...p.hard); if (p.qs.length < 12 || p.hard.length < 6) fail(`${p.boss.id}: needs 12 questions and 6 hard ones`); }
+  for (const p of SECRET_PLACES.filter(pp => pp.region === r.id)) { all.push(...p.qs, ...p.hard); if (gentle ? p.qs.length < 8 || p.hard.length < 4 : p.qs.length < 12 || p.hard.length < 6) fail(`${p.boss.id}: needs ${gentle ? '8 questions and 4' : '12 questions and 6'} hard ones`); }
   for (const w of [...r.quests.flatMap(q => q.write ?? []), ...(r.id === 'python-core' ? LEGACY_WRITES : [])]) {
     if (w.mode === 'py') {
       const f = join(dir, 'w.py');

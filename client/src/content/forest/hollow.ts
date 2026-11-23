@@ -1,0 +1,140 @@
+// Thimblewick Hollow: the first realm of Hearthwood. A village of burrows under one great oak.
+// Python from the first line, how Python compares with Go and Rust, and working with git in a team.
+// Gentle on purpose: mostly entry level, a few specialist questions.
+import type { Region, Boss, Quest } from '../types';
+import { mc, hard, order, camp, boss } from '../dsl';
+
+const S = 'specialist' as const;
+/** a camp guarded by a small forest creature (a monster sheet id from art/monsters.ts) */
+export const critter = (who: string, q: Quest): Quest => ({ ...q, critter: who });
+
+const basics = critter('Mouse', camp('hh-basics', 'Pip, the Muddled Mouse', 'Python basics', ['Values and types', 'Strings and f-strings', 'Lists and indexing', 'None and truthiness', 'Loops'], 'slime', [
+  'Every value has a type: int, float, str, bool, list, dict, None…',
+  'Strings are immutable; f"Hello {name}" puts values inside text',
+  'Lists are ordered and mutable; indexes start at 0 and -1 is the last item',
+  'Empty things (0, "", [], {}, None) are falsy in an if',
+  'for item in items: walks a collection; range(n) counts 0 to n-1',
+], [
+  mc('1', 'What is printed?', ['acorn', 'a', 'n', 'An error'], 'Index 0 is the first item of the list.', 'pantry = ["acorn", "berry", "nut"]\nprint(pantry[0])'),
+  mc('2', 'What does pantry[-1] give for ["acorn", "berry", "nut"]?', ['"nut"', '"acorn"', '"berry"', 'An IndexError'], 'Negative indexes count from the end: -1 is the last item.'),
+  mc('3', 'Which line prints "Pip has 3 acorns" when name = "Pip" and n = 3?', ['print(f"{name} has {n} acorns")', 'print("{name} has {n} acorns")', 'print(name + " has " + n + " acorns")', 'print(f"name has n acorns")'], 'Only the f-string fills the braces; adding a str and an int raises a TypeError.'),
+  mc('4', 'Which of these values is falsy?', ['[]', '[0]', '"0"', '-1'], 'An empty list is falsy; a list with something in it is truthy, even if that something is 0.'),
+  mc('5', 'What does range(3) produce when you loop over it?', ['0, 1, 2', '1, 2, 3', '0, 1, 2, 3', '3, 2, 1'], 'range stops before its end value.'),
+  mc('6', 'What is the type of 7 / 2 in Python 3?', ['float (3.5)', 'int (3)', 'int (4)', 'str'], 'A single slash always gives a float. Use // for whole-number division.'),
+  mc('7', 'How do you check that a value is None?', ['if value is None:', 'if value == "None":', 'if value.none():', 'if None(value):'], 'None is a single object, so compare by identity with "is".'),
+  mc('8', 'What does len("hedgehog") return?', ['8', '7', '9', '"hedgehog"'], 'len counts the characters of a string.'),
+]));
+
+const funcs = critter('MouseBlack', camp('hh-funcs', 'The Squirrel Who Hoards Keys', 'Functions, dicts and errors', ['Functions and defaults', 'Dictionaries', 'Comprehensions', 'Exceptions', 'Mutable default trap'], 'imp', [
+  'def greet(name, greeting="Hi"): defaults make arguments optional',
+  'Dicts map keys to values: d["key"], d.get("key", default), d.items()',
+  'List comprehensions: [x * 2 for x in nums if x > 0]',
+  'try / except catches errors; raise your own with raise ValueError("…")',
+  'Never use a mutable value (like []) as a default argument',
+], [
+  mc('1', 'What does stash.get("walnut", 0) return when "walnut" is not a key?', ['0', 'None', 'A KeyError', '"walnut"'], 'get returns the default instead of raising.'),
+  mc('2', 'What is printed?', ['[2, 4, 6]', '[1, 2, 3]', '[2, 4, 6, 8]', '[1, 4, 9]'], 'The comprehension doubles every item.', 'print([n * 2 for n in [1, 2, 3]])'),
+  mc('3', 'Which loop gives you both keys and values of a dict d?', ['for key, value in d.items():', 'for key, value in d:', 'for key, value in d.keys():', 'for key, value in d.values():'], 'items() yields (key, value) pairs.'),
+  mc('4', 'What happens when you run int("seven")?', ['A ValueError is raised', 'It returns 7', 'It returns 0', 'It returns None'], 'Catch it with try / except ValueError if the input comes from a user.'),
+  mc('5', 'Why is def add(item, basket=[]): a bug?', ['The same list is shared by every call that uses the default', 'Lists cannot be arguments', 'Defaults must come first', 'It is a syntax error'], 'Use basket=None and create the list inside the function.', undefined, S),
+  mc('6', 'A function with no return statement returns…', ['None', '0', 'An empty string', 'Nothing: calling it is an error'], 'Every Python function returns something; by default it is None.'),
+  mc('7', 'What does this print?', ['{"pip": 3}', '{"pip": 2}', '{3: "pip"}', 'An error'], 'Assigning to an existing key replaces its value.', 'stash = {"pip": 2}\nstash["pip"] = 3\nprint(stash)'),
+  mc('8', 'Which block always runs, error or not?', ['finally', 'else', 'except', 'raise'], 'finally is for cleanup, like closing a file.'),
+]));
+
+const idioms = critter('Racoon', camp('hh-idioms', 'Sir Tidy, the Particular Raccoon', 'Pythonic habits and tools', ['Virtual environments and pip', 'with and context managers', 'enumerate and zip', 'Type hints', 'async and await'], 'wizard', [
+  'A virtual environment (python -m venv .venv) keeps each project\'s packages apart',
+  'with open(path) as f: closes the file for you, even on errors',
+  'enumerate(items) gives index and item; zip(a, b) walks two lists together',
+  'Type hints (def f(x: int) -> str) document intent and let tools like mypy check it',
+  'async def and await let one thread wait on many slow things (network, disk) at once',
+], [
+  mc('1', 'Why create a virtual environment per project?', ['So each project has its own package versions without clashing', 'It makes Python run faster', 'It is required to print text', 'It encrypts your code'], 'Two projects can then need different versions of the same library.'),
+  mc('2', 'What is the main benefit of with open("notes.txt") as f:?', ['The file is closed automatically, even if an error happens', 'The file opens faster', 'The file becomes read-only forever', 'It creates a backup'], 'with uses a context manager to clean up.'),
+  mc('3', 'What is printed?', ['0 oak\n1 elm', 'oak 0\nelm 1', '1 oak\n2 elm', 'oak\nelm'], 'enumerate yields (index, item), starting at 0.', 'for i, tree in enumerate(["oak", "elm"]):\n    print(i, tree)'),
+  mc('4', 'Do type hints stop Python from running code with the wrong types?', ['No: Python ignores them at run time; tools like mypy check them', 'Yes, always', 'Only in functions', 'Only for strings'], 'Hints are for people and checkers, not for the interpreter.', undefined, S),
+  mc('5', 'What does list(zip(["a", "b"], [1, 2])) give?', ['[("a", 1), ("b", 2)]', '["a", "b", 1, 2]', '[("a", "b"), (1, 2)]', '{"a": 1, "b": 2}'], 'zip pairs items by position.'),
+  mc('6', 'When does async / await help the most?', ['When the program spends its time waiting on network or disk', 'When it does heavy maths on the CPU', 'When it prints a lot', 'Never in Python'], 'While one task waits, the event loop runs another.', undefined, S),
+  mc('7', 'Where do a project\'s pinned dependencies usually live?', ['requirements.txt or pyproject.toml', 'README.md', '.gitignore', 'main.py'], 'pip install -r requirements.txt rebuilds the same environment.'),
+  mc('8', 'Which name follows the Python style guide (PEP 8) for a function?', ['count_acorns', 'CountAcorns', 'countAcorns', 'COUNT-ACORNS'], 'Functions and variables use snake_case; classes use CapWords.'),
+], S));
+
+const langs = critter('KappaGreen', camp('hh-langs', 'Shellby, the Well-Travelled Turtle', 'Go and Rust, next to Python', ['Compiled vs interpreted', 'Static vs dynamic typing', 'Go goroutines and channels', 'Rust ownership and the borrow checker', 'Choosing a language'], 'golem', [
+  'Python is dynamically typed and usually interpreted; Go and Rust are statically typed and compiled to native binaries',
+  'Go: simple language, fast builds, goroutines and channels for concurrency, a garbage collector',
+  'Rust: no garbage collector; ownership and borrowing are checked at compile time for memory safety',
+  'Errors: Python raises exceptions, Go returns an error value, Rust returns Result<T, E>',
+  'Pick by the job: Python for speed of writing and data/AI, Go for network services, Rust for performance and safety',
+], [
+  mc('1', 'Which statement about typing is right?', ['Python checks types at run time; Go and Rust check them when compiling', 'All three check types only at run time', 'Python is statically typed', 'Rust has no types'], 'Static typing catches many mistakes before the program runs.'),
+  mc('2', 'In Go, a lightweight function running concurrently is a…', ['goroutine', 'thread pool', 'coroutine object', 'promise'], 'Start one with the go keyword: go fetch(url).'),
+  mc('3', 'How do goroutines usually pass data to each other?', ['Through channels', 'Through global variables only', 'Through files', 'They cannot share data'], 'Go\'s motto: share memory by communicating.'),
+  mc('4', 'What does Rust\'s borrow checker do?', ['Checks at compile time that references never outlive or race on the data they point to', 'Collects garbage while the program runs', 'Lends money to other crates', 'Formats your code'], 'Memory safety without a garbage collector.', undefined, S),
+  mc('5', 'How does Go usually report a failure?', ['By returning an error value next to the result', 'By raising an exception', 'By printing and exiting', 'By returning -1 always'], 'value, err := doThing(); if err != nil { … }'),
+  mc('6', 'Rust\'s way to return "a value or an error" is…', ['Result<T, E>', 'try / except', 'null', 'Either<T>'], 'Option<T> is its cousin for "a value or nothing".'),
+  mc('7', 'Why might a team rewrite a slow Python hot spot in Rust?', ['Compiled Rust runs much faster and can be called from Python (e.g. with PyO3)', 'Rust code is shorter to write', 'Python cannot call other languages', 'Rust needs no tests'], 'Many fast Python tools (like Ruff or Pydantic\'s core) are written in Rust.', undefined, S),
+  mc('8', 'You need a small web service with simple concurrency and a single binary to deploy. A natural fit is…', ['Go', 'A spreadsheet', 'Bash', 'Assembly'], 'Go compiles to one static binary and has concurrency built in.'),
+]));
+
+const git = critter('Bamboo', camp('hh-git', 'The Knotted Hedgehog', 'Git and working together', ['Commits and branches', 'Pull requests and code review', 'Merge vs rebase', 'Merge conflicts', 'Good commit messages'], 'snake', [
+  'A commit is a snapshot with a message; a branch is a movable pointer to a commit',
+  'Work on a branch, open a pull request, get a review, then merge',
+  'Merge keeps history as it happened (with a merge commit); rebase replays your commits on top of another branch',
+  'A conflict means two changes touched the same lines: you decide the final text',
+  'Commit messages explain why, in a short summary line',
+], [
+  mc('1', 'What does git switch -c feature/burrow do?', ['Creates a new branch and moves onto it', 'Deletes the branch', 'Merges the branch into main', 'Pushes the branch'], 'Older guides use git checkout -b for the same thing.'),
+  mc('2', 'What is the purpose of a pull request?', ['To propose changes so teammates can review and discuss them before merging', 'To download the latest code', 'To delete old branches', 'To speed up the build'], 'Review catches bugs and spreads knowledge.'),
+  mc('3', 'Git reports a merge conflict. What does it mean?', ['Two branches changed the same lines, and a person must choose the result', 'The repository is broken', 'Someone deleted the remote', 'Your internet is down'], 'Edit the file, keep the right lines, remove the markers, then commit.'),
+  mc('4', 'Which commit message is most useful?', ['"Fix crash when the pantry list is empty"', '"stuff"', '"fixed it"', '"asdf"'], 'Say what changed and why, in a short line.'),
+  mc('5', 'What does git rebase main do on your feature branch?', ['Replays your commits on top of the latest main', 'Deletes main', 'Creates a merge commit', 'Uploads your branch'], 'Do not rebase commits others already pulled: it rewrites history.', undefined, S),
+  mc('6', 'git pull is roughly the same as…', ['git fetch followed by a merge (or rebase)', 'git push', 'git clone', 'git commit'], 'fetch downloads; the second step combines.'),
+  mc('7', 'A kind, useful code review comment looks like…', ['"This loops over the list twice; could we do it in one pass?"', '"This is wrong."', '"Who wrote this?"', '"Rewrite everything."'], 'Be specific, suggest, and review the code, not the person.'),
+  mc('8', 'What should go in .gitignore?', ['Files that should never be committed, like .venv/, node_modules/ and .env', 'Your source code', 'The README', 'Tests'], 'Secrets and generated files stay out of the repository.'),
+]));
+
+export const hollow: Region = {
+  id: 'hw-hollow',
+  name: 'Thimblewick Hollow',
+  subtitle: 'Python, Its Cousins, and Working Together',
+  stat: 'Roots',
+  theme: 23, style: 'wild', scene: 'hollow',
+  subject: 'Python fundamentals, how Python compares with Go and Rust, and git and teamwork',
+  tagline: 'A village of round doors under one enormous oak. The kettle is always on, and somebody always needs a hand.',
+  quests: [basics, funcs, idioms, langs, git],
+  forges: [{
+    id: 'hh-forge', name: 'The Acorn Workbench', x: 0, y: 0,
+    challenges: [
+      { id: 'hhf-pantry', title: 'Counting the Pantry', prompt: 'The badgers keep a list of everything in the pantry, one word per item, like ["acorn", "berry", "acorn"].\n\nWrite `count_items(items)` that returns a dict mapping each item to how many times it appears.\n\ncount_items(["acorn", "berry", "acorn"]) → {"acorn": 2, "berry": 1}',
+        starter: 'def count_items(items):\n    pass\n',
+        tests: 'assert count_items([]) == {}\nassert count_items(["acorn", "berry", "acorn"]) == {"acorn": 2, "berry": 1}\nassert count_items(["nut"] * 4) == {"nut": 4}',
+        hint: 'Start with counts = {}. For each item: counts[item] = counts.get(item, 0) + 1.',
+        solution: 'def count_items(items):\n    counts = {}\n    for item in items:\n        counts[item] = counts.get(item, 0) + 1\n    return counts\n' },
+      { id: 'hhf-share', title: 'Sharing the Berries', prompt: 'Friends share berries fairly. Write `share(berries, friends)` returning a tuple (each, left): how many berries each friend gets and how many are left over.\n\nIf there are no friends, raise ValueError.\n\nshare(10, 3) → (3, 1)',
+        starter: 'def share(berries, friends):\n    pass\n',
+        tests: 'assert share(10, 3) == (3, 1)\nassert share(9, 3) == (3, 0)\nassert share(2, 5) == (0, 2)\ntry:\n    share(4, 0)\n    assert False, "should raise"\nexcept ValueError:\n    pass',
+        hint: 'divmod(berries, friends) gives both numbers at once. Check friends == 0 first.',
+        solution: 'def share(berries, friends):\n    if friends == 0:\n        raise ValueError("nobody to share with")\n    return divmod(berries, friends)\n' },
+    ],
+  }],
+  bosses: [
+    { ...boss('hh-tangle', 'Thistlewick', 'the Hedgehog Who Rolled Into Every Branch', 'fw-hedgehog',
+      'A hedgehog the size of a haystack has rolled through every garden in the Hollow and come out wearing all of them. Leaves, string, a sock. It is very sorry, and very prickly.',
+      ['hh-git', 'hh-langs'], [
+        hard('h1', 'You and a friend both edited line 12 of pantry.py on different branches. What happens when you merge?', ['A conflict: git asks you to pick the final version of that line', 'Git keeps both lines silently', 'Git keeps the older line', 'The merge deletes the file'], 'Conflicts are normal; read both sides and decide.'),
+        hard('h2', 'Which is safest on a branch other people have already pulled?', ['git revert to add a commit that undoes the change', 'git reset --hard and force push', 'Deleting the branch', 'Rebasing it onto main and force pushing'], 'revert adds history instead of rewriting it.'),
+        hard('h3', 'In Go, what does this pattern check?', ['Whether the call failed', 'Whether the value is zero', 'Whether a goroutine finished', 'Whether the file is empty'], 'Go returns errors as values; nil means no error.', 'value, err := readPantry()\nif err != nil {\n    return err\n}'),
+        order('h4', 'Put a friendly pull request workflow in order.', ['Create a branch for the change', 'Commit small steps with clear messages', 'Push and open a pull request', 'Answer review comments and update', 'Merge once approved and checks pass'], 'Branch, commit, push, review, merge.'),
+      ], 140, 18), field: true, x: 30, y: 33 } as Boss,
+    boss('hh-boss', 'Bramwell', 'the Grumpy Badger of the Great Oak', 'fw-badger',
+      'At the roots of the great oak, in an armchair far too small, sits a badger who has been asked "can you help me with this?" one time too many. He harrumphs. He will help you, he says, if you can prove you have been paying attention.',
+      ['hh-basics', 'hh-funcs', 'hh-idioms', 'hh-langs', 'hh-git'], [
+        hard('h1', 'What is printed?', ['[1, 2] [1, 2]', '[1] [2]', '[1, 2] [2]', '[] [1, 2]'], 'Both calls share the same default list: the classic mutable default trap.', 'def add(x, basket=[]):\n    basket.append(x)\n    return basket\na = add(1)\nb = add(2)\nprint(a, b)', S),
+        hard('h2', 'What is printed?', ['berry', 'acorn', 'None', 'A KeyError'], 'The second assignment replaces the value for "snack".', 'pantry = {"snack": "acorn"}\npantry["snack"] = "berry"\nprint(pantry.get("snack"))'),
+        hard('h3', 'What is printed?', ['[1, 9]', '[1, 3, 5, 7, 9]', '[3, 5, 7]', '[9, 1]'], 'items[::4] takes every fourth item, starting at index 0.', 'items = [1, 3, 5, 7, 9]\nprint(items[::4])', S),
+        hard('h4', 'Which statement about Rust is true?', ['It frees memory when the owner goes out of scope, with no garbage collector', 'It needs a garbage collector like Java', 'It is interpreted line by line', 'It has no compiler'], 'Ownership decides when memory is freed.'),
+        hard('h5', 'A teammate\'s pull request has a bug. The best review comment is…', ['Point to the exact line, explain the case that breaks, and suggest a fix', 'Approve it to be nice', 'Reject it with no comment', 'Fix it yourself silently in main'], 'Specific and kind beats vague or harsh.'),
+        order('h6', 'Order the lines so the function counts only ripe berries.', ['def ripe_count(berries):', '    count = 0', '    for b in berries:', '        if b["ripe"]:', '            count += 1', '    return count'], 'Start the counter, loop, check, add, return.'),
+      ], 200, 22),
+  ],
+};

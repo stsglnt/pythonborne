@@ -2,8 +2,10 @@ import { canvas, drawRows, rng, shade, strip, type Palette } from './pixel';
 import { drawBespoke, registerBespoke } from './bosses';
 import { BESPOKE_NG } from './bosses-ng';
 import { BESPOKE_AI } from './bosses-ai';
+import { BESPOKE_FOREST } from './bosses-forest';
 registerBespoke(BESPOKE_NG);
 registerBespoke(BESPOKE_AI);
+registerBespoke(BESPOKE_FOREST);
 
 // ---------- Tiles ----------
 export const T = {
@@ -128,7 +130,9 @@ export const BIOMES = ['meadow', 'autumn', 'rot', 'ash', 'athenaeum', 'golden', 
   // the Angular path: a gothic, lamplit city under a pale moon (12-19)
   'lamplit', 'cathedral', 'painted', 'choir', 'hamlet', 'wharf', 'clinic', 'clocktower',
   // the Neon Path: a rain-soaked retro-future city (20-22)
-  'rainline', 'vaults', 'ziggurat'] as const;
+  'rainline', 'vaults', 'ziggurat',
+  // Hearthwood: a soft storybook forest (23-26)
+  'hollowwood', 'lanternmeadow', 'rootcellar', 'windheights'] as const;
 export type Biome = typeof BIOMES[number];
 const BIOME_PAL: Record<Biome, { pal: typeof C; flowers: string[] }> = {
   meadow: { pal: C, flowers: ['#e8d36a', '#e07a9a', '#e8e8f0'] },
@@ -168,6 +172,14 @@ const BIOME_PAL: Record<Biome, { pal: typeof C; flowers: string[] }> = {
   // Celestial Clocktower: blood moon over brass and black iron
   clocktower: { pal: { ...C, grass: '#3e2428', grassD: '#2e1a1e', grassL: '#523036', leaf: '#2a1418', leafD: '#1a0a0e', leafL: '#5a2a30', dirt: '#5a4a3a', dirtD: '#463a2e', dirtL: '#76624c', water: '#4a1418', waterD: '#320c10', waterL: '#c04a4a', rock: '#5e5450', rockD: '#423a36', rockL: '#827672', stone: '#6a5a4a', stoneD: '#4e4236', stoneL: '#8a7660' }, flowers: ['#e0b050', '#ff5050', '#f0e0c0'] },
   // the Rainline: wet black asphalt, neon puddles, dead trees wrapped in cables
+  // Thimblewick Hollow: fresh spring green, cream footpaths, round leafy oaks
+  hollowwood: { pal: { ...C, grass: '#8cc06a', grassD: '#78ac58', grassL: '#a4d07e', leaf: '#5e9a48', leafD: '#467a36', leafL: '#8cc468', dirt: '#e6d4ae', dirtD: '#d2bc92', dirtL: '#f2e6c6', water: '#8cc8d8', waterD: '#6aaec4', waterL: '#c8ecf0', rock: '#b8b0a0', rockD: '#958c7c', rockL: '#d8d2c4', stone: '#cfc4ac', stoneD: '#b4a88e', stoneL: '#e6dcc6' }, flowers: ['#f6e070', '#f4a0b4', '#ffffff'] },
+  // Lanternmeadow: golden summer grass, lots of flowers, warm paths
+  lanternmeadow: { pal: { ...C, grass: '#b8c868', grassD: '#a0b254', grassL: '#d0dc80', leaf: '#7aa040', leafD: '#5e8230', leafL: '#a8c860', dirt: '#ead6a4', dirtD: '#d6be86', dirtL: '#f6e8c0', water: '#98d0d0', waterD: '#78b8bc', waterL: '#d8f4ee', rock: '#c4b494', rockD: '#a49474', rockL: '#e0d2b4', stone: '#d4c49c', stoneD: '#baa880', stoneL: '#ecdcb8' }, flowers: ['#f8c040', '#f080a0', '#a0a0f8', '#ffffff'] },
+  // Rootcellar Deeps: warm earth, roots, glowing mushrooms
+  rootcellar: { pal: { ...C, grass: '#8a6a4a', grassD: '#76583c', grassL: '#9e7c58', leaf: '#6a5a3a', leafD: '#4e4028', leafL: '#9a8a5a', dirt: '#b08a62', dirtD: '#967250', dirtL: '#c8a47a', water: '#5a7a8a', waterD: '#466272', waterL: '#a8d8e0', rock: '#7a6a5a', rockD: '#5e5044', rockL: '#9a8a78', stone: '#a08a6e', stoneD: '#84705a', stoneL: '#bca486' }, flowers: ['#f08060', '#ffd890', '#c0f0a0'] },
+  // Windwhistle Heights: pale sage hills, blue-grey stone, sky-coloured ponds
+  windheights: { pal: { ...C, grass: '#a8c890', grassD: '#94b67c', grassL: '#c0dca6', leaf: '#6e9e6a', leafD: '#548052', leafL: '#9cc894', dirt: '#e2dcc8', dirtD: '#cac2aa', dirtL: '#f0ecdc', water: '#9cc4e4', waterD: '#7eaad0', waterL: '#dcecfa', rock: '#a8b0b8', rockD: '#868e98', rockL: '#ccd2d8', stone: '#bcc2c4', stoneD: '#a0a6aa', stoneL: '#dadee0' }, flowers: ['#ffffff', '#c0d8ff', '#f8d0e0'] },
   rainline: { pal: { ...C, grass: '#24222e', grassD: '#18161f', grassL: '#302e3c', leaf: '#1e2a34', leafD: '#10161c', leafL: '#2a6a7a', dirt: '#3a3644', dirtD: '#2a2832', dirtL: '#4c4858', water: '#1a1036', waterD: '#100a24', waterL: '#ff4ad0', rock: '#3e4250', rockD: '#282a34', rockL: '#5a6070', stone: '#34323e', stoneD: '#24222c', stoneL: '#4a4858' }, flowers: ['#4af0ff', '#ff4ad0', '#ffb040'] },
   // the Memory Vaults: cold concrete, cyan cable runs, frozen coolant pools
   vaults: { pal: { ...C, grass: '#1e2a30', grassD: '#141e22', grassL: '#28383e', leaf: '#16303a', leafD: '#0c1e24', leafL: '#3a9aaa', dirt: '#3a4448', dirtD: '#2a3236', dirtL: '#4e5a5e', water: '#0e3a4a', waterD: '#082a36', waterL: '#6af0ff', rock: '#40505a', rockD: '#2a363e', rockL: '#5e7280', stone: '#3a464c', stoneD: '#2a3438', stoneL: '#506066' }, flowers: ['#6af0ff', '#d0f8ff', '#a07aff'] },

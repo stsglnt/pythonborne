@@ -36,7 +36,7 @@ export function renderBoard(body: HTMLElement, s: SaveState, back: () => void) {
     const mine = s.leaderboard ?? { on: false, handle: '' };
     body.innerHTML = `<div class="title">Leaderboard</div>
       <div class="subtitle">How far other wanderers have come: lands cleared and when they began. Not time played. Anyone can look; you appear only if you choose to. Each path has its own board.</div>
-      <div class="row lb-paths" style="gap:6px;margin-top:8px">${(Object.keys(PATHS) as PathId[]).map(p => `<button class="btn ${p === path ? 'primary' : ''}" data-path="${p}" style="padding:3px 10px;font-size:12px">${p === 'angular' ? 'The Angular Path' : p === 'llm' ? 'The Neon Path' : 'The Python Path'}</button>`).join('')}</div>
+      <div class="row lb-paths" style="gap:6px;margin-top:8px">${(Object.keys(PATHS) as PathId[]).map(p => `<button class="btn ${p === path ? 'primary' : ''}" data-path="${p}" style="padding:3px 10px;font-size:12px">${p === 'angular' ? 'The Angular Path' : p === 'llm' ? 'The Neon Path' : p === 'forest' ? 'Hearthwood' : 'The Python Path'}</button>`).join('')}</div>
       <div class="sect" style="margin:10px 0">
         <label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" class="lb-on" ${mine.on ? 'checked' : ''}> <span>Show my progress on the leaderboard</span></label>
         <div class="row" style="margin-top:6px;gap:6px"><span class="meta">Name shown:</span><input class="lb-handle" maxlength="24" value="${esc(mine.handle)}" placeholder="${esc(handleHint)}" style="flex:1;min-width:0;background:#14101a;color:#f0e6d0;border:1px solid var(--line);padding:5px 8px;font:inherit"><button class="btn lb-save">Save</button></div>

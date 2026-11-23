@@ -1,7 +1,7 @@
 # Pythonborne: project brief for a new AI session
 
 Read this first, then `AGENTS.md` (the rules) and `DEPLOY.md` (getting the code, deploying, dashboards). Together they replace the long original chat.
-Last updated: 2026-11-22. Source of truth for anything detailed is the code and `README.md`.
+Last updated: 2026-11-23. Source of truth for anything detailed is the code and `README.md`.
 
 ## What it is
 
@@ -14,11 +14,13 @@ Core loop: walk a map, fight **camps** (quizzes), temper your weapon at **forges
 - **Repo:** github.com/stsglnt/pythonborne (private). **Working branch: `phase-2`** (both hosts deploy from it on every push). `main` is still the old claude.ai artifact snapshot; merging into `main` is Stan's call.
 - An older version was published as a claude.ai artifact. Code that talks to `claude.use(...)` is that legacy path.
 
-## Three paths (separate worlds, separate saves in one save file)
+## Three Pythonborne paths and the Hearthwood game (separate worlds, separate saves in one save file)
 
 1. **The Python Path** (9 lands): Cradle of Syntax (Python Core, boss Ouroboros), Starlit Athenaeum (Deep Python, Metamora), Gilded Citadel (web services, Restorius), Thunderspire of Routes (FastAPI, Routhgar), Relational Depths (SQL/Postgres, the Deadlock Twins), Frostpeaks of the Shards (NoSQL, Shardalis), Emberworks (tooling and testing, the Flaky Colossus), Architect's Bloomwood (design, Solidra), Cloudreach Ruins (networking, cloud, security, Nimbrax). Hidden: the Eternal City under the Cradle (platformer), Pyrrhax the hidden wyrm (gives the Ashwing dragon), a hidden place per later land (see `SPOILERS.md`).
 2. **The Angular Path** (8 gothic, Bloodborne-inspired lands, same mechanics): the Lamplit Ward (JavaScript), the Cathedral of Strict Types (TypeScript), the Painted Quarter (HTML/CSS), the Choir Cathedral (Angular, the biggest land), the Tidewatch Hamlet (RxJS and signals), the Fogbound Wharf (network, web security, auth, storage), the Clinic of the Last Vigil (testing and quality), the Celestial Clocktower (architecture and delivery). Has its own gear, looks, boss art, brutal sets, 16 shrines, 8 wanderers, chest tips, hidden city (the Old Ward), finale and its own leaderboard. Forges run JavaScript in a Web Worker. **No TypeScript forges and no "write it yourself" questions on this path** (decided).
 3. **The Neon Path** (LLM engineering, `llm` in code, 3 districts): a rain-soaked, retro-future neon city (inspired by old neon-noir films, all names original). The Rainline (LLM fundamentals, prompting, daily use, coding with AI, the API), the Memory Vaults (context, retrieval, the LLM Wiki pattern, tools, MCP, agents, evals), the Maker's Ziggurat (transformers, training, inference, adapting models, security, production, agentic engineering). Forges are Python. Own gear, looks, boss art, brutal sets, 3 hidden places (no hidden city), 3 wanderers, 6 shrines, tips, neon UI skin, finale and leaderboard. Skills matrix: `docs/llm-path.md`.
+
+4. **Hearthwood** (a separate cosy game in the same engine, `forest` in code, 4 realms): picked on the first screen next to Pythonborne. A fairy-tale forest where you walk as an animal and become a software engineer (Python, React and Angular, databases and queues, DevOps and Kubernetes, LLMs and AI tools, plus life tips). Gentler rules, storybook UI, own shrines, wanderers, glades, gear, leaderboard. Design: `docs/hearthwood.md`; skills matrix: `docs/hearthwood-matrix.md`.
 
 ## Main systems (details in README.md)
 
@@ -80,6 +82,7 @@ uvicorn app.main:app --reload   # local API; DEV_AUTH=1 allows dev tokens on the
 | Question review | all Python-path questions reviewed by AI and merged | done |
 | Bug review | co-op, battle, shrine, phone and Safari fixes (branch `bug-review-2026-11-22`) | merged |
 | Neon Path | third world: LLM engineering in three neon districts (`content/llm/`, `docs/llm-path.md`) | done |
+| Hearthwood | second, cosy game: 4 forest realms, animal heroes, gentler rules, Skills Map (`content/forest/`, `docs/hearthwood.md`) | done |
 | Echoes | other players' recorded walks drift past as faint ghosts; a ghost runs beside you in the hidden cities (`world/echoes.ts`, `/v1/echoes`) | done |
 | **3** | **rules move to the server: port `rules.ts` to Python with mirrored pytest, `POST /claims`, `POST /fights` + server-checked answers, `RemoteGameService`, optional "import my local save"** | **next big step, not started** |
 | 4 | production polish: rate limits, GitHub Actions running tests before deploy, optional Sentry, publish the Google consent screen (Stan does that click) | later |

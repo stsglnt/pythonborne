@@ -169,6 +169,44 @@ body.path-llm #toast div { border-color:#ff4ad0; color:#e8f8ff; background:rgba(
 body.path-llm .sect h4 { border-bottom-color:#ff4ad0; }
 body.path-llm .tile.on { border-color:#4af0ff; box-shadow: inset 0 0 0 1px #ff4ad0; }
 body.path-llm .mini-stage canvas { box-shadow:0 0 0 1px #2a3a5a, 0 0 24px rgba(74,240,255,.2); }
+/* ── Hearthwood: a cosy storybook skin (body.path-forest): cream paper, ink-brown text, leaf green ── */
+body.path-forest { --gold:#5e7a2e; --gold-d:#8aa858; --red:#c0504a; --panel:rgba(252,248,238,.97); --line:#dccfb2; --text:#3a2e24; --muted:#806e5a; --ok:#4a8a3a; --bad:#c0584a;
+  --font-title:'Patrick Hand', 'Nunito', Georgia, serif; --font-lore:'Nunito', Georgia, serif; --font-ui:'Nunito', system-ui, sans-serif; }
+body.path-forest #ui .layer { background:rgba(70,50,30,.32); }
+body.path-forest .panel { border:2px solid #cdbb94; outline:none; border-radius:14px; box-shadow:0 0 0 6px rgba(255,255,255,.55), 0 18px 50px rgba(60,40,20,.35);
+  background-image:radial-gradient(ellipse at top left, rgba(160,200,120,.14), transparent 60%), radial-gradient(ellipse at bottom right, rgba(240,200,140,.16), transparent 60%); }
+body.path-forest .title { font-family:var(--font-title); color:#4e6a26; font-size:30px; letter-spacing:.02em; }
+body.path-forest .subtitle { letter-spacing:0; font-size:14px; }
+body.path-forest .btn { background:#fffaf0; color:var(--text); border:1.5px solid #dccfb2; border-radius:10px; }
+body.path-forest .btn:hover:not(:disabled), body.path-forest .btn:focus-visible { background:#f2f6e4; border-color:#8aa858; }
+body.path-forest .btn.primary { font-family:var(--font-title); font-size:1.12em; color:#3e5a1e; border-color:#8aa858; background:linear-gradient(180deg, #f4f9e6, #e6f0cc); }
+body.path-forest .kbd { border-color:#cdbb94; color:#806e5a; background:#fff; }
+body.path-forest code { color:#8a4a1e; }
+body.path-forest .explain { border-left-color:#8aa858; background:rgba(138,168,88,.10); border-radius:0 8px 8px 0; }
+body.path-forest .opt.correct { background:rgba(74,138,58,.14); } body.path-forest .opt.wrong { background:rgba(192,88,74,.12); }
+body.path-forest .combatant .name { font-family:var(--font-title); color:#4e6a26; font-size:19px; }
+body.path-forest .bar { background:#eadfca; border-color:#b8a580; border-radius:6px; }
+body.path-forest .bar.hp > i { background:linear-gradient(#e88a7a, #c0584a); }
+body.path-forest .bar.boss > i, body.path-forest .bar > i { background:linear-gradient(#a8c870, #6a9a3a); }
+body.path-forest .banner { background:linear-gradient(transparent 33%, rgba(252,248,238,.92) 43%, rgba(252,248,238,.92) 57%, transparent 67%); }
+body.path-forest .banner h1 { font-family:var(--font-title); letter-spacing:.06em; }
+body.path-forest .banner.felled h1 { color:#4e6a26; text-shadow:0 2px 0 rgba(255,255,255,.8); }
+body.path-forest .banner.died h1 { color:#8a6a9a; text-shadow:0 2px 0 rgba(255,255,255,.8); }
+body.path-forest .banner .sub { color:#6a5a48; }
+body.path-forest #toast div { border-color:#8aa858; color:#3a2e24; background:rgba(252,248,238,.96); border-radius:10px; }
+body.path-forest .sect h4 { border-bottom-color:#8aa858; color:#4e6a26; font-family:var(--font-title); font-size:18px; }
+body.path-forest .tile.on { border-color:#8aa858; box-shadow: inset 0 0 0 1px #e8c860; }
+body.path-forest .mini-stage canvas { border-radius:10px; box-shadow:0 0 0 2px #cdbb94, 0 10px 30px rgba(60,40,20,.25); }
+body.path-forest #hud .line { color:#3a2e24; text-shadow:0 1px 0 rgba(255,255,255,.7); }
+body.path-forest #hud .embers { color:#9a5a1e; }
+body.path-forest #prompt { background:rgba(252,248,238,.95); color:#3a2e24; border:1.5px solid #cdbb94; border-radius:10px; }
+body.path-forest #help { color:#6a5a48; text-shadow:0 1px 0 rgba(255,255,255,.8); }
+body.path-forest .battle-root .qpanel { background:rgba(252,248,238,.95); }
+body.path-forest .battle-root .hero-hud, body.path-forest .battle-root .foe-hud { text-shadow:0 1px 0 rgba(255,255,255,.85); color:#3a2e24; }
+body.path-forest .battle-root .name { color:#4e6a26; font-size:19px; letter-spacing:.02em; }
+body.path-forest .battle-root .foe-hud.boss .name { color:#3a2e24; }
+body.path-forest pre.code { background:#2e2a26; border-color:#cdbb94; border-radius:8px; }
+body.path-forest #zoomctl .btn { background:rgba(252,248,238,.92); color:#3a2e24; }
 /* the Eternal City */
 #ui .city-layer { position:absolute; inset:0; background:#000; pointer-events:auto; }
 .city-root { position:absolute; inset:0; background:#000; }
@@ -433,7 +471,17 @@ export function toast(msg: string, ms = 2600) {
   setTimeout(() => d.remove(), ms);
 }
 
+const COSY_BANNERS: Record<string, string> = {
+  'GREAT ENEMY FELLED': 'A NEW FRIEND', 'ENEMY FELLED': 'BEFRIENDED', 'HIDDEN SPIRIT FELLED': 'THE SPIRIT SMILES',
+  'GUARDIAN FELLED': 'GUARDIAN BEFRIENDED', 'WARDEN FELLED': 'WARDEN BEFRIENDED', 'GREAT SPIRIT FELLED': 'THE GREAT SPIRIT SMILES',
+  'FLAME EXTINGUISHED': 'A LITTLE NAP', 'EMBER TENDED': 'THE HEARTH GLOWS', 'LEFT ON THE FLOOR': 'FOUND IN THE GRASS',
+};
 export function banner(text: string, kind: 'died' | 'felled', sub = '', ms = 2600): Promise<void> {
+  // Hearthwood (body.path-forest) says it more gently
+  if (typeof document !== 'undefined' && document.body.classList.contains('path-forest')) {
+    if (text === 'FLAME EXTINGUISHED') sub = 'You wake up by the hearth, rested. Your embers are safe in your pocket.';
+    text = COSY_BANNERS[text] ?? text.replace('FELLED', 'BEFRIENDED');
+  }
   return new Promise(res => {
     const el = layer(`<div><h1>${esc(text)}</h1>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div>`, `banner ${kind}`);
     const done = () => { closeLayer(el); res(); };

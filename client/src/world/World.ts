@@ -1,6 +1,8 @@
 import { makeGlidecar } from '../art/bosses-ai';
+import { makeGoose } from '../art/bosses-forest';
+import { drawCritterStrip, critterPortrait, CRITTERS } from '../art/critters';
 import Phaser from 'phaser';
-import { regions, questionById, regionById, regionOfQuestion, setActivePath, activePath, pathOfRegion, firstRegionId, PATHS, type PathId } from '../content';
+import { regions, questionById, regionById, regionOfQuestion, setActivePath, activePath, pathOfRegion, firstRegionId, PATHS, gameOf, cosy, type PathId } from '../content';
 import type { Quest, Boss, Forge, Question, Region } from '../content/types';
 import * as A from '../art/sprites';
 import { toDataUrl } from '../art/pixel';
@@ -23,7 +25,12 @@ const WIZARDS: Record<string, { camp: string; name: string; staff: string; now: 
     now: '"You know what the machine actually reads. Few in this city do. Take these, Tracer: a beacon so others can find you, a lens so you can find them. Two people checking one answer catch twice the lies."',
     late: '"I owed you these since the night we met. The rain is easier with company."' },
 };
-const wizardFor = (path: string | undefined) => WIZARDS[path === 'angular' || path === 'llm' ? path : 'python'];
+WIZARDS.forest = { camp: 'hh-basics', name: 'Wren, the Lamplighter Hare', staff: 'holds up a little lantern on a willow stick',
+  now: '"You helped Pip without a single grumble. That is the whole secret of Hearthwood, you know. Here: a candle for your window, so friends can find you, and a dewdrop to look through, so you can find them. Everything is easier with company."',
+  late: '"I have been carrying these for you since you arrived. Friends were always meant to find each other here."' };
+const wizardFor = (path: string | undefined) => WIZARDS[path === 'angular' || path === 'llm' || path === 'forest' ? path : 'python'];
+/** the texture key of a camp's creature: Hearthwood camps are little forest animals from the monster sheets */
+const campSprite = (q: Quest) => (q.critter ? 'c-' + q.critter : q.sprite);
 const WIZARD_CAMP_IDS = Object.values(WIZARDS).map(w => w.camp);
 import { territories, territoryAt } from './map';
 import { buildMap, MAP_W, MAP_H, GATE, GATES, PROVING, isBlocked, key, biomeOf, BIOME_INFO, type WorldMap, type ChestDef } from './map';
@@ -53,7 +60,7 @@ import { publishEntry, fetchBoard } from '../game/leaderboard';
 import { openColiseum } from '../ui/coliseum';
 import { openDuelPit, type Ghost } from '../ui/duel';
 import { playOpening, playFinale } from '../ui/cinematic';
-import { sheetImage, sheetPortrait } from '../game/look';
+import { sheetImage, sheetPortrait, scarfColour } from '../game/look';
 import { runCity, playDescent, ETERNAL_CITY, OLD_WARD } from '../city/platformer';
 import { OW_QS, OW_HARD, OW_WARDENS, OW_BOSS } from '../content/angular/oldward';
 import { runTrial } from '../secrets/trials';
@@ -92,11 +99,16 @@ const PARTICLES: Record<number, Fx> = {
   20: { chance: 1, colors: [0xa0c8ff, 0xc0b0ff], w: 1, h: 3, dx: [-12, 4], dy: [44, 20], alpha: 0.6, hold: 300, ms: 700 },
   21: { chance: 0.6, colors: [0x6af0ff, 0xd0f8ff], w: 1, h: 1, dx: [-4, 8], dy: [-20, 10], alpha: 0.9, hold: 1400, ms: 2800 },
   22: { chance: 0.6, colors: [0xffc860, 0xfff0c0], w: 1, h: 1, dx: [-6, 12], dy: [-24, 10], alpha: 1, hold: 1200, ms: 2600 },
+  // Hearthwood: drifting leaves in the Hollow, fireflies over the meadow, glowing spores below, white petals on the wind
+  23: { chance: 0.35, colors: [0x8cc468, 0xe8c860, 0xf4a0b4], w: 2, h: 1, dx: [20, 16], dy: [22, 6], alpha: 0.9, hold: 1400, ms: 2800 },
+  24: { chance: 0.7, colors: [0xfff0a0, 0xf8e070], w: 1, h: 1, dx: [-10, 20], dy: [-16, 12], alpha: 1, hold: 1600, ms: 3000 },
+  25: { chance: 0.6, colors: [0xffd890, 0xc0f0a0], w: 1, h: 1, dx: [-4, 8], dy: [-20, 10], alpha: 0.9, hold: 1400, ms: 2800 },
+  26: { chance: 0.5, colors: [0xffffff, 0xdcecfa], w: 2, h: 1, dx: [30, 20], dy: [8, 10], alpha: 0.9, hold: 1200, ms: 2400 },
 };
 /** camp monsters in later regions take on their land's colours */
 const REGION_TINT: Record<number, number> = { 4: 0xb8c8ff, 5: 0xffe8a0, 6: 0xc0d0e8, 7: 0xa0d0b8, 8: 0xd8f0ff, 9: 0xffb890, 10: 0xffd0e0, 11: 0xe8e0c0,
   12: 0xe8d0b0, 13: 0xf0e8d0, 14: 0xf0c8d0, 15: 0xc0d0ff, 16: 0xb8e8e0, 17: 0xd0d8e0, 18: 0xc8f0b8, 19: 0xffc0b0,
-  20: 0xd0b0ff, 21: 0xa8f0ff, 22: 0xffe0a0 };
+  20: 0xd0b0ff, 21: 0xa8f0ff, 22: 0xffe0a0, 23: 0xffffff, 24: 0xffffff, 25: 0xffffff, 26: 0xffffff };
 
 /** A stone stele with a carved map, 16x32, two frames: unread (gold glow) and read (dim). */
 function makeStele(): HTMLCanvasElement {
@@ -126,21 +138,22 @@ const fogBases = new Map<string, HTMLCanvasElement>();
 function fogBase(w: number, h: number, regionId: string): HTMLCanvasElement {
   const k = `${regionId}:${w}x${h}`;
   let c = fogBases.get(k);
-  if (!c) { c = makeMapFog(w, h, [...regionId].reduce((a, ch) => a + ch.charCodeAt(0), 0)); fogBases.set(k, c); }
+  if (!c) { c = makeMapFog(w, h, [...regionId].reduce((a, ch) => a + ch.charCodeAt(0), 0), pathOfRegion(regionId) === 'forest'); fogBases.set(k, c); }
   return c;
 }
 
 /** Soft, dark cloud for an unmapped section: layered blobs with feathered edges. */
-function makeMapFog(w: number, h: number, seed: number): HTMLCanvasElement {
+function makeMapFog(w: number, h: number, seed: number, mist = false): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d')!;
   let s = 1234 + seed * 999;
   const rand = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  g.fillStyle = '#0e0c14'; g.fillRect(24, 24, w - 48, h - 48);
+  // Hearthwood hides unexplored places under soft morning mist instead of dark cloud
+  g.fillStyle = mist ? '#eef0ea' : '#0e0c14'; g.fillRect(24, 24, w - 48, h - 48);
   for (let i = 0; i < 260; i++) {
     const x = rand() * w, y = rand() * h, r = 20 + rand() * 60;
     const grad = g.createRadialGradient(x, y, 0, x, y, r);
-    const tone = rand() < 0.5 ? '30,26,40' : '46,40,56';
+    const tone = mist ? (rand() < 0.5 ? '246,244,236' : '226,234,228') : rand() < 0.5 ? '30,26,40' : '46,40,56';
     grad.addColorStop(0, `rgba(${tone},0.9)`); grad.addColorStop(1, `rgba(${tone},0)`);
     g.fillStyle = grad; g.fillRect(x - r, y - r, r * 2, r * 2);
   }
@@ -217,6 +230,8 @@ export class World extends Phaser.Scene {
   }
 
   create(data?: { region?: string; spawn?: 'east' | 'west' | 'camp' | 'root'; observer?: boolean; ghost?: boolean; pathOpening?: boolean; coopReturn?: { reason: string; embers: number; summary?: unknown } }) {
+    // dev builds only: a handle for play-testing from the console (stripped from the production build)
+    if (import.meta.env.DEV) (window as unknown as { __world?: World }).__world = this;
     this.s = this.registry.get('state');
     this.ghost = !!data?.ghost && !!coop.session;
     // the lands of the path you walk (a phantom sees its host's path)
@@ -347,6 +362,7 @@ export class World extends Phaser.Scene {
     else if (this.observer) this.areaTitle('Observer', this.region.name);
     else if (!this.s.seenIntro) this.intro();
     else if (data?.pathOpening && (this.s.path ?? 'python') === 'angular') this.time.delayedCall(300, () => this.guard(() => this.angularOpening()));
+    else if (data?.pathOpening && this.s.path === 'forest') this.time.delayedCall(300, () => this.guard(() => this.forestOpening()));
     else if (data?.pathOpening && this.s.path === 'llm') this.time.delayedCall(300, () => this.guard(() => this.llmOpening()));
     else if (this.region.id !== 'python-core' && data?.spawn) this.areaTitle(this.region.name, this.region.tagline ?? '');
   }
@@ -362,6 +378,13 @@ export class World extends Phaser.Scene {
     add('tiles', A.makeTileset());
     add('hero', heroCanvas(), HF);
     for (const k of Object.keys(A.ENEMIES) as (keyof typeof A.ENEMIES)[]) add('enemy-' + k, A.makeEnemy(k));
+    // Hearthwood's camp creatures: the first frame of a monster sheet, at 16 px
+    for (const r of regions) for (const q of r.quests) if (q.critter && !this.textures.exists('enemy-c-' + q.critter)) {
+      const img = sheetImage('mon:' + q.critter); if (!img) continue;
+      const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+      const g = c.getContext('2d')!; g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, 16, 16, 0, 0, 16, 16);
+      add('enemy-c-' + q.critter, c);
+    }
     add('campfire', A.makeCampfire(), 16);
     add('anvil', A.makeAnvil());
     add('phantom', A.makePhantom());
@@ -390,6 +413,7 @@ export class World extends Phaser.Scene {
     for (const g of GEAR) { const c = makeGearStrip(g.id); if (c) add('gear-' + g.id, c, HF); const n = makeGearStrip(g.id, 'angular'); if (n) add('gear-ng-' + g.id, n, HF); }
     if (!this.textures.exists('dragon-ng')) add('dragon-ng', A.makeDragonMount(true), 32);
     if (!this.textures.exists('dragon-ai')) add('dragon-ai', makeGlidecar(), 32);
+    if (!this.textures.exists('dragon-fw')) add('dragon-fw', makeGoose(), 32);
     const p = (key: string, w: number, scale: number) => toDataUrl(this.canvases[key], 0, 0, w, w, scale);
     this.portraits = {
       hero: p('hero', HF, 3),
@@ -457,7 +481,8 @@ export class World extends Phaser.Scene {
     if (this.player) this.syncMule();
     const layers = LAYER_ORDER.filter(l => this.s.gear[l.id] && !this.s.hiddenGear?.[l.id] && this.canvases[gearTex(l.id)])
       .map(l => ({ canvas: this.canvases[gearTex(l.id)], behindSide: l.behindSide, offhand: l.offhand }));
-    composeHero(this.canvases['hero'], currentLook(this.s), layers);
+    if (this.s.path === 'forest') drawCritterStrip(this.canvases['hero'], this.s.critter ?? 'fox', scarfColour(this.s));
+    else composeHero(this.canvases['hero'], currentLook(this.s), layers);
     (this.textures.get('hero') as Phaser.Textures.CanvasTexture).refresh();
   }
 
@@ -510,8 +535,8 @@ export class World extends Phaser.Scene {
 
     for (const q of region.quests) {
       const p = at(q.x, q.y);
-      const spr = this.add.sprite(p.x, p.y, 'enemy-' + q.sprite).setDepth(p.y);
-      if (region.id !== 'python-core') spr.setTint(REGION_TINT[region.theme ?? 0] ?? 0xffffff);
+      const spr = this.add.sprite(p.x, p.y, 'enemy-' + campSprite(q)).setDepth(p.y);
+      if (region.id !== 'python-core' && !q.critter) spr.setTint(REGION_TINT[region.theme ?? 0] ?? 0xffffff);
       this.tweens.add({ targets: spr, y: p.y - 1.5, duration: 700 + Math.random() * 300, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
       this.campSprites.set(q.id, spr);
       this.interactables.push({ kind: 'quest', x: q.x, y: q.y, radius: 1.7, data: q,
@@ -630,11 +655,11 @@ export class World extends Phaser.Scene {
       const blocker = this.physics.add.staticImage(p.x, p.y, 'sealed').setVisible(false);
       this.gateObjs.push(blocker);
       this.time.delayedCall(0, () => { if (!this.observer && blocker.active) this.gateObjs.push(this.physics.add.collider(this.player, blocker) as unknown as Phaser.GameObjects.GameObject); });
-      const ng = activePath() === 'angular', ai = activePath() === 'llm';
-      const title = target ? target.name : g.dir < 0 ? (ai ? 'The Flooded Underpass' : ng ? 'The Ward\'s Last Lamp' : 'The Cradle\'s Edge') : (ai ? 'The Last Skyway' : ng ? 'The Waking Moon' : 'The Throne of the Full Stack');
+      const ng = activePath() === 'angular', ai = activePath() === 'llm', fw = activePath() === 'forest';
+      const title = target ? target.name : g.dir < 0 ? (fw ? 'The Edge of the Wood' : ai ? 'The Flooded Underpass' : ng ? 'The Ward\'s Last Lamp' : 'The Cradle\'s Edge') : (fw ? 'The Road Beyond the Hills' : ai ? 'The Last Skyway' : ng ? 'The Waking Moon' : 'The Throne of the Full Stack');
       const text = target && main
         ? `<p>Fell <b class="gold">${esc(main.name)}</b> and this gate will open onto ${esc(target.name)}.</p>`
-        : g.dir < 0 ? (ai ? '<p>The underpass is flooded to the ceiling. Every Tracer\'s first night began on this side of it.</p>' : ng ? '<p>Beyond the last lamp there is only the night every hunter wakes from.</p>' : '<p>Nothing lies west of where every Pythonista begins.</p>')
+        : g.dir < 0 ? (fw ? '<p>Beyond the last tree there is only the big wide world. It will still be there when you are ready.</p>' : ai ? '<p>The underpass is flooded to the ceiling. Every Tracer\'s first night began on this side of it.</p>' : ng ? '<p>Beyond the last lamp there is only the night every hunter wakes from.</p>' : '<p>Nothing lies west of where every Pythonista begins.</p>')
         : '<p>You stand at the edge of everything this world teaches. Beyond is real work: build something.</p>';
       this.interactables.push({ kind: 'sealed', data: 'gate', x: g.x, y: g.y, radius: 1.7, label: () => `Sealed: ${title}`,
         act: () => { dialog(`<div class="title">${esc(title)}</div><div class="subtitle">The way is sealed.</div>${text}`, [{ label: 'Leave', value: 'ok', primary: true, key: 'Enter' }]); } });
@@ -661,7 +686,7 @@ export class World extends Phaser.Scene {
   /** the mule follows you unless you left it at camp (Character screen) */
   syncMule() {
     const want = !!this.s.gear['pack-mule'] && !this.s.hiddenGear?.['pack-mule'];
-    if (want && !this.mule && this.player) { this.mule = this.add.sprite(this.player.x - 12, this.player.y, 'animals', '8'); if (activePath() === 'angular') this.mule.setTint(0x8a8296); else if (activePath() === 'llm') this.mule.setTint(0x8af0ff); this.muleTrail = []; }
+    if (want && !this.mule && this.player) { this.mule = this.add.sprite(this.player.x - 12, this.player.y, 'animals', '8'); if (activePath() === 'angular') this.mule.setTint(0x8a8296); else if (activePath() === 'llm') this.mule.setTint(0x8af0ff); else if (activePath() === 'forest') this.mule.setTint(0xb8d890); this.muleTrail = []; }
     if (!want && this.mule) { this.mule.destroy(); this.mule = undefined; this.muleTrail = []; }
   }
 
@@ -767,7 +792,7 @@ export class World extends Phaser.Scene {
       if (won) await banner(`${MEDALS[medal].toUpperCase()} MEDAL`, 'felled', `${g.name} · ${won}`, 3500);
       else toast(`+${practice} embers for practice`);
       if (medal === 3) await this.grantAmulet('haste');
-      if (pathGames().every(x => (s.minis[x.id]?.medal ?? 0) >= 3) && medal === 3 && rec.medal < 3) toast(activePath() === 'llm' ? 'Gold at every shrine of the city! The Gilded Tracer\'s Coat is yours. Press C to wear it.' : activePath() === 'angular' ? 'Gold at every shrine of the city! The Gilded Hunter\'s Coat is yours. Press C to wear it.' : 'Gold at every shrine! A golden raccoon has joined the heroes in your wardrobe. Press C.', 6000);
+      if (pathGames().every(x => (s.minis[x.id]?.medal ?? 0) >= 3) && medal === 3 && rec.medal < 3) toast(activePath() === 'forest' ? 'Gold at every shrine of Hearthwood! The Golden Acorn Scarf is yours. Press C to wear it.' : activePath() === 'llm' ? 'Gold at every shrine of the city! The Gilded Tracer\'s Coat is yours. Press C to wear it.' : activePath() === 'angular' ? 'Gold at every shrine of the city! The Gilded Hunter\'s Coat is yours. Press C to wear it.' : 'Gold at every shrine! A golden raccoon has joined the heroes in your wardrobe. Press C.', 6000);
       const npc = NPCS.find(n => n.mini === g.id);
       if (npc && medal >= 1 && rec.medal < 1 && s.npcs[npc.id] === 'met') toast(`${npc.name.split(',')[0]} would want to hear about this.`, 4000);
       this.refreshNpc();
@@ -1244,7 +1269,7 @@ export class World extends Phaser.Scene {
   async fightWarden(id: string): Promise<string> {
     const C = this.city();
     const w = C.wardens.find(w => w.id === id)!;
-    const choice = await dialog(`<div class="title">${esc(w.name)}</div><p style="line-height:1.6">${esc(w.intro)}</p><p class="meta">${QUEST_ENEMY_HITS - 1} hits to win · each wrong answer costs ${QUEST_HIT} HP (you have ${this.s.hp}).</p>`,
+    const choice = await dialog(`<div class="title">${esc(w.name)}</div><p style="line-height:1.6">${esc(w.intro)}</p><p class="meta">${QUEST_ENEMY_HITS - 1} hits to win · each wrong answer costs ${cosy() ? Math.round(QUEST_HIT * 0.6) : QUEST_HIT} HP (you have ${this.s.hp}).</p>`,
       [{ label: 'Fight', value: 'fight', primary: true, key: 'Enter' }, { label: 'Leave it be', value: 'leave', key: 'Esc' }]);
     if (choice !== 'fight') return 'fled';
     const res = await runBattle({
@@ -1446,14 +1471,14 @@ export class World extends Phaser.Scene {
 
   // ---------- Ashwing: flight ----------
   toggleFly() {
-    if (!this.s.gear['dragon']) { toast(activePath() === 'llm' ? 'You have nothing that flies. Some say a glidecar idles in a courtyard no map shows.' : activePath() === 'angular' ? 'You have nothing that flies. Something pale is said to be chained in a hidden grove.' : 'You have no dragon. Some say one sleeps behind the trees.'); return; }
+    if (!this.s.gear['dragon']) { toast(activePath() === 'forest' ? 'Nothing here can carry you through the sky yet. A goose is said to nest in a glade behind the tallest sunflower.' : activePath() === 'llm' ? 'You have nothing that flies. Some say a glidecar idles in a courtyard no map shows.' : activePath() === 'angular' ? 'You have nothing that flies. Something pale is said to be chained in a hidden grove.' : 'You have no dragon. Some say one sleeps behind the trees.'); return; }
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     if (!this.flying) {
       if (this.riding) this.toggleRide();
       this.flying = true;
       body.checkCollision.none = true;
       this.dragonShadow = this.add.ellipse(this.player.x, this.player.y + 6, 22, 7, 0x000000, 0.28);
-      this.dragon = this.add.sprite(this.player.x, this.player.y - 14, activePath() === 'angular' ? 'dragon-ng' : activePath() === 'llm' ? 'dragon-ai' : 'dragon', '0');
+      this.dragon = this.add.sprite(this.player.x, this.player.y - 14, activePath() === 'angular' ? 'dragon-ng' : activePath() === 'llm' ? 'dragon-ai' : activePath() === 'forest' ? 'dragon-fw' : 'dragon', '0');
       this.liftHero(20);
       this.cameras.main.shake(120, 0.003);
       toast(`${gearList().find(g => g.id === 'dragon')!.name} takes to the sky. (F to land)`, 2200);
@@ -2006,8 +2031,66 @@ export class World extends Phaser.Scene {
     }));
   }
 
-  /** the path picker: at a new game, and from the campfire ("Walk another path") */
-  choosePath(mode: 'new' | 'switch' = 'new'): Promise<PathId | null> {
+  /**
+   * The game picker: Pythonborne (the dark, hard souls-like with its three paths) or Hearthwood (the
+   * cosy forest). Two games in one engine, each with its own saves. At a new game and from any fire.
+   */
+  async choosePath(mode: 'new' | 'switch' = 'new'): Promise<PathId | null> {
+    const cur = (this.s.path ?? 'python') as PathId;
+    for (;;) {
+      const game = await this.chooseGame(mode);
+      if (!game) return null;
+      if (game === 'hearthwood') return mode === 'switch' && cur === 'forest' ? null : 'forest';
+      const p = await this.choosePythonbornePath(mode);
+      if (p) return p;
+      // Esc on the path list goes back to the game picker
+    }
+  }
+
+  chooseGame(mode: 'new' | 'switch'): Promise<'pythonborne' | 'hearthwood' | null> {
+    return new Promise(resolve => {
+      const cur = gameOf(this.s.path ?? 'python');
+      const asleep = (g: string) => g === 'hearthwood' ? !!this.s.paths?.forest : ['python', 'angular', 'llm'].some(p => p !== (this.s.path ?? 'python') && this.s.paths?.[p]);
+      const tag = (g: 'pythonborne' | 'hearthwood') => mode === 'new' ? 'Begin' : g === cur ? (g === 'pythonborne' ? 'Choose another path' : 'You are here') : asleep(g) ? 'Resume where you left it' : 'Begin fresh';
+      const el = layer(`<div class="panel game-pick" style="width:min(900px,96vw)">
+        <div class="title" style="text-align:center">${mode === 'new' ? 'Which tale will you walk?' : 'Visit the other tale'}</div>
+        <div class="subtitle" style="text-align:center">Two games, one journey of learning. Each keeps its own progress, and you can cross between them at any fire.</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:10px">
+          <button class="btn" data-g="pythonborne" style="text-align:left;white-space:normal;padding:0;overflow:hidden;background:#0e0b12;border-color:#5a4630;color:#e8e2d4">
+            <div style="height:120px;background:radial-gradient(circle at 70% 30%, #e8c170 0 10px, rgba(232,193,112,.25) 11px 26px, transparent 27px), linear-gradient(#140c10, #3a1a14 70%, #6a2a18);position:relative">
+              <div style="position:absolute;bottom:0;left:0;right:0;height:46px;background:repeating-linear-gradient(90deg, #0a0608 0 14px, transparent 14px 22px), linear-gradient(transparent, #0a0608);clip-path:polygon(0 60%,8% 30%,14% 55%,22% 10%,30% 50%,40% 25%,50% 60%,58% 20%,66% 45%,76% 15%,86% 50%,94% 30%,100% 55%,100% 100%,0 100%)"></div></div>
+            <div style="padding:14px 16px">
+              <div style="font-family:Cinzel,Georgia,serif;font-size:24px;color:#e8c170;letter-spacing:.08em"><span class="kbd">1</span>PYTHONBORNE</div>
+              <div class="meta" style="color:#9a93a8;margin:4px 0 8px">Dark, hard and unforgiving</div>
+              <div style="font-size:13px;line-height:1.55;color:#e8e2d4">A souls-like of fog, bosses and dropped embers. Three paths: Python full-stack, Angular full-stack, and the Neon Path of AI engineering. You are meant to fall, and to rise better.</div>
+              <div class="meta" style="margin-top:10px;color:#e8c170">${tag('pythonborne')}</div></div>
+          </button>
+          <button class="btn" data-g="hearthwood" style="text-align:left;white-space:normal;padding:0;overflow:hidden;background:#fcf8ee;border-color:#cdbb94;color:#3a2e24;border-radius:14px">
+            <div style="height:120px;background:radial-gradient(circle at 22% 34%, #fff6c8 0 12px, rgba(255,240,180,.35) 13px 28px, transparent 29px), linear-gradient(#cfe6ec, #f6f0dc);position:relative">
+              <div style="position:absolute;bottom:0;left:0;right:0;height:60px;background:radial-gradient(circle at 15% 70%, #6a9a4a 0 22px, transparent 23px), radial-gradient(circle at 38% 60%, #8cc06a 0 28px, transparent 29px), radial-gradient(circle at 64% 72%, #5e8a40 0 24px, transparent 25px), radial-gradient(circle at 88% 62%, #8cc06a 0 26px, transparent 27px), linear-gradient(transparent 70%, #a8c88a 70%)"></div>
+              <div style="position:absolute;bottom:14px;left:47%;width:10px;height:10px;border-radius:50%;background:#f4a0b4;box-shadow:30px -6px 0 #f6e070, -60px 4px 0 #ffffff, 90px 2px 0 #f4a0b4"></div></div>
+            <div style="padding:14px 16px">
+              <div style="font-family:'Patrick Hand',Georgia,serif;font-size:30px;color:#4e6a26"><span class="kbd">2</span>Hearthwood</div>
+              <div class="meta" style="color:#806e5a;margin:4px 0 8px">A cosy forest tale, gentle and light</div>
+              <div style="font-size:13px;line-height:1.55">Walk as a little forest animal through four realms and become a software engineer: Python, React and Angular, databases and queues, Docker and Kubernetes, LLMs and AI tools. Help muddled creatures, befriend grumps, play shrine games, and find notes on code and on life. Nobody gets hurt here.</div>
+              <div class="meta" style="margin-top:10px;color:#5e7a2e">${tag('hearthwood')}</div></div>
+          </button>
+        </div>
+        ${mode === 'switch' ? '<div class="row" style="margin-top:14px"><button class="btn stay"><span class="kbd">Esc</span>Stay here</button></div>' : ''}</div>`);
+      const done = (v: 'pythonborne' | 'hearthwood' | null) => { window.removeEventListener('keydown', onKey, true); closeLayer(el); resolve(v); };
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === '1') { e.preventDefault(); done('pythonborne'); }
+        else if (e.key === '2') { e.preventDefault(); done('hearthwood'); }
+        else if (e.key === 'Escape' && mode === 'switch') { e.preventDefault(); done(null); }
+      };
+      window.addEventListener('keydown', onKey, true);
+      el.querySelectorAll<HTMLButtonElement>('[data-g]').forEach(b => b.onclick = () => done(b.dataset.g as 'pythonborne' | 'hearthwood'));
+      el.querySelector<HTMLButtonElement>('.stay')?.addEventListener('click', () => done(null));
+    });
+  }
+
+  /** Pythonborne's path picker (Python, Angular, Neon) */
+  choosePythonbornePath(mode: 'new' | 'switch' = 'new'): Promise<PathId | null> {
     return new Promise(resolve => {
       const cur = this.s.path ?? 'python';
       const asleep = (id: string) => !!this.s.paths?.[id];
@@ -2030,12 +2113,12 @@ export class World extends Phaser.Scene {
             <div class="meta" style="margin-top:10px">${p.ready ? `<span class="gold">${state(p.id)}</span>` : 'Coming soon'}</div>
           </button>`; }).join('')}
         </div>
-        ${mode === 'switch' ? '<div class="row" style="margin-top:14px"><button class="btn stay"><span class="kbd">Esc</span>Stay on this path</button></div>' : ''}</div>`);
+        <div class="row" style="margin-top:14px"><button class="btn stay"><span class="kbd">Esc</span>Back</button></div></div>`);
       const done = (v: PathId | null) => { window.removeEventListener('keydown', onKey, true); closeLayer(el); resolve(v); };
       const onKey = (e: KeyboardEvent) => {
         const i = +e.key - 1;
         if (paths[i]?.ready && !(mode === 'switch' && paths[i].id === cur)) { e.preventDefault(); done(paths[i].id as PathId); }
-        else if (e.key === 'Escape' && mode === 'switch') { e.preventDefault(); done(null); }
+        else if (e.key === 'Escape') { e.preventDefault(); done(null); }
         else if (e.key === 'Enter' && mode === 'new') { e.preventDefault(); done('python'); }
       };
       window.addEventListener('keydown', onKey, true);
@@ -2066,6 +2149,39 @@ export class World extends Phaser.Scene {
       <p style="line-height:1.6">At the top of the Ward, past the iron gate, <b class="gold">${esc(r.bosses.find(b => !b.field && !b.hidden)?.name ?? 'something')}</b> waits. Hunters who rush it rarely come back.</p>
       <p class="meta">${isTouch ? 'Drag on the left half to move · ⚔ sword · E interact · ☰ menu.' : 'WASD / arrows to move · E to interact · Esc for the menu.'} The figure by the lamp-fire will tell you what this place teaches.</p>`,
       [{ label: 'Rise, hunter', value: 'go', primary: true, key: 'Enter' }]);
+  }
+
+  /** Hearthwood's first morning: pick your animal, then wake up in the Hollow */
+  async forestOpening() {
+    if (!this.s.critter) { this.s.critter = await this.pickCritter(); saveState(this.s, true); this.updateLook(); }
+    const r = regions[0];
+    await dialog(`<div style="text-align:center"><img src="${critterPortrait(this.s.critter ?? 'fox', scarfColour(this.s), 4)}" style="image-rendering:pixelated" alt=""></div>
+      <div class="title" style="text-align:center">${esc(r.name)}</div>
+      <div class="subtitle" style="text-align:center">You are a ${esc(rankTitle(0, 'forest'))}</div>
+      <p style="line-height:1.7">The kettle is singing in the great oak, the leaves are turning gold, and all around the Hollow little creatures are muddled about their work. Help them one by one: each one you help teaches you something a software engineer needs, and every grump you befriend gives you something to carry.</p>
+      <p style="line-height:1.7">Nobody gets hurt here. If you run out of puff you just take a nap by the hearth. Go at your own pace, take breaks, and open the chests: some hold notes on code, some hold notes on life.</p>
+      <p class="meta">${isTouch ? 'Drag on the left half to move · E to talk · ☰ menu.' : 'WASD / arrows to move · E to talk and interact · Esc for the menu.'} Old Tom by the hearth knows everyone. The Skills Map in the menu shows what you will learn.</p>`,
+      [{ label: 'Off you go', value: 'go', primary: true, key: 'Enter' }]);
+  }
+
+  /** choose your Hearthwood animal */
+  pickCritter(): Promise<string> {
+    return new Promise(resolve => {
+      const scarf = scarfColour(this.s);
+      const el = layer(`<div class="panel" style="width:min(760px,95vw)">
+        <div class="title">Who are you?</div>
+        <div class="subtitle">Choose the animal you will walk Hearthwood as. You can change it later in the Character screen.</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px">
+          ${CRITTERS.map((c, i) => `<button class="btn" data-c="${c.id}" style="text-align:center;white-space:normal;padding:10px">
+            <img src="${critterPortrait(c.id, scarf, 3)}" style="image-rendering:pixelated;display:block;margin:0 auto" alt="">
+            <div style="font-family:var(--font-title);font-size:20px"><span class="kbd">${i + 1}</span>${esc(c.name)}</div>
+            <div class="meta" style="line-height:1.4">${esc(c.desc)}</div></button>`).join('')}
+        </div></div>`);
+      const done = (id: string) => { window.removeEventListener('keydown', onKey, true); closeLayer(el); resolve(id); };
+      const onKey = (e: KeyboardEvent) => { const c = CRITTERS[+e.key - 1]; if (c) { e.preventDefault(); done(c.id); } };
+      window.addEventListener('keydown', onKey, true);
+      el.querySelectorAll<HTMLButtonElement>('[data-c]').forEach(b => b.onclick = () => done(b.dataset.c!));
+    });
   }
 
   /** the first night on the Neon Path */
@@ -2173,7 +2289,7 @@ export class World extends Phaser.Scene {
           <textarea class="editor prompt-text" readonly>${esc(studyPrompt(q, this.region))}</textarea>
         </details>
         <div class="row" style="margin-top:8px"><button class="btn copy-prompt">Copy study prompt</button><span class="meta copied"></span></div>
-        <p class="meta" style="margin-top:12px">${QUEST_QUESTIONS} questions · land ${QUEST_ENEMY_HITS} hits to win · each wrong answer costs ${QUEST_HIT} HP (you have ${this.s.hp}).
+        <p class="meta" style="margin-top:12px">${QUEST_QUESTIONS} questions · land ${QUEST_ENEMY_HITS} hits to win · each wrong answer costs ${cosy() ? Math.round(QUEST_HIT * 0.6) : QUEST_HIT} HP (you have ${this.s.hp}).
         ${prog?.cleared ? `<br><span class="ok">Cleared</span> · best ${prog.best}/${QUEST_QUESTIONS} · replays give half embers.` : ''}
 </p>`,
         [{ label: 'Fight', value: 'fight', primary: true, key: 'Enter' }, { label: 'Leave', value: 'leave', key: 'Esc' }]);
@@ -2182,7 +2298,7 @@ export class World extends Phaser.Scene {
       if (choice !== 'fight') return;
       const cleared = !!prog?.cleared;
       const res = await runBattle({
-        kind: 'quest', name: q.enemy, subtitle: q.timed ? `${q.topic} · poison lake` : q.topic, scene: this.sceneFor(q.x, q.y), foeArt: this.art('enemy-' + q.sprite), heroArt: this.heroArt(), poison: !!q.timed,
+        kind: 'quest', name: q.enemy, subtitle: q.timed ? `${q.topic} · poison lake` : q.topic, scene: this.sceneFor(q.x, q.y), foeArt: this.art('enemy-' + campSprite(q)), heroArt: this.heroArt(), poison: !!q.timed,
         questions: campQuestions(this.s, this.region, q, QUEST_QUESTIONS), enemyHp: QUEST_ENEMY_HITS, dmgPerCorrect: 1, enemyHit: QUEST_HIT,
         embersPerCorrect: cleared ? 5 : 10, state: this.s, hearts: true, coop: { kind: 'quest', ref: q.id },
       });
@@ -2444,7 +2560,7 @@ export class World extends Phaser.Scene {
         const steed = b.id === 'pc-ouroboros' ? '<p style="line-height:1.6">A spectral steed steps out of the fading loop: <b class="gold">Yieldmane</b>. Press <span class="kbd">H</span> to ride.</p>' : b.id === 'js-boss' ? '<p style="line-height:1.6">The vicar\'s carriage stands abandoned at the foot of the tower, and its black horse turns to you: <b class="gold">Hollowhoof</b>. Press <span class="kbd">H</span> to ride.</p>' : '';
         const title = b.id === 'pc-ouroboros' ? 'The Loop is Broken' : `${b.name} has fallen`;
         await dialog(`<div class="title">${esc(title)}</div><p style="line-height:1.6">You've proven your command of ${esc(region.subject ?? region.name)}.</p>${steed}
-          <p class="meta">${next ? `The eastern gate now opens onto <b>${esc(next.name)}</b>.` : (activePath() === 'llm' ? 'You have traced every district of the city. Phantoms will keep testing you.' : activePath() === 'angular' ? 'You have hunted through the whole city. Phantoms will keep testing you.' : 'You have walked the whole Path of the Full-Stack. Phantoms will keep testing you.')} Keep fighting phantoms to keep this region fresh.</p>`, [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
+          <p class="meta">${next ? `The eastern gate now opens onto <b>${esc(next.name)}</b>.` : (activePath() === 'forest' ? 'You have made friends in every corner of Hearthwood. Phantoms will still drop by to see if you remember.' : activePath() === 'llm' ? 'You have traced every district of the city. Phantoms will keep testing you.' : activePath() === 'angular' ? 'You have hunted through the whole city. Phantoms will keep testing you.' : 'You have walked the whole Path of the Full-Stack. Phantoms will keep testing you.')} Keep fighting phantoms to keep this region fresh.</p>`, [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
         this.placeGates(); this.refreshNpc();
         const npc = NPCS.find(n => n.region === region.id);
         if (npc && this.s.npcs[npc.id] === 'dead') toast('Somewhere in this land, a voice has gone quiet.', 5000);
@@ -2562,7 +2678,8 @@ export class World extends Phaser.Scene {
     s.finale = true;
     await game.unlock(s, { kind: 'gear', id: 'golden-sword', source: 'finale' });
     await game.unlock(s, { kind: 'gear', id: 'fullstack-armor', source: 'finale' });
-    s.look = activePath() === 'llm'
+    if (activePath() === 'forest') s.look = { ...currentLook(s), chest: 'fw-jumper' };
+    else s.look = activePath() === 'llm'
       ? { ...currentLook(s), base: 'custom', head: 'ai-tracer-helm', chest: 'ai-duster', legs: 'ai-boots' }
       : activePath() === 'angular'
       ? { ...currentLook(s), base: 'custom', head: 'ng-hunter-helm', chest: 'ng-garb', legs: 'ng-boots' }

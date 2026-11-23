@@ -16,7 +16,8 @@ export function bootStatus(msg: string, slow = false) {
   if (!b) return;
   b.classList.remove('hidden', 'gone');
   const m = b.querySelector('.bt-msg');
-  if (m) m.textContent = msg;
+  // Hearthwood saves boot into a cosy screen (index.html); keep its words gentle too
+  if (m) m.textContent = document.title === 'Hearthwood' ? msg.replace('Kindling the bonfire', 'Putting the kettle on') : msg;
   window.clearTimeout(noteTimer);
   window.clearTimeout(longTimer);
   setNote('');

@@ -198,4 +198,5 @@ export const NPCS: Npc[] = [
 
 import { NPCS_NG } from './angular/npcs';
 import { NPCS_LLM } from './llm/npcs';
-NPCS.push(...NPCS_NG, ...NPCS_LLM);
+import { NPCS_FOREST } from './forest/npcs';
+NPCS.push(...NPCS_NG, ...NPCS_LLM, ...NPCS_FOREST);

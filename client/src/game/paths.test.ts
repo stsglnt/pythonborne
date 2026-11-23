@@ -1,7 +1,8 @@
 // Two paths share one save: each keeps its own progress, and their questions never collide.
 import { describe, it, expect, afterEach } from 'vitest';
 import { freshState, switchPath } from './state';
-import { ALL_REGIONS, PATHS, regions, setActivePath, pathOfRegion, questionById } from '../content';
+import { ALL_REGIONS, PATHS, regions, setActivePath, pathOfRegion, questionById, gameOf, cosy } from '../content';
+import { FOREST_MATRIX } from '../content/forest/matrix';
 import { SECRET_PLACES } from '../content/secrets';
 
 afterEach(() => setActivePath('python'));
@@ -63,5 +64,36 @@ describe('paths', () => {
     expect(ai.paths?.python?.embers).toBe(10);
     expect(ai.paths?.angular?.embers).toBe(20);
     expect(switchPath(ai, 'python').embers).toBe(10);
+  });
+});
+
+describe('Hearthwood', () => {
+  afterEach(() => setActivePath('python'));
+  it('is its own game: four realms, its own save, gentle, and every other save stays asleep', () => {
+    expect(PATHS.forest.map(r => r.id)).toEqual(['hw-hollow', 'hw-meadow', 'hw-roots', 'hw-heights']);
+    expect(gameOf('forest')).toBe('hearthwood');
+    expect(gameOf('llm')).toBe('pythonborne');
+    setActivePath('forest');
+    expect(regions[0].id).toBe('hw-hollow');
+    expect(cosy()).toBe(true);
+    const py = freshState('python'); py.embers = 10;
+    const fw = switchPath(py, 'forest'); fw.critter = 'badger'; fw.embers = 33;
+    expect(fw.region).toBe('hw-hollow');
+    expect(fw.paths?.python?.embers).toBe(10);
+    const back = switchPath(fw, 'python');
+    expect(back.embers).toBe(10);
+    expect(back.paths?.forest?.critter).toBe('badger');
+    expect(switchPath(back, 'forest').embers).toBe(33);
+  });
+
+  it('every camp is a forest creature, and no camp stands in a poison lake', () => {
+    for (const r of PATHS.forest) for (const q of r.quests) { expect(q.critter, q.id).toBeTruthy(); expect(q.timed, q.id).toBeFalsy(); }
+  });
+
+  it('the Skills Map points at real camps, and every camp is on it', () => {
+    const camps = new Set(PATHS.forest.flatMap(r => r.quests.map(q => q.id)));
+    const mapped = new Set(FOREST_MATRIX.flatMap(a => a.camps));
+    for (const id of mapped) expect(camps.has(id), id).toBe(true);
+    for (const id of camps) expect(mapped.has(id), id).toBe(true);
   });
 });

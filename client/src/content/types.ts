@@ -83,6 +83,8 @@ export interface Quest {
   x: number;
   y: number;
   sprite: 'snake' | 'slime' | 'imp' | 'golem' | 'wizard';
+  /** Hearthwood: the camp is a small forest creature drawn from a monster sheet (art/monsters.ts id) instead of `sprite` */
+  critter?: string;
   questions: Question[];
   /** What to learn before fighting (shown before battle, used in the study prompt) */
   study?: string[];

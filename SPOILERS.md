@@ -70,3 +70,15 @@ Same rules as above. Every district has a spirit, the first one included: the Ne
 
 ## The Jagged One (hidden courtyard, the Rainline)
 A ring of ordinary trees with one breakable trunk hides a flooded courtyard. The Jagged One inside asks about jagged intelligence and the limits of LLMs; beating it wins the **Glidecar**, the Neon Path's flying mount (F). On the leaderboard it counts as the "dragon" feat; Elegy counts as the "hidden city" feat.
+
+## Hearthwood's hidden glades
+Same trial rules, one glade per realm (the first included: Hearthwood has no hidden city). Spirits ask 8 questions and 4 harder ones about the craft around the code. The heralds' last lines point at each door.
+
+| Realm | Door | Trial | Kind | Spirit | Asks about | Reward |
+|---|---|---|---|---|---|---|
+| Thimblewick Hollow | a tiny round door in the oak roots | The Dandelion Run | lane runner | The Spirit of the Kettle | rest, breaks, a sustainable pace | Kettle-Warm Cardigan |
+| Lanternmeadow | a gap behind the tallest sunflower | The Seed Drift | flyer | The Spirit of the Open Door | kindness, postmortems, accessibility | Sunflower Scarf (and Goosey, the flying mount) |
+| Rootcellar Deeps | a root with a doorknob | The Shelf Climb | climber | The Spirit of the Ledger | learning well, careers, interviews | Moss-Lined Coat |
+| Windwhistle Heights | a path into a cloud that never moves | The Cloud Steps | platformer | The Spirit of the Long View | security habits, privacy, backups | Cloud-Grey Cloak |
+
+On the leaderboard the Open Door counts as the "dragon" feat and the Long View as the "hidden city" feat.

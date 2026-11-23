@@ -6,7 +6,8 @@ import { type SaveState, maxHp, levelCost, mastery, saveState, exportSave, impor
 import { layer, closeLayer, esc, toast, highlight } from './overlay';
 import { funFacts, allTips, tomePools } from '../content/tips';
 import { gearList } from '../game/gear';
-import { activePath } from '../content';
+import { activePath, cosy } from '../content';
+import { FOREST_MATRIX } from '../content/forest/matrix';
 import { weaponName } from './forge';
 
 import { AMULETS } from '../content/amulets';
@@ -38,7 +39,7 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
       const pending = Object.keys(s.phantoms).length;
       const fire = mode === 'campfire';
       body.innerHTML = `
-        <div class="title">${fire ? 'Campfire' : 'Menu'}</div>
+        <div class="title">${fire ? (cosy() ? 'The Hearth' : 'Campfire') : 'Menu'}</div>
         <div class="subtitle">${fire ? `You rest. HP and flasks are restored. Progress saved${cloud ? ' to your account' : ' in this browser'}.` : `${esc(r.name)} · progress is saved${cloud ? ' to your account' : ' in this browser'} as you play.`}</div>
         <div class="grid2">
           <div class="list">
@@ -58,14 +59,15 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
             <button class="btn" data-go="level">Level up <small>(${levelCost(s.level)} embers)</small></button>
             <button class="btn" data-go="travel" ${visited ? '' : 'disabled'}>Fast travel <small>(${visited ? `${visited} other campfire${visited > 1 ? 's' : ''}` : 'no other campfires yet'})</small></button>
             <button class="btn" data-go="bell">Ring the Phantom Bell <small>(${pending} restless)</small></button>
-            <button class="btn" data-go="paths">Walk another path <small>(Python · Angular, each with its own progress)</small></button>
+            <button class="btn" data-go="paths">${cosy() ? 'Visit Pythonborne <small>(the dark, hard game · your Hearthwood progress waits here)</small>' : 'Walk another path <small>(Python · Angular · Neon · or Hearthwood, each with its own progress)</small>'}</button>
             <button class="btn" data-go="menu">Menu <small>(character, co-op, tome, progress, save… also Esc anywhere)</small></button>
             ` : `
             <button class="btn" data-go="char">Character <small>(stats, appearance, charms · C)</small></button>
             <button class="btn" data-go="coop">Co-op <small>(${esc(coopLine)})</small></button>
             <button class="btn" data-go="map">Map <small>(M)</small></button>
-            <button class="btn" data-go="path">Path of the Full-Stack <small>(${gearList().filter(g => s.gear?.[g.id]).length}/${gearList().length} gear)</small></button>
-            <button class="btn" data-go="progress">Matrix progress</button>
+            <button class="btn" data-go="path">${cosy() ? 'Satchel of the Engineer' : 'Path of the Full-Stack'} <small>(${gearList().filter(g => s.gear?.[g.id]).length}/${gearList().length} gear)</small></button>
+            ${cosy() ? '<button class="btn" data-go="skills">Skills Map <small>(what a software engineer should know, and what you have learned)</small></button>' : ''}
+            <button class="btn" data-go="progress">${cosy() ? 'Realm progress' : 'Matrix progress'}</button>
             <button class="btn" data-go="tome">Tome <small>(${s.tome.length} pages found)</small></button>
             <button class="btn" data-go="journal">Shrines, wanderers &amp; amulets</button>
             <button class="btn" data-go="coliseum">Coliseum <small>(duels, Proving Grounds · P)</small></button>
@@ -87,6 +89,7 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
         else if (g === 'coliseum') close('coliseum');
         else if (g === 'level') level();
         else if (g === 'progress') progress();
+        else if (g === 'skills') skills();
         else if (g === 'travel') travel();
         else if (g === 'journal') journal();
         else if (g === 'board') board();
@@ -190,10 +193,30 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
       (body.querySelector('.back') as HTMLButtonElement).onclick = main;
     }
 
+    /** Hearthwood's Skills Map: the matrix of what a software engineer should handle, with your progress */
+    function skills() {
+      body.dataset.view = 'skills';
+      const camp = (id: string) => regions.flatMap(r => r.quests).find(q => q.id === id);
+      const rows = FOREST_MATRIX.map(a => {
+        const done = a.camps.filter(id => s.quests[id]?.cleared).length;
+        const full = a.camps.length > 0 && done === a.camps.length;
+        const where = a.camps.map(id => { const q = camp(id); return q ? `${s.quests[id]?.cleared ? '✓ ' : ''}${esc(q.enemy)}` : ''; }).filter(Boolean).join(' · ') || 'the hidden glades';
+        return `<div class="sect" style="margin-bottom:10px">
+          <h4 style="display:flex;justify-content:space-between;gap:8px"><span>${esc(a.name)}</span><small class="muted">${esc(a.weight)} · ${a.camps.length ? `${done}/${a.camps.length} camps${full ? ' ✓' : ''}` : 'bonus'}</small></h4>
+          <ul style="margin:4px 0 6px 18px;padding:0;line-height:1.5">${a.items.map(i => `<li>${esc(i.skill)} <small class="muted">${i.level === 'entry' ? 'junior' : 'mid-level'}</small></li>`).join('')}</ul>
+          <div class="meta">Learn it with: ${where}</div></div>`;
+      }).join('');
+      body.innerHTML = `<div class="title">Skills Map</div>
+        <div class="subtitle">What a well-rounded software engineer is expected to handle in interviews and at work, built from what interviewers ask today. "Junior" items are the floor; "mid-level" items are where Hearthwood takes you.</div>
+        <div style="max-height:60vh;overflow:auto;padding-right:4px">${rows}</div>
+        <div class="row" style="margin-top:14px"><button class="btn back"><span class="kbd">Esc</span>Back</button></div>`;
+      (body.querySelector('.back') as HTMLButtonElement).onclick = main;
+    }
+
     function path() {
       body.dataset.view = 'path';
       body.innerHTML = `<div class="title">Path of the Full-Stack</div>
-        <div class="subtitle">${activePath() === 'llm' ? 'Full-stack developer → AI engineer (LLMs, prompting, context, tools, agents, evals, production). Every district you master is something you wear.' : activePath() === 'angular' ? 'Backend developer (Python, APIs, SQL) → full-stack (JavaScript + TypeScript + Angular). Every land you master is something you wear.' : 'Frontend developer (Angular, TypeScript) → full-stack (Python + FastAPI + Angular). Every section you master is something you wear.'}</div>
+        <div class="subtitle">${activePath() === 'forest' ? 'Curious sprout → software engineer (Python, React and Angular, databases and queues, DevOps, AI tools). Every grump you befriend gives you something to carry.' : activePath() === 'llm' ? 'Full-stack developer → AI engineer (LLMs, prompting, context, tools, agents, evals, production). Every district you master is something you wear.' : activePath() === 'angular' ? 'Backend developer (Python, APIs, SQL) → full-stack (JavaScript + TypeScript + Angular). Every land you master is something you wear.' : 'Frontend developer (Angular, TypeScript) → full-stack (Python + FastAPI + Angular). Every section you master is something you wear.'}</div>
         <div class="list">${gearList().map(g => {
           const have = !!s.gear?.[g.id];
           const future = false;
@@ -313,13 +336,13 @@ export function help(body: HTMLElement, back: () => void) {
       <p class="touch-only"><b>On a phone:</b> drag anywhere on the left half of the screen to move. ⚔ swings the sword, <b>E</b> (or tapping the prompt) interacts, 👤 opens your character, ☰ the menu. the ride and fly buttons appear once you earn them. Pinch or use + / − to zoom. Answers in battle are just tapped.</p>
       <p><b>Move</b> with WASD or the arrow keys. <b>Interact</b> with E or Enter when a prompt appears. <b>Space</b> swings your sword. <b>C</b> opens your character: stats, appearance, charms and amulets.</p>
       <p><b>Breaking things:</b> bushes always break (they grow back when you rest). Withered trees and cracked rocks always break and may hide loot. A few ordinary-looking trees are hollow too…</p>
-      <p><b>Chests</b> hold ${activePath() === 'llm' ? 'pages of the Tracer\'s Notebook (notes on working with LLMs), laws of the machine' : activePath() === 'angular' ? 'pages of the Lamplit Tome (JavaScript, TypeScript and Angular notes), lore of the web' : 'Python tips (from <i>Python Tricks</i>), backend lore'}, curious facts, or a reminder to take a break. Some aren't chests at all. Everything you read goes into your <b>Tome</b> (in the menu, Esc).</p>
+      <p><b>Chests</b> hold ${activePath() === 'forest' ? 'pages of the Engineer\'s Pocketbook (short engineering notes) and Hearth Wisdom (gentle tips on looking after yourself)' : activePath() === 'llm' ? 'pages of the Tracer\'s Notebook (notes on working with LLMs), laws of the machine' : activePath() === 'angular' ? 'pages of the Lamplit Tome (JavaScript, TypeScript and Angular notes), lore of the web' : 'Python tips (from <i>Python Tricks</i>), backend lore'}, curious facts, or a reminder to take a break. Some aren't chests at all. Everything you read goes into your <b>Tome</b> (in the menu, Esc).</p>
       <p><b>Skip Flasks</b> (I / II / III) skip a question in battle: entry / up to specialist / any level. A skipped question counts as a hit but earns no embers. At most 2 skips per fight.</p>
       <p><b>Enemy camps</b> are quests: 8 questions on one cluster of topics. Land 6 hits to clear it. Clearing a camp raises your mastery for the region, which makes its bosses weaker against you. Camps can be replayed for practice.</p>
       <p><b>Bosses</b> are open from the start. Go in early and you'll need to be near-flawless. Clear the camps first and you can afford mistakes. Phase II switches to harder questions: predict the output, spot the bug, order the lines. Three correct answers in a row land a critical hit.</p>
-      <p><b>HP carries between fights.</b> Rest at the campfire to restore HP and flasks. If you die, you drop your unspent embers where you fell. Walk back to that spot to recover them. Die again first, and they're gone.</p>
+      ${cosy() ? '<p><b>HP carries between fights.</b> Rest at the hearth to restore HP and flasks. If your HP runs out you simply take a nap and wake up by the hearth. Your embers stay in your pocket. Wrong answers sting less here than in Pythonborne, and there are no poison lakes.</p>' : `<p><b>HP carries between fights.</b> Rest at the campfire to restore HP and flasks. If you die, you drop your unspent embers where you fell. Walk back to that spot to recover them. Die again first, and they're gone.</p>`}
       <p><b>Phantoms</b> are questions you got wrong. They come back after 1, 3 and 7 days. Defeat them each time and they rest for good.</p>
-      <p><b>The Forge</b> asks you to write real ${activePath() === 'angular' ? 'JavaScript' : activePath() === 'llm' ? 'Python (tokenizers, retrieval, agent loops, attention)' : 'Python'} that passes tests. Each challenge you pass tempers your weapon (more boss damage).</p>
+      <p><b>The Forge</b> asks you to write real ${activePath() === 'forest' ? 'Python or JavaScript' : activePath() === 'angular' ? 'JavaScript' : activePath() === 'llm' ? 'Python (tokenizers, retrieval, agent loops, attention)' : 'Python'} that passes tests. Each challenge you pass tempers your weapon (more boss damage).</p>
       <p><b>Charms and amulets</b> are accessories. You start able to wear one of each; every great enemy you fell lets you choose one more charm or amulet slot. Amulets trade one strength for another (double damage both ways, half HP for double embers…); the journal hints where they are.</p>
       <p><b>Bosses strike back:</b> sometimes a boss winds up and shows a few lines of code. What it prints is where you dodge (arrows, WASD, 1–4 or tap).</p>
       <p><b>The ember</b> at the campfire: one short omen a day keeps it growing. Miss a day and it only dims.</p>

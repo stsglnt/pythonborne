@@ -49,7 +49,7 @@ export interface Cosmetic {
   /** null = always available */
   unlock?: { gear?: string; allCamps?: boolean; boss?: string; allGold?: boolean; tower?: boolean; hint: string };
   /** which path's save earns it (looks travel between paths; unlocks belong to the path that earned them) */
-  path?: 'python' | 'angular' | 'llm';
+  path?: 'python' | 'angular' | 'llm' | 'forest';
   /** head pieces that cover the hair (helms and hoods) */
   helmet?: boolean;
   /** which drawn shape it uses (head: helm / hood / hat; chest: coat; legs: greaves; hair: long) */
@@ -144,6 +144,16 @@ export const CHEST: Cosmetic[] = [
   { id: 'ai-neonjacket', name: 'Neon Tracer\'s Jacket', desc: 'Black leather with pink piping that never quite stops flickering.', path: 'llm', pal: { c: '#1a1420', C: '#0a080e', b: '#ff4ad0', y: '#ffa0e8', W: '#ffa0e8' }, unlock: { boss: 'sx-ai-ad', hint: 'A secret of the Rainline' } },
   { id: 'ai-examcoat', shape: 'coat', name: 'Examiner\'s Longcoat', desc: 'Grey wool with a lamp-shaped pin. It has asked a thousand questions and believed few answers.', path: 'llm', pal: { c: '#4a4e58', C: '#2a2c34', b: '#6af0ff', y: '#d0f8ff', W: '#d0f8ff' }, unlock: { boss: 'sx-ai-exam', hint: 'A secret of the Memory Vaults' } },
   { id: 'ai-gilded', name: 'Gilded Tracer\'s Coat', desc: 'Gold vinyl that throws the neon back at the city. For the Tracer who won gold at every shrine.', path: 'llm', pal: { c: '#c8a030', C: '#8a6a18', b: '#4af0ff', y: '#fff0a0', W: '#fff0a0' }, unlock: { allGold: true, hint: 'Win gold at every shrine of the Neon Path' } },
+  // ── Hearthwood: in the forest you are an animal, and these are the scarves and jumpers you wear ──
+  { id: 'fw-scarf', name: 'Patchwork Scarf', desc: 'Knitted by someone who loves you. Every Hearthwood traveller starts with one.', path: 'forest', pal: { c: '#c8584a', C: '#9a3e34', b: '#e8c860', y: '#f8e8a0' } },
+  { id: 'fw-mossy', name: 'Moss-Green Scarf', desc: 'Soft as the bank of a brook.', path: 'forest', pal: { c: '#6a9a4a', C: '#4e7a36', b: '#c8a060', y: '#e8d8a0' } },
+  { id: 'fw-sky', name: 'Bluebell Scarf', desc: 'The colour of the Heights on a clear morning.', path: 'forest', pal: { c: '#6a90c8', C: '#4a6ea8', b: '#f0f0f0', y: '#ffffff' } },
+  { id: 'fw-cardigan', name: 'Kettle-Warm Cardigan', desc: 'A copper-coloured cardigan that always smells faintly of tea.', path: 'forest', pal: { c: '#d08a4a', C: '#a8663a', b: '#f0d0a0', y: '#fff0d0' }, unlock: { boss: 'sx-fw-kettle', hint: 'A secret of Thimblewick Hollow' } },
+  { id: 'fw-meadowscarf', name: 'Sunflower Scarf', desc: 'Bright yellow with brown dots. Bees like it a little too much.', path: 'forest', pal: { c: '#f0c040', C: '#c89a20', b: '#7a5a3a', y: '#fff0a0' }, unlock: { boss: 'sx-fw-door', hint: 'A secret of Lanternmeadow' } },
+  { id: 'fw-mosscoat', name: 'Moss-Lined Coat', desc: 'Mushroom red outside, soft moss inside. Made for long evenings in the library.', path: 'forest', pal: { c: '#b04a3a', C: '#86362a', b: '#8ab06a', y: '#d8f0b0' }, unlock: { boss: 'sx-fw-ledger', hint: 'A secret of the Rootcellar Deeps' } },
+  { id: 'fw-skycloak', name: 'Cloud-Grey Cloak', desc: 'Light as mist, warm as a lighthouse lamp.', path: 'forest', pal: { c: '#c8d0dc', C: '#9aa4b4', b: '#f8e070', y: '#fffbe0' }, unlock: { boss: 'sx-fw-lighthouse', hint: 'A secret of Windwhistle Heights' } },
+  { id: 'fw-gilded', name: 'Golden Acorn Scarf', desc: 'Woven with golden thread, for the traveller who won gold at every shrine.', path: 'forest', pal: { c: '#e0b030', C: '#b08418', b: '#fff0a0', y: '#ffffff' }, unlock: { allGold: true, hint: 'Win gold at every shrine of Hearthwood' } },
+  { id: 'fw-jumper', name: 'Engineer\'s Cosy Jumper', desc: 'Four wools: oak brown, meadow gold, mushroom red and sky blue. You are a software engineer now.', path: 'forest', pal: { c: '#8a5a3a', C: '#6a4228', b: '#f0c040', y: '#6a90c8' }, unlock: { gear: 'fullstack-armor', hint: 'Befriend Captain Nimbus' } },
   { id: 'ai-duster', shape: 'coat', name: 'AI Engineer\'s Duster', desc: 'Long, dark and wet with neon rain. Every pocket holds an eval.', path: 'llm', pal: { c: '#1e2230', C: '#0e1018', b: '#4af0ff', y: '#ff4ad0', W: '#ff4ad0' }, unlock: { gear: 'fullstack-armor', hint: 'Fell Paragon' } },
 ];
 
@@ -238,7 +248,7 @@ export const SLOTS: { slot: Slot; label: string; items: Cosmetic[]; group: 'Body
 ];
 
 /** the save of one path: the one being played, or the one asleep in s.paths */
-function saveOf(s: SaveState, path: 'python' | 'angular' | 'llm'): SaveState | undefined {
+function saveOf(s: SaveState, path: 'python' | 'angular' | 'llm' | 'forest'): SaveState | undefined {
   return (s.path ?? 'python') === path ? s : (s.paths?.[path] as SaveState | undefined);
 }
 export function isUnlocked(s: SaveState, c: Cosmetic, _campIds?: string[]): boolean {
@@ -333,3 +343,9 @@ export const TOWER_COSMETICS: { c: Cosmetic; slot: 'head' | 'chest' | 'legs' }[]
   ...CHEST.filter(c => c.unlock?.tower).map(c => ({ c, slot: 'chest' as const })),
   ...LEGS.filter(c => c.unlock?.tower).map(c => ({ c, slot: 'legs' as const })),
 ];
+
+/** Hearthwood: the scarf colour of your animal, taken from the chest piece you wear */
+export function scarfColour(s: SaveState): string {
+  const id = currentLook(s).chest;
+  return CHEST.find(c => c.id === id && c.path === 'forest')?.pal?.c ?? '#c8584a';
+}

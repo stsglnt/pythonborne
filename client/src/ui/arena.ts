@@ -7,7 +7,8 @@ import { HF } from '../art/hero';
 
 export type SceneKind = 'forest' | 'autumn' | 'rot' | 'colosseum' | 'mist' | 'vault' | 'athenaeum' | 'golden' | 'storm' | 'depths' | 'frost' | 'forge' | 'bloomwood' | 'cloudreach' | 'eternal'
   | 'lamplit' | 'cathedral' | 'painted' | 'choir' | 'hamlet' | 'wharf' | 'clinic' | 'clocktower' | 'oldward'
-  | 'rainline' | 'vaults' | 'ziggurat';
+  | 'rainline' | 'vaults' | 'ziggurat'
+  | 'hollow' | 'meadow' | 'rootcellar' | 'heights';
 export interface SpriteArt { img: HTMLCanvasElement; sx: number; sy: number; w: number; h: number }
 
 interface Theme {
@@ -65,6 +66,14 @@ const THEMES: Record<SceneKind, Theme> = {
   vaults: { sky: ['#01060a', '#031018', '#061a24', '#0a2632', '#0e3442'], far: '#06141a', mid: '#040c10', floor: '#1e2a30', floorLine: '#2a4a56', floorFar: '#141e22', particle: 'motes', props: 'ruins', outdoor: false, sil: 'cavern', moon: '#6af0ff' },
   ziggurat: { sky: ['#140c02', '#2a1804', '#4a2a08', '#7a440e', '#b06a18'], far: '#2a1a08', mid: '#1e1206', floor: '#4a3e2a', floorLine: '#6a5430', floorFar: '#382e1e', particle: 'gold', props: 'braziers', outdoor: true,
     tree: ['#241c10', '#3a2e1a', '#c89a40'], moon: '#ffc860', tufts: ['#5e5036', '#382e1e'], sil: 'castle', bigMoon: 2.6 },
+  // ---------- Hearthwood: a soft, storybook forest in daylight (cream skies, ink-green trees) ----------
+  hollow: { sky: ['#cfe6ec', '#dcecea', '#e8f0e4', '#f2f2e2', '#f8f4e6'], far: '#b8d4b0', mid: '#a0c498', floor: '#a8c88a', floorLine: '#94b478', floorFar: '#b4d098', particle: 'leaves', props: 'trees', outdoor: true,
+    tree: ['#7a5232', '#6a9a4a', '#a8d080'], moon: '#fff8e0', tufts: ['#8ab06a', '#6a9050'], sil: 'tree', bigMoon: 1.4 },
+  meadow: { sky: ['#f4d8b0', '#f8e2bc', '#fae8c8', '#fbeed4', '#fcf4e2'], far: '#d8c890', mid: '#c4b878', floor: '#c8c070', floorLine: '#b0a85c', floorFar: '#d4cc84', particle: 'fireflies', props: 'trees', outdoor: true,
+    tree: ['#7a5a3a', '#9ab45a', '#e8d070'], moon: '#fff4c8', tufts: ['#e0c860', '#a89a48'], sil: 'tree', bigMoon: 1.8 },
+  rootcellar: { sky: ['#2a1e16', '#3a2a1e', '#4a3626', '#5a4430', '#6a523a'], far: '#4a3828', mid: '#3a2c20', floor: '#8a6a48', floorLine: '#74583a', floorFar: '#7a5e40', particle: 'motes', props: 'ruins', outdoor: false, sil: 'cavern', moon: '#ffd890' },
+  heights: { sky: ['#a8c8e8', '#bcd6ee', '#d0e2f2', '#e2ecf6', '#f2f6fa'], far: '#b0c4d8', mid: '#9ab4c8', floor: '#b4cc96', floorLine: '#9cb47e', floorFar: '#c0d6a4', particle: 'petals', props: 'trees', outdoor: true,
+    tree: ['#6a5a4a', '#7aa86a', '#c0e0a0'], moon: '#ffffff', tufts: ['#a8c48a', '#80a06a'], sil: 'peaks', bigMoon: 1.2 },
   // scarlet rot: red sky, crimson ground, withered trees, rising spores
   rot: { sky: ['#1a0606', '#3a0a0a', '#6a1410', '#9a2a14', '#c0461c'], far: '#2a0808', mid: '#3a0c0c', floor: '#5a1e1a', floorLine: '#3e1210', floorFar: '#3a1210', particle: 'spores', props: 'trees', outdoor: true,
     tree: ['#1e0a08', '#521010', '#8a2424'], moon: '#ff9a60', tufts: ['#86352a', '#4a1614'] },

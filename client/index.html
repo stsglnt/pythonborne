@@ -8,7 +8,7 @@
   <title>Pythonborne</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Patrick+Hand&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
     html, body { margin: 0; height: 100%; background: #0b0a0f; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     #game { position: fixed; inset: 0; }
@@ -50,6 +50,22 @@
     <div class="bt-msg">Kindling the bonfire</div>
     <div class="bt-note"></div>
   </div>
+  <script>
+    // a Hearthwood save boots into a cream, cosy screen instead of the dark bonfire
+    try {
+      var sv = JSON.parse(localStorage.getItem('pythonborne.save.v1') || 'null');
+      if (sv && sv.path === 'forest') {
+        var b = document.getElementById('boot');
+        b.style.background = 'radial-gradient(ellipse at 50% 40%, #fcf8ee 0%, #e6efd8 70%)'; b.style.color = '#3a2e24';
+        b.querySelector('.bt-title').textContent = 'Hearthwood';
+        b.querySelector('.bt-title').style.cssText = 'color:#4e6a26;text-shadow:none;letter-spacing:.04em;font-size:44px';
+        b.querySelector('.bt-msg').textContent = 'Putting the kettle on';
+        b.querySelector('.bt-msg').style.color = '#806e5a';
+        b.querySelector('.bt-sword').style.display = 'none';
+        document.title = 'Hearthwood';
+      }
+    } catch (e) { /* no save yet */ }
+  </script>
   <div id="game"></div>
   <script type="module" src="/src/main.ts"></script>
 </body>
