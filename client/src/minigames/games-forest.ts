@@ -71,10 +71,10 @@ export const acornCatch: MiniGame = {
 export const toadstoolPairs: MiniGame = {
   id: 'toadstool-pairs', name: 'Toadstool Pairs', shrine: 'Shrine of the Toadstool Ring', region: 'hw-hollow', host: 'KappaGreen', hostName: 'Moss, the Turtle Who Never Forgets',
   how: 'Sixteen toadstools hide eight pairs: a thing and what it belongs with. Tap two to peek. Match them all. Fewer misses and more time left mean a better score.',
-  lesson: 'list goes with [ ], dict with { key: value }, Go with goroutines, Rust with the borrow checker. Recalling pairs like these, again and again, is how they stick.',
+  lesson: 'list goes with [ ], dict with { key: value }, Go with goroutines, a queue with first in, first out. Recalling pairs like these, again and again, is how they stick.',
   medals: [60, 85, 105], time: 75, scoreLabel: 'points',
   make(api) {
-    const PAIRS: [string, string][] = shuffled([['list', '[1, 2, 3]'], ['dict', '{"a": 1}'], ['tuple', '(1, 2)'], ['set', '{1, 2}'], ['Go', 'goroutine'], ['Rust', 'borrow checker'], ['git', 'commit'], ['None', 'is None'], ['f-string', 'f"{x}"'], ['venv', 'isolated packages'], ['React', 'useState'], ['Angular', 'signal()']], api.rng).slice(0, 8) as [string, string][];
+    const PAIRS: [string, string][] = shuffled([['list', '[1, 2, 3]'], ['dict', '{"a": 1}'], ['tuple', '(1, 2)'], ['set', '{1, 2}'], ['Go', 'goroutine'], ['queue', 'first in, first out'], ['git', 'commit'], ['None', 'is None'], ['f-string', 'f"{x}"'], ['venv', 'isolated packages'], ['React', 'useState'], ['Angular', 'signal()']], api.rng).slice(0, 8) as [string, string][];
     const cards = shuffled(PAIRS.flatMap((p, i) => [{ s: p[0], pair: i }, { s: p[1], pair: i }]), api.rng).map((c, k) => ({ ...c, x: 18 + (k % 4) * 84, y: 70 + Math.floor(k / 4) * 96, open: false, done: false }));
     let first: typeof cards[number] | null = null, wait = 0, pending: typeof cards[number][] = [], found = 0;
     return {

@@ -58,6 +58,8 @@ export interface SaveState {
   helpStars?: Record<string, number>;
   /** Hearthwood: right answers left with "Well rested" (+10% embers) */
   wellRested?: number;
+  /** question id -> when it was last asked; recently asked questions wait before any other enemy asks them */
+  recent?: Record<string, number>;
   /** which learning path this save follows */
   path?: PathId;
   /** Hearthwood only: which animal you walk as (fox, rabbit, badger…; see art/critters.ts). Stays with the forest save */
@@ -225,6 +227,38 @@ export function phantomCorrect(s: SaveState, qid: string) {
   const box = p.box + 1;
   if (box >= PHANTOM_DAYS.length) { delete s.phantoms[qid]; s.stats.rested = (s.stats.rested ?? 0) + 1; }
   else s.phantoms[qid] = { ...p, box, due: Date.now() + PHANTOM_DAYS[box] * DAY };
+}
+
+// ---------- recently asked ----------
+/** a question asked by one enemy is not asked by another for this long (unless the pool runs dry) */
+export const RECENT_MS = 36 * 60 * 60 * 1000;
+
+export function markAsked(s: SaveState, qid: string, now = Date.now()) {
+  const r = (s.recent ??= {});
+  r[qid] = now;
+  // keep the save small: forget entries whose wait is over
+  const ids = Object.keys(r);
+  if (ids.length > 400) for (const id of ids) if (now - r[id] >= RECENT_MS) delete r[id];
+}
+
+export const askedRecently = (s: SaveState, qid: string, now = Date.now()) => {
+  const t = s.recent?.[qid];
+  return t !== undefined && now - t < RECENT_MS;
+};
+
+/** Same questions, fresh ones first (their order kept), then recently asked ones, longest ago first. */
+export function freshFirst<T extends { id: string }>(s: SaveState, pool: T[], now = Date.now()): T[] {
+  const fresh: T[] = [], stale: T[] = [];
+  for (const q of pool) (askedRecently(s, q.id, now) ? stale : fresh).push(q);
+  stale.sort((a, b) => s.recent![a.id] - s.recent![b.id]);
+  return [...fresh, ...stale];
+}
+
+/** Drop recently asked questions, unless that would leave fewer than `min`: then refill with the longest-ago ones. */
+export function preferFresh<T extends { id: string }>(s: SaveState, pool: T[], min: number, now = Date.now()): T[] {
+  const ordered = freshFirst(s, pool, now);
+  const fresh = ordered.filter(q => !askedRecently(s, q.id, now));
+  return fresh.length >= min ? fresh : ordered.slice(0, Math.max(min, fresh.length));
 }
 
 // ---------- the daily ember ----------

@@ -9,7 +9,7 @@ import { HF } from '../art/hero';
 import { layer, closeLayer, esc, richText, highlight, shuffle } from './overlay';
 import { MINIGAMES, playMini, medalFor, MEDALS, pathGames } from '../minigames';
 import { sheetImage, sheetPortrait } from '../game/look';
-import { recordWrong } from '../game/state';
+import { recordWrong, markAsked, freshFirst } from '../game/state';
 import type { SaveState } from '../game/state';
 import { cosy } from '../content';
 
@@ -85,7 +85,7 @@ export async function openDuelPit(o: DuelSetup): Promise<DuelOutcome> {
     <p style="line-height:1.6">${head > 0 ? `You start the race <b>${head} seconds</b> ahead.` : head < 0 ? `${esc(rival.name)} starts <b>${-head} seconds</b> ahead.` : 'Nobody gets a head start.'}</p>
     <p class="meta">${cosy() ? `Round 2: first to ${STRIKES} right answers wins. A slip makes you pause for ${STUN} seconds.` : `Round 2: first to land ${STRIKES} strikes wins. A wrong answer stuns you for ${STUN} seconds.`}</p>`, 'Begin the race');
   // round 2: the race
-  const qs = shuffle(area.pool.filter((q): q is McqQuestion => q.type === 'mcq')).slice(0, 40);
+  const qs = freshFirst(o.state, shuffle(area.pool.filter((q): q is McqQuestion => q.type === 'mcq'))).slice(0, 40);
   return { ...(await race(o, rival, qs, head)), area: area.id };
 }
 
@@ -185,6 +185,7 @@ function race(o: DuelSetup, rival: Rival, qs: McqQuestion[], head: number): Prom
 
     function nextQuestion() {
       current = qs[qi++ % qs.length];
+      markAsked(o.state, current.id);
       order = shuffle(current.options.map((_, i) => i));
       locked = false;
       qbox.innerHTML = `<div style="font-size:15px;line-height:1.5">${richText(current.q)}</div>

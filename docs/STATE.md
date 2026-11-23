@@ -35,6 +35,7 @@ Every field of `SaveState` (`client/src/game/state.ts`) is either **server-owned
 | `leaderboard` (opt-in, handle) | server | Settings; moves to the `players` table in phase 2 |
 | `startedAt` | server | set once when the save starts |
 | `phantoms` (questions you got wrong, to review) | server | battle / phantoms.ts (note 2) |
+| `recent` (question id -> when it was last asked) | client | `markAsked` in state.ts, called by the battle and duel screens; `freshFirst` / `preferFresh` keep those questions out of other fights for 36 h. Old entries are pruned. In phase 3 the server deals the questions and owns this |
 | `wornCharms`, `wornAmulets`, `charm`, `amulet` | client choice, server-validated | the server must check that worn items are owned and fit the slots |
 | `pos`, `region`, `visited` | client | movement; the server only checks that `region` is unlocked |
 | `broken`, `cutBushes` | client | breaking tiles and cutting bushes (what drops from them is a `claim`) |

@@ -1,7 +1,7 @@
 import { type Question, type McqQuestion, type OrderQuestion, type WriteQuestion, LEVEL_RANK } from '../content/types';
 import { game } from '../game/service';
 import { grade } from './grader';
-import { type SaveState, maxHp, recordWrong, phantomCorrect, wears, hasAmulet, wornAmulets } from '../game/state';
+import { type SaveState, maxHp, recordWrong, phantomCorrect, markAsked, freshFirst, wears, hasAmulet, wornAmulets } from '../game/state';
 import { amuletMods } from '../content/amulets';
 import { cosy } from '../content';
 import { admin } from '../game/admin';
@@ -150,6 +150,11 @@ async function runShared(o: BattleOpts): Promise<BattleResult | null> {
 }
 
 export async function runBattle(o: BattleOpts): Promise<BattleResult> {
+  // a question another enemy asked recently waits its turn: fresh ones first (phantoms are reviews, so they keep theirs)
+  if (o.kind !== 'phantom') {
+    o = { ...o, questions: freshFirst(o.state, o.questions) };
+    if (o.phase2) o.phase2 = freshFirst(o.state, o.phase2);
+  }
   if (shared(o)) {
     const r = await runShared(o);
     if (r) return r;
@@ -382,7 +387,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
         if (arena.help && H?.spec.kind2) arena.help.tool = TOOL_FOR[H.spec.kind2];
       }
       if (inPhase2 && phase2 && phase2.length) return phase2.shift()!;
-      if (sv && !queue.length) queue = shuffle(sv.pool).filter(q => q.id !== current?.id);
+      if (sv && !queue.length) queue = freshFirst(s, shuffle(sv.pool)).filter(q => q.id !== current?.id);
       if (!queue.length && mirrorQueue.length) {
         const m = mirrorQueue.shift()!;
         mirrored.add(m.id);
@@ -395,6 +400,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
     function renderQuestion(fresh = true) {
       const q = current!;
       if (fresh) {
+        markAsked(s, q.id);
         tMax = tLeft = Math.max(MIN_CLOCK, Math.round((sv ? towerTimeFor(q) : o.bossClock ? bossTimeFor(q) : timeFor(q)) * am.clock)) + (wears(s, 'hourglass') ? 5 : 0); lastTick = performance.now();
         veilUntil = veil && q.type === 'mcq' ? performance.now() + 6000 : 0; veilLifted = false;
         answered = false; removed = new Set(); picked = [];

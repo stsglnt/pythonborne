@@ -37,6 +37,7 @@ npm run typecheck
 | **HP & death** | HP persists between fights. Campfire restores HP + flasks. Death drops unspent embers where you fell. Walk back to recover them. Die again first and they're gone. |
 | **Embers & levels** | 10 per correct answer (20 vs bosses, 15 vs phantoms). Spend at the campfire: +1 Vigor (+10 max HP) or +1 Strength. |
 | **Phantoms** | Every wrong answer becomes a phantom, due after 1 → 3 → 7 days (Leitner boxes). Answer it right at each step and it rests. The Phantom Bell at the campfire calls them early. |
+| **No repeats** | A question one enemy asked is not asked by any other (camp, stele keeper, chest, boss, duel) for about a day and a half. Only if a fight runs out of fresh questions does it reuse the ones asked longest ago. Phantoms and the daily omen are reviews, so they still bring back what you missed. All paths and Hearthwood. |
 | **Forge** | Write code that passes tests (Pyodide in the browser). Each pass = weapon +1 and 150 embers. Hint Scroll reveals a hint. The solution unlocks after 2 failed runs. |
 | **Items** | Flask (heal 40%), 50/50, Ward (blocks one wrong answer), Hint Scroll. In-game only. |
 | **Sword (Space)** | Cuts bushes (regrow on rest; small chance of embers, a Skip Flask I or a torn Python Tricks page). Withered trees and cracked rocks always break and hold fixed loot. 5 normal-looking trees are hollow. |

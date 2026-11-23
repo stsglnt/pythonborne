@@ -8,7 +8,7 @@
 //    with ridiculously hard questions (content/brutal.ts) and hits harder. You are meant to fall.
 import type { Region, Quest, Boss, Question } from '../content/types';
 import { LEVEL_RANK } from '../content/types';
-import { type SaveState, campfireOf, mastery } from './state';
+import { type SaveState, campfireOf, mastery, preferFresh } from './state';
 import { shuffle } from '../ui/overlay';
 import { regions } from '../content';
 import { BRUTAL } from '../content/brutal';
@@ -44,8 +44,9 @@ export function campDanger(s: SaveState, r: Region, q: Quest): number {
 
 export function campQuestions(s: SaveState, r: Region, q: Quest, n: number): Question[] {
   const d = campDanger(s, r, q);
-  const writes = d >= 0.45 ? shuffle(q.write ?? []).slice(0, d >= 0.75 ? 2 : 1) : [];
-  const rest = pickNear([...q.questions, ...(q.deep ?? [])], 1 + 2 * d, n - writes.length);
+  const writes = d >= 0.45 ? preferFresh(s, shuffle(q.write ?? []), 2).slice(0, d >= 0.75 ? 2 : 1) : [];
+  // questions another enemy asked in the last day or so are left out while there are enough others
+  const rest = pickNear(preferFresh(s, [...q.questions, ...(q.deep ?? [])], n - writes.length), 1 + 2 * d, n - writes.length);
   const out = shuffle(rest);
   // the written challenge comes early, while the monster is still fresh
   writes.forEach(w => out.splice(Math.min(out.length, 1 + Math.floor(Math.random() * 3)), 0, w));
@@ -75,7 +76,7 @@ export function bossPlan(s: SaveState, r: Region, b: Boss): BossPlan {
     return { pool, hard: shuffle([...b.hard, ...brutal, ...writes.slice(0, 2)]), hitMul: 1.3 };
   }
   const ig = ignorance(s, r);
-  let pool = shuffle(pickNear(all, 1 + 2 * ig, Math.max(20, Math.round(all.length * 0.6))));
+  let pool = shuffle(pickNear(preferFresh(s, all, Math.max(20, Math.round(all.length * 0.6))), 1 + 2 * ig, Math.max(20, Math.round(all.length * 0.6))));
   if (ig >= 0.5) {
     // most of the land is still unproven: the great enemy tests ALL of it, with the hardest questions
     // from every camp (its deep ones included), taken in turn so no topic is skipped

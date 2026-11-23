@@ -1,7 +1,7 @@
 // The behaviour these tests pin down is the spec for the server port (phase 3):
 // the pytest suite in server/tests must check the same cases.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { freshState, maxHp, levelCost, recordWrong, phantomCorrect, importSave, exportSave, type SaveState } from './state';
+import { freshState, maxHp, levelCost, recordWrong, phantomCorrect, markAsked, freshFirst, preferFresh, askedRecently, importSave, exportSave, type SaveState } from './state';
 import * as R from './rules';
 import { placeDecor, DECOR, ROOM_SLOTS } from './decor';
 
@@ -283,5 +283,35 @@ describe('Hearthwood burrow', () => {
     R.recordAnswer(f, true, 10);
     expect(f.embers - e).toBe(11);
     expect(f.wellRested).toBe(19);
+  });
+});
+
+describe('recently asked questions', () => {
+  const q = (id: string) => ({ id });
+  it('puts questions asked in the last 36 hours last, longest ago first', () => {
+    const s = freshState('forest');
+    const now = 1_000_000_000_000;
+    markAsked(s, 'b', now - 2 * 3600e3);
+    markAsked(s, 'a', now - 10 * 3600e3);
+    markAsked(s, 'c', now - 40 * 3600e3); // its wait is over
+    expect(freshFirst(s, [q('a'), q('b'), q('c'), q('d')], now).map(x => x.id)).toEqual(['c', 'd', 'a', 'b']);
+    expect(askedRecently(s, 'a', now)).toBe(true);
+    expect(askedRecently(s, 'c', now)).toBe(false);
+  });
+  it('leaves recent questions out while there are enough fresh ones, and refills when there are not', () => {
+    const s = freshState('forest');
+    const now = 1_000_000_000_000;
+    markAsked(s, 'a', now - 1000);
+    markAsked(s, 'b', now - 2000);
+    const pool = [q('a'), q('b'), q('c'), q('d')];
+    expect(preferFresh(s, pool, 2, now).map(x => x.id)).toEqual(['c', 'd']);
+    expect(preferFresh(s, pool, 3, now).map(x => x.id)).toEqual(['c', 'd', 'b']);
+  });
+  it('forgets old entries so the save stays small', () => {
+    const s = freshState('forest');
+    const now = 1_000_000_000_000;
+    for (let i = 0; i < 401; i++) markAsked(s, 'old' + i, now - 50 * 3600e3);
+    markAsked(s, 'new', now);
+    expect(Object.keys(s.recent!)).toEqual(['new']);
   });
 });

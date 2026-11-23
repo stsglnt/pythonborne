@@ -49,7 +49,7 @@ import { openCharacter } from '../ui/character';
 import { studyPrompt } from '../content/prompt';
 import { Fauna } from './fauna';
 import {
-  type SaveState, MAIN_BOSSES, pathMainBosses, switchPath, freshState, draughtCamp, hasDraught, CAMPFIRE, campfireOf, rankTitle, landsCleared, saving, maxHp, saveState, wears, charmSlots, amuletSlots, wornAmulets, hasAmulet, toggleAmulet, wearIfFree, pendingSlots, pickSlot, mastery, bossDamage, bossHit, duePhantoms, emberNow, tendEmber, EMBER_MAX,
+  type SaveState, MAIN_BOSSES, pathMainBosses, switchPath, freshState, draughtCamp, hasDraught, CAMPFIRE, campfireOf, rankTitle, landsCleared, saving, maxHp, saveState, wears, charmSlots, amuletSlots, wornAmulets, hasAmulet, toggleAmulet, wearIfFree, pendingSlots, pickSlot, mastery, bossDamage, bossHit, duePhantoms, freshFirst, emberNow, tendEmber, EMBER_MAX,
   QUEST_ENEMY_HITS, QUEST_QUESTIONS, QUEST_HIT, PHANTOM_HIT,
 } from '../game/state';
 import { isOpen, dialog, esc, toast, banner, shuffle, layer, closeLayer } from '../ui/overlay';
@@ -1091,7 +1091,7 @@ export class World extends Phaser.Scene {
     if (choice !== 'fight') return false;
     const easy = this.region.quests.flatMap(q => q.questions)
       .filter(q => q.type === 'mcq' && !q.code && (!q.level || q.level === 'entry') && q.tier !== 'hard');
-    const pool = shuffle(easy.length >= 5 ? easy : this.region.quests.flatMap(q => q.questions)).slice(0, 6);
+    const pool = freshFirst(this.s, shuffle(easy.length >= 5 ? easy : this.region.quests.flatMap(q => q.questions))).slice(0, 6);
     const res = await runBattle({
       help, kind: 'quest', name: gd.name, subtitle: help ? 'Keeper of a map stele' : 'Guardian of a map stele', scene: this.sceneFor(Math.floor(this.player.x / TS), Math.floor(this.player.y / TS)),
       foeArt: this.spriteFromSheet('mon:' + gd.sheet), heroArt: this.heroArt(),
@@ -1311,7 +1311,7 @@ export class World extends Phaser.Scene {
     if (choice !== 'fight') return 'fled';
     const res = await runBattle({
       kind: 'quest', name: w.name, subtitle: C.theme.title, scene: C.scene, foeArt: this.spriteFromSheet('mon:' + w.sheet), heroArt: this.heroArt(),
-      questions: shuffle(C.qs).slice(0, 7), enemyHp: QUEST_ENEMY_HITS - 1, dmgPerCorrect: 1, enemyHit: QUEST_HIT, embersPerCorrect: 15, state: this.s, hearts: true, coopTag: 'warden',
+      questions: freshFirst(this.s, shuffle(C.qs)).slice(0, 7), enemyHp: QUEST_ENEMY_HITS - 1, dmgPerCorrect: 1, enemyHit: QUEST_HIT, embersPerCorrect: 15, state: this.s, hearts: true, coopTag: 'warden',
     });
     if (res.outcome === 'win') {
       this.s.legacy.wardens[id] = true; saveState(this.s, true);
@@ -2905,7 +2905,7 @@ export class World extends Phaser.Scene {
     const ranked = camps.map(q => ({ q, w: missesIn(q) + Math.random() * 1.5 - (s.quests[q.id]?.best ?? 0) * 0.1 })).sort((a, b) => b.w - a.w);
     for (const { q } of ranked) {
       if (out.length >= 3) break;
-      const pick = shuffle(q.questions.filter(x => x.type !== 'write' && !out.some(o => o.id === x.id)))[0];
+      const pick = freshFirst(s, shuffle(q.questions.filter(x => x.type !== 'write' && !out.some(o => o.id === x.id))))[0];
       if (pick) out.push(pick);
     }
     return shuffle(out);
