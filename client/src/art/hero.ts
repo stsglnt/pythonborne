@@ -106,10 +106,16 @@ const LEG: Record<'trousers' | 'greaves', Record<View, string[]>> = {
 const farLeg = (rows: string[]) => rows.map(r => r.replace(/l/g, '3').replace(/2/g, 'l'));
 
 // ---------- shields ----------
-export type ShieldShape = 'buckler' | 'kite' | 'python' | 'angular';
+export type ShieldShape = 'buckler' | 'kite' | 'python' | 'angular' | 'neon';
 interface Part { x: number; y: number; rows: string[] }
 /** the back of any shield, seen when walking away: wood planks and a leather strap */
 const shieldBack = (y: number): Part => ({ x: 1, y, rows: ['.kkkkkk.', 'kwwWwwwk', 'kwnnnnwk', 'kwwwwwwk', 'kwnnnnwk', '.kwwwwk.', '..kwwk..', '...kk...'] });
+// the Neon Path: a black shield with a glowing cyan sparkle, the sign of a thinking machine
+const NEON_SHIELD: Record<View, Part> = {
+  down: { x: 14, y: 12, rows: ['.kkkkkk.', 'kMmmmmMk', 'kpqccqqk', 'kqcCCcqk', 'kcCeeCck', 'kqcCCcqk', '.kqccpk.', '..kqqk..', '...kk...'] },
+  up: shieldBack(12),
+  side: { x: 13, y: 12, rows: ['.kk.', 'kMmk', 'kqck', 'kcCk', 'kCek', 'kcCk', '.kck', '..k.'] },
+};
 export const SHIELD_ROWS: Record<ShieldShape, Record<View, Part>> = {
   buckler: {
     down: { x: 14, y: 14, rows: ['..kkkk..', '.kmMMmk.', 'kmwWwwmk', 'kmwMMwmk', 'kmwMmwmk', '.kmwwmk.', '..kkkk..'] },
@@ -127,6 +133,7 @@ export const SHIELD_ROWS: Record<ShieldShape, Record<View, Part>> = {
     up: shieldBack(12),
     side: { x: 13, y: 12, rows: ['.kk.', 'kMmk', 'kbbk', 'kbbk', 'kbyk', 'kyyk', 'kyyk', '.kyk', '..k.'] },
   },
+  neon: NEON_SHIELD,
   // the Angular crest: a red shield, light half and dark half, with a white A
   angular: {
     down: { x: 14, y: 12, rows: ['...kk...', '.kkrRkk.', 'krrrRRRk', 'krreERRk', 'krerRERk', 'kreeEERk', 'krerRERk', '.krrRRk.', '..kkkk..'] },
@@ -139,6 +146,7 @@ export const SHIELD_PAL: Record<ShieldShape, Palette> = {
   buckler: { k: '#2b1d2e', m: '#6e6e7e', M: '#c8c8d8', ...WOOD },
   kite: { k: '#2b1d2e', m: '#8a8a9a', M: '#e8ecf4', q: '#2c4c90', Q: '#1a3062', z: '#f0c840', ...WOOD },
   python: { k: '#2b1d2e', m: '#8a8a9a', M: '#e8ecf4', q: '#1e2a3a', b: '#3d78b8', y: '#f6cc3c', e: '#ffffff', ...WOOD },
+  neon: { k: '#2b1d2e', m: '#3a3a4e', M: '#8a8aa8', q: '#14141e', c: '#2ac8e8', C: '#8af4ff', e: '#ffffff', p: '#ff4ad0', ...WOOD },
   angular: { k: '#2b1d2e', r: '#dd0031', R: '#a6082a', e: '#ffffff', E: '#d8d8e0', ...WOOD, n: '#7a0a20' },
 };
 

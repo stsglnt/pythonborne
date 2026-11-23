@@ -204,6 +204,8 @@ export const SHIELD: Cosmetic[] = [
     unlock: { boss: 'pc-ouroboros', hint: 'Fell Ouroboros' } },
   { id: 'ng-shield', name: 'Crimson Crest Shield', desc: 'A red crest with a white A, the sign every hunter of the Ward fights under.', shape: 'angular', path: 'angular',
     unlock: { boss: 'js-boss', hint: 'Fell Vicar Hoistwell' } },
+  { id: 'ai-shield', name: 'Neon Sigil Shield', desc: 'Black glass with a cyan spark at its heart. It flickers whenever something nearby starts to think.', shape: 'neon', path: 'llm',
+    unlock: { boss: 'nr-boss', hint: 'Fell Mirrorface' } },
 ];
 
 export const BASES: Cosmetic[] = [
@@ -272,7 +274,7 @@ export function heroParts(look: Look): HeroParts {
     head: head.shape === 'helm' || head.shape === 'hood' || head.shape === 'hat' ? head.shape : 'hair',
     torso: drawn(CHEST, look.chest).shape === 'coat' ? 'coat' : 'tunic',
     legs: drawn(LEGS, look.legs).shape === 'greaves' ? 'greaves' : 'trousers',
-    shield: shield.shape === 'buckler' || shield.shape === 'kite' || shield.shape === 'python' || shield.shape === 'angular' ? shield.shape : undefined,
+    shield: shield.shape === 'buckler' || shield.shape === 'kite' || shield.shape === 'python' || shield.shape === 'angular' || shield.shape === 'neon' ? shield.shape : undefined,
   };
 }
 
