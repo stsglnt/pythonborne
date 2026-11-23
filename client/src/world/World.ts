@@ -2,7 +2,7 @@ import { makeGlidecar } from '../art/bosses-ai';
 import { makeGoose, FOREST_FACES } from '../art/bosses-forest';
 import { HELP, HELP_OTHER, NAP_LINE, COME_BACK_LINE, starText, type HelpSpec } from '../content/forest/helping';
 import { openBurrow } from '../ui/burrow';
-import { makeBurrowDoor, makeNote, makeShyChest, makeTeapot, decorIcon, decorName } from '../art/decor';
+import { makeBurrowDoor, makeNote, makeShyChest, makeTeapot, decorIcon, decorName, makeHeartBadge, makeFlowerRing, makeStarRow, makeMuddle } from '../art/decor';
 import { DECOR_BY_ID } from '../game/decor';
 import type { BattleOpts } from '../ui/battle';
 import { WEAPONS, wielded, unlockedWeaponIds, pathWeapons, weaponUnlocked, weaponIcon, type WeaponArt } from '../game/weapons';
@@ -397,6 +397,10 @@ export class World extends Phaser.Scene {
     add('phantom', A.makePhantom());
     add('note', makeNote());
     add('burrow-door', makeBurrowDoor());
+    add('help-heart', makeHeartBadge());
+    add('help-flowers', makeFlowerRing());
+    add('help-muddle', makeMuddle());
+    for (const n of [1, 2, 3]) add('help-stars-' + n, makeStarRow(n));
     add('drop', A.makeEmbersDrop());
     add('banner', A.makeBanner());
     add('sign', A.makeSign());
@@ -1947,7 +1951,43 @@ export class World extends Phaser.Scene {
     this.updateHud();
   }
 
+  /** Hearthwood: signs on the map of who you have helped (heart, flowers, stars) and who still needs you (?) */
+  helpMarks = new Map<string, Phaser.GameObjects.GameObject[]>();
+  markHelp(id: string, x: number, y: number, helped: boolean, tall = 16) {
+    this.helpMarks.get(id)?.forEach(o => o.destroy());
+    const out: Phaser.GameObjects.GameObject[] = [];
+    const top = y - tall / 2 - 7;
+    if (helped) {
+      out.push(this.add.image(x, y + tall / 2 - 2, 'help-flowers').setDepth(y - 1));
+      const heart = this.add.image(x, top, 'help-heart').setDepth(y + 40);
+      this.tweens.add({ targets: heart, y: top - 3, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      out.push(heart);
+      const stars = this.s.helpStars?.[id];
+      if (stars) out.push(this.add.image(x, y + tall / 2 + 5, 'help-stars-' + stars).setDepth(y + 40));
+    } else {
+      const q = this.add.image(x + 7, top + 2, 'help-muddle').setDepth(y + 40).setAlpha(0.9);
+      this.tweens.add({ targets: q, angle: { from: -6, to: 6 }, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      out.push(q);
+    }
+    this.helpMarks.set(id, out);
+  }
+
   refreshBanners() {
+    if (cosy()) {
+      for (const q of this.region.quests) {
+        const helped = !!this.s.quests[q.id]?.cleared;
+        this.markHelp(q.id, q.x * TS + 8, q.y * TS + 8, helped);
+        // a helped neighbour is happy: little hops instead of a worried sway
+        const spr = this.campSprites.get(q.id);
+        if (helped && spr && !spr.getData('happy')) {
+          spr.setData('happy', true);
+          this.tweens.killTweensOf(spr);
+          spr.y = q.y * TS + 8;
+          this.tweens.add({ targets: spr, y: spr.y - 4, duration: 180, yoyo: true, repeat: 1, repeatDelay: 60, hold: 0, loop: -1, loopDelay: 1800 + Math.random() * 1500, ease: 'Quad.out' });
+        }
+      }
+      return;
+    }
     for (const q of this.region.quests) {
       if (this.s.quests[q.id]?.cleared && !this.bannerSprites.has(q.id)) {
         const b = this.add.image(q.x * TS + 8 + 12, q.y * TS + 8 - 6, 'banner').setDepth(q.y * TS);
@@ -1958,6 +1998,19 @@ export class World extends Phaser.Scene {
 
   markBossDefeated(b: Boss) {
     void publishEntry(this.s);
+    if (cosy()) {
+      // Hearthwood: a befriended grump stays, happy, with a heart and their stars; talking to them is just a chat
+      const img = this.bossSprites.get(b.id);
+      this.interactables = this.interactables.filter(i => i.data !== b);
+      if (img) {
+        this.markHelp(b.id, img.x, img.y + 8, true, 40);
+        this.interactables.push({ kind: 'sign', x: b.x, y: b.y, radius: 2.6, data: b,
+          label: () => `${b.name}, your friend${this.s.helpStars?.[b.id] ? ' ' + starText(this.s.helpStars[b.id]) : ''}`,
+          act: () => toast(`${b.name}: "${HELP[b.id]?.finish ? 'Thank you again, little one. ' : ''}Come and visit any time."`, 3500) });
+      }
+      if (!b.field && this.fog) { this.fog.destroy(); this.fog = undefined; }
+      return;
+    }
     this.bossSprites.get(b.id)?.destroy();
     this.bossSprites.delete(b.id);
     this.interactables = this.interactables.filter(i => i.data !== b);
@@ -2520,6 +2573,7 @@ export class World extends Phaser.Scene {
         await this.die();
         if (help) toast(`${help.who}: ${COME_BACK_LINE}`, 3500);
       }
+      if (help) this.refreshBanners(); // stars can go up on a second help
       saveState(this.s, true);
       this.spawnPhantoms();
     });

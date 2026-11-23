@@ -123,3 +123,37 @@ export function decorIcon(id: string, scale = 3, stage = 3): string {
   return c.toDataURL();
 }
 export const decorName = (id: string) => DECOR_BY_ID[id]?.name ?? id;
+
+// ---------- map signs: who you have helped ----------
+/** a pink heart with a white rim (9x8): floats over a neighbour or grump you helped */
+export function makeHeartBadge(): HTMLCanvasElement {
+  const [c, g] = cv(11, 10);
+  const rows = ['.WW...WW.', 'WPPW.WPPW', 'WPLPWPPPW', 'WPPPPPPPW', '.WPPPPPW.', '..WPPPW..', '...WPW...', '....W....'];
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') R(g, x + 1, y + 1, 1, 1, ch === 'W' ? '#ffffff' : ch === 'L' ? '#ffc8d0' : '#e85a78'); }));
+  return c;
+}
+/** a ring of little flowers on the grass (26x10): laid around a helped neighbour's feet */
+export function makeFlowerRing(): HTMLCanvasElement {
+  const [c, g] = cv(26, 10);
+  const cols = ['#f49aa8', '#f8d870', '#ffffff', '#c890d0'];
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    const x = Math.round(13 + Math.cos(a) * 11), y = Math.round(5 + Math.sin(a) * 3.6);
+    R(g, x, y + 1, 1, 1, '#5a9a3a'); R(g, x - 1, y, 3, 1, cols[i % 4]); R(g, x, y - 1, 1, 3, cols[i % 4]); R(g, x, y, 1, 1, '#f8c040');
+  }
+  return c;
+}
+/** n gold stars out of three (19x6), shown under a helped neighbour */
+export function makeStarRow(n: number): HTMLCanvasElement {
+  const [c, g] = cv(19, 6);
+  const star = ['..X..', '.XXX.', 'XXXXX', '.X.X.'];
+  for (let k = 0; k < 3; k++) star.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === 'X') R(g, k * 6 + x + 1, y + 1, 1, 1, k < n ? '#f0b830' : '#d8ccb4'); }));
+  return c;
+}
+/** a small "?" thought bubble (9x10): a neighbour still in trouble */
+export function makeMuddle(): HTMLCanvasElement {
+  const [c, g] = cv(9, 10);
+  R(g, 0, 0, 9, 8, INK); R(g, 1, 1, 7, 6, CREAM); R(g, 3, 8, 2, 1, INK);
+  for (const [x, y] of [[3, 2], [4, 2], [5, 2], [5, 3], [4, 4], [4, 6]]) R(g, x, y, 1, 1, INK);
+  return c;
+}
