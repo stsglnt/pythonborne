@@ -1,4 +1,4 @@
-// A shared fight (docs/coop-spec.md section 6). The server runs it; this screen shows what the server sends
+// A shared fight (docs/implementation-specs/001-coop-phantom-summoning.md section 6). The server runs it; this screen shows what the server sends
 // to *you* and passes on what you do. Correct answers arrive only with the result.
 // Mechanics: lock (Lock-in & debate), split (one sees the question, the other the options), elim (shadow question
 // and elimination charges), code (host writes and runs code, phantom watches), revive (phantom saves the host).
@@ -10,6 +10,9 @@ import type { WriteQuestion } from '../content/types';
 import { grade } from './grader';
 import { layer, closeLayer, esc, richText, highlight } from './overlay';
 import { Arena, type SceneKind, type SpriteArt } from './arena';
+import { cosy } from '../content';
+import { HELP, HELP_OTHER, TOOL_FOR, keepCosy, type HelpSpec } from '../content/forest/helping';
+import { TaskStage, type Face } from './taskstage';
 
 export interface CoopBattleOpts {
   name: string;
@@ -24,6 +27,8 @@ export interface CoopBattleOpts {
   boss: boolean;
   /** a review phantom: right answers move it toward rest, as in solo */
   review?: boolean;
+  /** Hearthwood: helping together (the guest works it out from the encounter's id) */
+  help?: { spec: HelpSpec; who: string; face?: Face };
 }
 export interface CoopBattleResult { outcome: 'win' | 'lose' | 'fled' | 'exhausted' | 'refused' | 'ended'; correct: number; total: number; hp: number }
 
@@ -48,6 +53,7 @@ export function runCoopBattle(o: CoopBattleOpts, enc?: Msg): Promise<CoopBattleR
     let deadline = 0, span = 60, total = 0, correct = 0, peerAlive = true;
     let mirror = { text: '', output: '' }, running = false, editorTimer = 0;
     let banner = '';
+    let stopCosy: (() => void) | null = null;
     const chat: string[] = [];
     const offs: (() => void)[] = [];
     const listen = (t: string, fn: (m: Msg) => void) => offs.push(coop.on(t, fn));
@@ -97,6 +103,12 @@ export function runCoopBattle(o: CoopBattleOpts, enc?: Msg): Promise<CoopBattleR
         return rect;
       };
       arena = new Arena(el, o.scene, o.foeArt, o.heroArt, o.boss, stageRect);
+      if (cosy()) {
+        // Hearthwood: the same shared engine, shown as helping together
+        const spec = o.help?.spec ?? HELP[String(enc?.ref ?? m.ref ?? '')] ?? HELP_OTHER.note;
+        arena.help = { stage: new TaskStage(spec), tool: TOOL_FOR[spec.kind], face: o.help?.face, overall: 0 };
+        stopCosy = keepCosy(el);
+      }
       document.body.classList.add('battle-open');
       el.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach(b => b.onclick = () => coop.send({ t: 'quick', preset: +b.dataset.preset! }));
       const fl = el.querySelector<HTMLButtonElement>('.flee');
@@ -206,6 +218,7 @@ export function runCoopBattle(o: CoopBattleOpts, enc?: Msg): Promise<CoopBattleR
     }
 
     function render() {
+      if (arena?.help) { const k = Math.max(0, Math.min(1, 1 - enemy / Math.max(1, enemyMax))); arena.help.overall = k; arena.help.stage.set(k); }
       if (!el) return;
       $('.mechline').innerHTML = mechline();
       $('.lockline').innerHTML = lockline();
@@ -427,6 +440,7 @@ export function runCoopBattle(o: CoopBattleOpts, enc?: Msg): Promise<CoopBattleR
         if (outcome === 'win') await arena.defeat();
         else if (outcome === 'lose') await arena.fall();
         arena.destroy();
+        stopCosy?.();
         closeLayer(el);
         document.body.classList.remove('battle-open');
       }

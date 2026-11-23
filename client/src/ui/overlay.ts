@@ -207,6 +207,27 @@ body.path-forest .battle-root .name { color:#4e6a26; font-size:19px; letter-spac
 body.path-forest .battle-root .foe-hud.boss .name { color:#3a2e24; }
 body.path-forest pre.code { background:#2e2a26; border-color:#cdbb94; border-radius:8px; }
 body.path-forest #zoomctl .btn { background:rgba(252,248,238,.92); color:#3a2e24; }
+body.path-forest .list .item { background:#fffaf0; border-radius:8px; color:var(--text); }
+/* Hearthwood help sessions: energy leaves, a task meter that fills */
+.leaves { display:flex; gap:3px; margin:4px 0 2px; }
+.leaves .leaf { width:13px; height:13px; border-radius:0 100% 0 100%; background:#d8ccb4; border:1px solid #b8a580; transform:rotate(-8deg); }
+.leaves .leaf.on { background:linear-gradient(135deg, #a8d070, #5a9a3a); border-color:#4e7a2e; }
+.meter-steps { display:flex; gap:4px; margin:4px 0 2px; }
+.meter-steps .step { width:14px; height:14px; border-radius:50%; background:#eadfca; border:1.5px solid #b8a580; }
+.meter-steps .step.on { background:radial-gradient(circle at 35% 35%, #fff6c0, #e8c860 60%, #c89a30); border-color:#a07a28; box-shadow:0 0 6px rgba(232,200,96,.7); }
+.bar.meter > i { background:linear-gradient(#f8e090, #e0b040) !important; }
+.stars { color:#d8a830; letter-spacing:2px; }
+.burrow { max-width:min(720px, 96vw); }
+.burrow .room { position:relative; width:100%; margin-top:8px; }
+.burrow .room canvas { width:100%; display:block; image-rendering:pixelated; border-radius:10px; box-shadow:0 0 0 2px #cdbb94; }
+.burrow .spots { position:absolute; inset:0; }
+.burrow .spot { position:absolute; background:transparent; border:1.5px dashed transparent; border-radius:6px; color:rgba(90,70,40,.45); font-size:18px; cursor:pointer; padding:0; }
+.burrow .spot.empty { border-color:rgba(138,100,64,.35); }
+.burrow .spot:hover, .burrow .spot.on { border-color:#8aa858; background:rgba(138,168,88,.15); }
+.burrow .decor-list { display:flex; flex-wrap:wrap; gap:6px; }
+.burrow .decor img { width:24px; height:24px; image-rendering:pixelated; vertical-align:middle; }
+.burrow .visits { margin-top:8px; }
+
 /* the Eternal City */
 #ui .city-layer { position:absolute; inset:0; background:#000; pointer-events:auto; }
 .city-root { position:absolute; inset:0; background:#000; }

@@ -1,6 +1,6 @@
 // Character screen (Souls-style): rotating preview, wardrobe (purely visual) and stats.
 
-import { regions, regionById } from '../content';
+import { regions, regionById, cosy } from '../content';
 import { HF } from '../art/hero';
 import { CHARMS } from '../content/npcs';
 import { AMULETS } from '../content/amulets';
@@ -208,9 +208,9 @@ export function openCharacter(s: SaveState, heroCanvas: () => HTMLCanvasElement,
           ${row('Embers', s.embers, 'gold')}${row('Next level', levelCost(s.level))}
         </div>
         <div class="sect"><h4>Combat</h4>
-          ${row('HP', `${Math.max(0, s.hp)} / ${maxHp(s)}`)}${row('Flasks', `${s.flasks} / ${s.maxFlasks}`)}
+          ${row(cosy() ? 'Energy' : 'HP', `${Math.max(0, s.hp)} / ${maxHp(s)}`)}${row(cosy() ? 'Cordials' : 'Flasks', `${s.flasks} / ${s.maxFlasks}`)}
           ${row('Weapon', esc(weaponName(s.weapon)))}${row('Boss damage', bossDamage(s, region.id))}
-          ${row('Skip Flasks', `I ${s.skip[1]} · II ${s.skip[2]} · III ${s.skip[3]}`)}
+          ${row(cosy() ? 'Ask a friend' : 'Skip Flasks', `I ${s.skip[1]} · II ${s.skip[2]} · III ${s.skip[3]}`)}
         </div>
         <div class="sect"><h4>Knowledge</h4>
           ${row(`${esc(region.stat)} mastery`, `${mastery(s, region.id)} / ${region.quests.length}`)}

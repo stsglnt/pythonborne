@@ -50,6 +50,14 @@ export interface SaveState {
   secrets?: Record<string, { trial?: boolean }>;
   /** key items (co-op: pyre, mirror) */
   keyItems?: Record<string, boolean>;
+  /** Hearthwood: burrow pieces you own (furniture, plants, pictures; game/decor.ts). Starting items are implicit */
+  decor?: Record<string, true>;
+  /** Hearthwood: where each owned piece stands in your burrow (spot id -> item id) */
+  burrow?: { placed: Record<string, string> };
+  /** Hearthwood: best stars per helped camp, grump or spirit (3 = no slips) */
+  helpStars?: Record<string, number>;
+  /** Hearthwood: right answers left with "Well rested" (+10% embers) */
+  wellRested?: number;
   /** which learning path this save follows */
   path?: PathId;
   /** Hearthwood only: which animal you walk as (fox, rabbit, badger…; see art/critters.ts). Stays with the forest save */
@@ -270,6 +278,9 @@ function migrate(s: any): SaveState {
   m.towerDrops = { ...(s?.towerDrops ?? {}) };
   m.secrets = { ...(s?.secrets ?? {}) };
   m.keyItems = { ...(s?.keyItems ?? {}) };
+  m.decor = { ...(s?.decor ?? {}) };
+  m.burrow = { placed: { ...(s?.burrow?.placed ?? {}) } };
+  m.helpStars = { ...(s?.helpStars ?? {}) };
   m.seenSteles = { ...(s?.seenSteles ?? {}) };
   m.duels = { wins: 0, losses: 0, beaten: {}, ...(s?.duels ?? {}) };
   m.startedAt = typeof s?.startedAt === 'number' ? s.startedAt : Date.now();

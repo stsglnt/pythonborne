@@ -40,7 +40,7 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
       const fire = mode === 'campfire';
       body.innerHTML = `
         <div class="title">${fire ? (cosy() ? 'The Hearth' : 'Campfire') : 'Menu'}</div>
-        <div class="subtitle">${fire ? `You rest. HP and flasks are restored. Progress saved${cloud ? ' to your account' : ' in this browser'}.` : `${esc(r.name)} · progress is saved${cloud ? ' to your account' : ' in this browser'} as you play.`}</div>
+        <div class="subtitle">${fire ? `You rest. ${cosy() ? 'Energy and cordials are' : 'HP and flasks are'} restored. Progress saved${cloud ? ' to your account' : ' in this browser'}.` : `${esc(r.name)} · progress is saved${cloud ? ' to your account' : ' in this browser'} as you play.`}</div>
         <div class="grid2">
           <div class="list">
             <div class="item"><span>Level</span><b>${s.level}</b></div>
@@ -49,9 +49,9 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
             <div class="item"><span>Strength <small>(boss damage)</small></span><b>${s.strength}</b></div>
             <div class="item"><span>${esc(r.stat)} mastery <small>(quests cleared)</small></span><b>${mastery(s, r.id)} / ${r.quests.length}</b></div>
             <div class="item"><span>Weapon</span><b>${weaponName(s.weapon)}</b></div>
-            <div class="item"><span>Flasks</span><b>${s.maxFlasks}</b></div>
+            <div class="item"><span>${cosy() ? 'Cordials' : 'Flasks'}</span><b>${s.maxFlasks}</b></div>
             <div class="item"><span>Items</span><span>50/50 ×${s.items.fifty} · Ward ×${s.items.ward} · Scroll ×${s.items.scroll}</span></div>
-            <div class="item"><span>Skip Flasks <small>(I entry · II specialist · III expert)</small></span><span>I ×${s.skip[1]} · II ×${s.skip[2]} · III ×${s.skip[3]}</span></div>
+            <div class="item"><span>${cosy() ? 'Ask a friend' : 'Skip Flasks'} <small>(I entry · II specialist · III expert)</small></span><span>I ×${s.skip[1]} · II ×${s.skip[2]} · III ×${s.skip[3]}</span></div>
           </div>
           <div class="list">
             ${fire ? `
@@ -172,7 +172,7 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
       const qrows = r.quests.map(q => {
         const p = s.quests[q.id];
         return `<div class="item"><span><b>${esc(q.enemy)}</b> · ${esc(q.topic)}<br><small>${q.covers.map(esc).join(' · ')}</small></span>
-          <span style="white-space:nowrap">${p?.cleared ? '<span class="ok">Cleared</span>' : '<span class="muted">—</span>'}<br><small>best ${p?.best ?? 0}/8</small></span></div>`;
+          <span style="white-space:nowrap">${p?.cleared ? (cosy() ? '<span class="ok">Helped</span>' : '<span class="ok">Cleared</span>') : '<span class="muted">—</span>'}<br><small>${cosy() && s.helpStars?.[q.id] ? `<span class="stars">${'★'.repeat(s.helpStars[q.id]) + '☆'.repeat(3 - s.helpStars[q.id])}</span>` : `best ${p?.best ?? 0}/8`}</small></span></div>`;
       }).join('');
       const brows = r.bosses.map(b => `<div class="item"><span><b>${esc(b.name)}</b>, ${esc(b.title)} ${b.field ? '<small>(field boss)</small>' : ''}</span>
         <span>${s.bosses[b.id]?.defeated ? '<span class="ok">Felled</span>' : `<span class="muted">${s.bosses[b.id]?.attempts ?? 0} attempts</span>`}</span></div>`).join('');
@@ -330,19 +330,19 @@ export function help(body: HTMLElement, back: () => void) {
   body.innerHTML = `<div class="title">How to play</div>
     <div style="line-height:1.6">
       <p class="meta">The ready-made heroes in the character screen come from the free Ninja Adventure asset pack by Pixel-boy (CC0).</p>
-      <p class="touch-only"><b>On a phone:</b> drag anywhere on the left half of the screen to move. ⚔ swings the sword, <b>E</b> (or tapping the prompt) interacts, 👤 opens your character, ☰ the menu. the ride and fly buttons appear once you earn them. Pinch or use + / − to zoom. Answers in battle are just tapped.</p>
-      <p><b>Move</b> with WASD or the arrow keys. <b>Interact</b> with E or Enter when a prompt appears. <b>Space</b> swings your sword. <b>C</b> opens your character: stats, appearance, charms and amulets.</p>
+      <p class="touch-only"><b>On a phone:</b> drag anywhere on the left half of the screen to move. ${cosy() ? 'The leaf button tends' : '⚔ swings the sword'}, <b>E</b> (or tapping the prompt) interacts, 👤 opens your character, ☰ the menu. the ride and fly buttons appear once you earn them. Pinch or use + / − to zoom. Answers in battle are just tapped.</p>
+      ${cosy() ? '<p><b>Move</b> with WASD or the arrow keys. <b>Interact</b> with E or Enter when a prompt appears. <b>Space</b> is <b>tend</b>: trim a bush, gather firewood from a marked tree. <b>C</b> opens your character: your animal, scarf and charms.</p>' : `<p><b>Move</b> with WASD or the arrow keys. <b>Interact</b> with E or Enter when a prompt appears. <b>Space</b> swings your sword. <b>C</b> opens your character: stats, appearance, charms and amulets.</p>`}
       <p><b>Breaking things:</b> bushes always break (they grow back when you rest). Withered trees and cracked rocks always break and may hide loot. A few ordinary-looking trees are hollow too…</p>
       <p><b>Chests</b> hold ${activePath() === 'forest' ? 'pages of the Engineer\'s Pocketbook (short engineering notes) and Hearth Wisdom (gentle tips on looking after yourself)' : activePath() === 'llm' ? 'pages of the Tracer\'s Notebook (notes on working with LLMs), laws of the machine' : activePath() === 'angular' ? 'pages of the Lamplit Tome (JavaScript, TypeScript and Angular notes), lore of the web' : 'Python tips (from <i>Python Tricks</i>), backend lore'}, curious facts, or a reminder to take a break. Some aren't chests at all. Everything you read goes into your <b>Tome</b> (in the menu, Esc).</p>
-      <p><b>Skip Flasks</b> (I / II / III) skip a question in battle: entry / up to specialist / any level. A skipped question counts as a hit but earns no embers. At most 2 skips per fight.</p>
-      <p><b>Enemy camps</b> are quests: 8 questions on one cluster of topics. Land 6 hits to clear it. Clearing a camp raises your mastery for the region, which makes its bosses weaker against you. Camps can be replayed for practice.</p>
-      <p><b>Bosses</b> are open from the start. Go in early and you'll need to be near-flawless. Clear the camps first and you can afford mistakes. Phase II switches to harder questions: predict the output, spot the bug, order the lines. Three correct answers in a row land a critical hit.</p>
+      ${cosy() ? '<p><b>Ask a friend</b> (I / II / III) when you are stuck: entry / up to specialist / any level. It counts as a step but earns no embers. At most 2 per help.</p>' : `<p><b>Skip Flasks</b> (I / II / III) skip a question in battle: entry / up to specialist / any level. A skipped question counts as a hit but earns no embers. At most 2 skips per fight.</p>`}
+      ${cosy() ? '<p><b>Neighbours in trouble</b> each need help with one little job: 8 questions on one cluster of topics, 6 right answers finish it. Every neighbour you help gives you a piece for your burrow, and helping without a slip earns ★★★ and a golden copy.</p>' : `<p><b>Enemy camps</b> are quests: 8 questions on one cluster of topics. Land 6 hits to clear it. Clearing a camp raises your mastery for the region, which makes its bosses weaker against you. Camps can be replayed for practice.</p>`}
+      ${cosy() ? '<p><b>Grumps</b> have big projects and are open from the start. Go early and you will need to be very careful; help the neighbours first and you can afford slips. Halfway comes the tricky part: predict the output, spot the bug, order the lines. Three right in a row is a brilliant idea.</p>' : `<p><b>Bosses</b> are open from the start. Go in early and you'll need to be near-flawless. Clear the camps first and you can afford mistakes. Phase II switches to harder questions: predict the output, spot the bug, order the lines. Three correct answers in a row land a critical hit.</p>`}
       ${cosy() ? '<p><b>HP carries between fights.</b> Rest at the hearth to restore HP and flasks. If your HP runs out you simply take a nap and wake up by the hearth. Your embers stay in your pocket. Wrong answers sting less here than in Pythonborne, and there are no poison lakes.</p>' : `<p><b>HP carries between fights.</b> Rest at the campfire to restore HP and flasks. If you die, you drop your unspent embers where you fell. Walk back to that spot to recover them. Die again first, and they're gone.</p>`}
-      <p><b>Phantoms</b> are questions you got wrong. They come back after 1, 3 and 7 days. Defeat them each time and they rest for good.</p>
+      ${cosy() ? '<p><b>Forgotten notes</b> are questions you got wrong. They drift back after 1, 3 and 7 days. Read them right each time and they rest for good.</p>' : `<p><b>Phantoms</b> are questions you got wrong. They come back after 1, 3 and 7 days. Defeat them each time and they rest for good.</p>`}
       <p><b>The Forge</b> asks you to write real ${activePath() === 'forest' ? 'Python or JavaScript' : activePath() === 'angular' ? 'JavaScript' : activePath() === 'llm' ? 'Python (tokenizers, retrieval, agent loops, attention)' : 'Python'} that passes tests. Each challenge you pass tempers your weapon (more boss damage).</p>
       <p><b>Charms and amulets</b> are accessories. You start able to wear one of each; every great enemy you fell lets you choose one more charm or amulet slot. Amulets trade one strength for another (double damage both ways, half HP for double embers…); the journal hints where they are.</p>
-      <p><b>Bosses strike back:</b> sometimes a boss winds up and shows a few lines of code. What it prints is where you dodge (arrows, WASD, 1–4 or tap).</p>
-      <p><b>The ember</b> at the campfire: one short omen a day keeps it growing. Miss a day and it only dims.</p>
+      ${cosy() ? '<p><b>Oops! Catch it!</b> Now and then a grump knocks something over, with a few lines of code on it. Pick what the code prints to catch it in time (arrows, WASD, 1–4 or tap).</p>' : `<p><b>Bosses strike back:</b> sometimes a boss winds up and shows a few lines of code. What it prints is where you dodge (arrows, WASD, 1–4 or tap).</p>`}
+      ${cosy() ? '<p><b>Morning tea</b> at the hearth: three questions over a cup of tea once a day, and the teapot fills a little more. Miss a day and it only cools.</p><p><b>Your burrow</b> is behind the round green door next to the Hollow\'s hearth. Put the pieces you collect in it. Fill 10 spots and rest at the hearth to wake up well rested (+10% embers for a while).</p>' : `<p><b>The ember</b> at the campfire: one short omen a day keeps it growing. Miss a day and it only dims.</p>`}
       <p><b>Battle keys:</b> 1–4 to answer, Enter to continue, F flask, X 50/50, G ward, R scroll, K skip flask, H / J heavy or guarded (with the Gambler's Die), V lift the veil, Esc retreat.</p>
     </div>
     <div class="row" style="margin-top:12px"><button class="btn back"><span class="kbd">Esc</span>Back</button></div>`;

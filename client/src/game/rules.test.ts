@@ -1,8 +1,9 @@
 // The behaviour these tests pin down is the spec for the server port (phase 3):
 // the pytest suite in server/tests must check the same cases.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { freshState, maxHp, levelCost, recordWrong, phantomCorrect, importSave, type SaveState } from './state';
+import { freshState, maxHp, levelCost, recordWrong, phantomCorrect, importSave, exportSave, type SaveState } from './state';
 import * as R from './rules';
+import { placeDecor, DECOR, ROOM_SLOTS } from './decor';
 
 const fixed = (...v: number[]) => { let i = 0; return () => v[i++ % v.length]; };
 let s: SaveState;
@@ -218,5 +219,69 @@ describe('review fixes: replays, flasks, phantoms, mid-fight saves', () => {
     expect(importSave(code({ ...freshState(), hp: -12 }))!.hp).toBe(1);
     expect(importSave(code({ ...freshState(), hp: null }))!.hp).toBe(1);
     expect(importSave(code({ ...freshState(), hp: 7 }))!.hp).toBe(7);
+  });
+});
+
+describe('Hearthwood burrow', () => {
+  const forest = () => { const f = freshState('forest'); return f; };
+  it('camps, grumps, spirits and shrines give their burrow piece once, never lost', () => {
+    const f = forest();
+    expect(R.claim(f, { reason: 'camp-cleared', ref: 'hh-basics' }, fixed(0.5)).decor).toEqual(['acorn-lamp']);
+    expect(R.claim(f, { reason: 'boss-defeated', ref: 'hh-boss', field: false }).decor).toEqual(['armchair']);
+    expect(R.claim(f, { reason: 'secret-boss', ref: 'sx-fw-kettle', first: true }).decor).toEqual(['kettle']);
+    expect(R.claim(f, { reason: 'shrine-medals', ref: 'acorn-catch', from: 0, to: 1 }).decor).toEqual(['plant-acorn-catch']);
+    expect(R.claim(f, { reason: 'shrine-medals', ref: 'acorn-catch', from: 1, to: 2 }).decor).toBeUndefined();
+    expect(Object.keys(f.decor!).sort()).toEqual(['acorn-lamp', 'armchair', 'kettle', 'plant-acorn-catch']);
+    R.die(f, { x: 1, y: 1 }, 'hw-hollow', { x: 5, y: 5 });
+    expect(f.decor!['acorn-lamp']).toBe(true);
+  });
+
+  it('Pythonborne never gets burrow pieces', () => {
+    R.claim(s, { reason: 'camp-cleared', ref: 'hh-basics' }, fixed(0.5));
+    expect(s.decor ?? {}).toEqual({});
+  });
+
+  it('stars come from slips; ★★★ gives the gold gift once', () => {
+    const f = forest();
+    expect(R.claim(f, { reason: 'help-stars', ref: 'hh-basics', slips: 3 }).stars).toBe(1);
+    expect(R.claim(f, { reason: 'help-stars', ref: 'hh-basics', slips: 2 }).stars).toBe(2);
+    expect(f.decor?.['acorn-lamp-gold']).toBeUndefined();
+    expect(R.claim(f, { reason: 'help-stars', ref: 'hh-basics', slips: 0 })).toEqual({ stars: 3, decor: ['acorn-lamp-gold'] });
+    expect(R.claim(f, { reason: 'help-stars', ref: 'hh-basics', slips: 0 }).decor).toBeUndefined();
+    R.claim(f, { reason: 'help-stars', ref: 'hh-basics', slips: 5 });
+    expect(f.helpStars!['hh-basics']).toBe(3); // best is kept
+  });
+
+  it('an old save loads with an empty burrow', () => {
+    const old = { ...freshState('forest') } as Record<string, unknown>;
+    delete old.decor; delete old.burrow; delete old.helpStars;
+    const loaded = importSave(exportSave(old as unknown as SaveState));
+    expect(loaded?.decor).toEqual({});
+    expect(loaded?.burrow).toEqual({ placed: {} });
+  });
+
+  it('placing only accepts owned items in a matching spot', () => {
+    const f = forest();
+    expect(placeDecor(f, 'table', 'teacup')).toBe(true);          // starting item
+    expect(placeDecor(f, 'table', 'acorn-lamp')).toBe(false);     // not owned yet
+    f.decor = { 'acorn-lamp': true, 'armchair': true };
+    expect(placeDecor(f, 'wall-1', 'acorn-lamp')).toBe(false);    // a lamp doesn't hang on the wall
+    expect(placeDecor(f, 'table', 'acorn-lamp')).toBe(true);
+    expect(placeDecor(f, 'floor-l', 'armchair')).toBe(true);
+    expect(placeDecor(f, 'floor-r', 'armchair')).toBe(true);      // moving it, not copying it
+    expect(f.burrow!.placed).toEqual({ table: 'acorn-lamp', 'floor-r': 'armchair' });
+    expect(placeDecor(f, 'nowhere', 'teacup')).toBe(false);
+  });
+
+  it('resting in a furnished burrow makes you well rested: +10% embers for 20 right answers', () => {
+    const f = forest();
+    expect(R.rest(f, { x: 1, y: 1 }).wellRested).toBeFalsy();
+    f.decor = Object.fromEntries(DECOR.map(d => [d.id, true as const]));
+    for (const r of ROOM_SLOTS.slice(0, 10)) placeDecor(f, r.id, DECOR.find(d => d.slot === r.slot && !Object.values(f.burrow?.placed ?? {}).includes(d.id))!.id);
+    expect(R.rest(f, { x: 1, y: 1 }).wellRested).toBe(true);
+    const e = f.embers;
+    R.recordAnswer(f, true, 10);
+    expect(f.embers - e).toBe(11);
+    expect(f.wellRested).toBe(19);
   });
 });

@@ -14,7 +14,7 @@ export interface GameService {
   answer(s: SaveState, a: { questionId: string; correct: boolean; embers: number }): Promise<void>;
   die(s: SaveState, at: { x: number; y: number }, region: string, camp: { x: number; y: number }): Promise<{ dropped: number; lostForever: number }>;
   recoverDrop(s: SaveState): Promise<number>;
-  rest(s: SaveState, camp: { x: number; y: number }): Promise<{ compass: boolean }>;
+  rest(s: SaveState, camp: { x: number; y: number }): Promise<{ compass: boolean; wellRested?: boolean }>;
   levelUp(s: SaveState, stat: 'vigor' | 'strength'): Promise<boolean>;
   drinkFlask(s: SaveState, heal: number): Promise<boolean>;
   useItem(s: SaveState, kind: R.ItemKind): Promise<boolean>;

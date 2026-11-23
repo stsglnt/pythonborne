@@ -1,5 +1,10 @@
 import { makeGlidecar } from '../art/bosses-ai';
-import { makeGoose } from '../art/bosses-forest';
+import { makeGoose, FOREST_FACES } from '../art/bosses-forest';
+import { HELP, HELP_OTHER, NAP_LINE, COME_BACK_LINE, starText, type HelpSpec } from '../content/forest/helping';
+import { openBurrow } from '../ui/burrow';
+import { makeBurrowDoor, makeNote, makeShyChest, makeTeapot, decorIcon, decorName } from '../art/decor';
+import { DECOR_BY_ID } from '../game/decor';
+import type { BattleOpts } from '../ui/battle';
 import { WEAPONS, wielded, unlockedWeaponIds, pathWeapons, weaponUnlocked, weaponIcon, type WeaponArt } from '../game/weapons';
 import { drawCritterStrip, critterPortrait, CRITTERS } from '../art/critters';
 import Phaser from 'phaser';
@@ -390,6 +395,8 @@ export class World extends Phaser.Scene {
     add('campfire', A.makeCampfire(), 16);
     add('anvil', A.makeAnvil());
     add('phantom', A.makePhantom());
+    add('note', makeNote());
+    add('burrow-door', makeBurrowDoor());
     add('drop', A.makeEmbersDrop());
     add('banner', A.makeBanner());
     add('sign', A.makeSign());
@@ -552,8 +559,9 @@ export class World extends Phaser.Scene {
     const cf = at(this.camp.x, this.camp.y);
     this.add.sprite(cf.x, cf.y, 'campfire', '0').play('fire').setDepth(cf.y);
     this.drawEmber(cf.x, cf.y);
-    this.interactables.push({ kind: 'campfire', x: this.camp.x, y: this.camp.y, radius: 1.7, label: () => 'Rest at the campfire', act: () => this.rest() });
+    this.interactables.push({ kind: 'campfire', x: this.camp.x, y: this.camp.y, radius: 1.7, label: () => cosy() ? 'Rest at the hearth' : 'Rest at the campfire', act: () => this.rest() });
     this.placeHerald();
+    if (cosy()) this.placeBurrowDoor();
 
     for (const q of region.quests) {
       const p = at(q.x, q.y);
@@ -562,7 +570,7 @@ export class World extends Phaser.Scene {
       this.tweens.add({ targets: spr, y: p.y - 1.5, duration: 700 + Math.random() * 300, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
       this.campSprites.set(q.id, spr);
       this.interactables.push({ kind: 'quest', x: q.x, y: q.y, radius: 1.7, data: q,
-        label: () => `${q.enemy} · ${q.topic}${this.s.quests[q.id]?.cleared ? ' (cleared)' : ''}`,
+        label: () => `${q.enemy} · ${q.topic}${this.s.quests[q.id]?.cleared ? (cosy() ? ` (helped${this.s.helpStars?.[q.id] ? ' ' + starText(this.s.helpStars[q.id]) : ''})` : ' (cleared)') : ''}`,
         act: () => this.startQuest(q) });
     }
     this.refreshBanners();
@@ -1069,21 +1077,24 @@ export class World extends Phaser.Scene {
   /** a short, easy fight: entry-level questions from this land, 3 hearts, soft hits */
   async fightKeeper(sec: number): Promise<boolean> {
     const gd = this.guardianFor(sec);
-    const choice = await dialog(`<div class="title">${esc(gd.name)}</div>
+    const help = this.helpOpts('keeper', gd.name);
+    const choice = await dialog(help ? `<div class="title">${esc(gd.name)}</div>
+      <p style="line-height:1.6">The stele keeper would like a little chat before you read the map: three things you know about this realm.</p>
+      <p class="meta">3 right answers · each slip costs ${Math.round(15 * 0.6)} energy (you have ${this.s.hp}).</p>` : `<div class="title">${esc(gd.name)}</div>
       <p style="line-height:1.6">It will not let you read the stele until you prove you know a little of this land.</p>
       <p class="meta">3 hits to win · each wrong answer costs 15 HP (you have ${this.s.hp}).</p>`,
-      [{ label: 'Fight for the map', value: 'fight', primary: true, key: 'Enter' }, { label: 'Not now', value: 'leave', key: 'Esc' }]);
+      [{ label: help ? 'Have a chat' : 'Fight for the map', value: 'fight', primary: true, key: 'Enter' }, { label: 'Not now', value: 'leave', key: 'Esc' }]);
     if (choice !== 'fight') return false;
     const easy = this.region.quests.flatMap(q => q.questions)
       .filter(q => q.type === 'mcq' && !q.code && (!q.level || q.level === 'entry') && q.tier !== 'hard');
     const pool = shuffle(easy.length >= 5 ? easy : this.region.quests.flatMap(q => q.questions)).slice(0, 6);
     const res = await runBattle({
-      kind: 'quest', name: gd.name, subtitle: 'Guardian of a map stele', scene: this.sceneFor(Math.floor(this.player.x / TS), Math.floor(this.player.y / TS)),
+      help, kind: 'quest', name: gd.name, subtitle: help ? 'Keeper of a map stele' : 'Guardian of a map stele', scene: this.sceneFor(Math.floor(this.player.x / TS), Math.floor(this.player.y / TS)),
       foeArt: this.spriteFromSheet('mon:' + gd.sheet), heroArt: this.heroArt(),
       questions: pool, enemyHp: 3, dmgPerCorrect: 1, enemyHit: 15, embersPerCorrect: 10, state: this.s, hearts: true, coopTag: 'guardian',
     });
     if (res.outcome === 'lose') { await this.die(); saveState(this.s, true); return false; }
-    if (res.outcome !== 'win') { toast(`${gd.name} still stands by the stele.`); return false; }
+    if (res.outcome !== 'win') { toast(help ? `${gd.name} would like to chat another time.` : `${gd.name} still stands by the stele.`); return false; }
     return true;
   }
 
@@ -1440,9 +1451,12 @@ export class World extends Phaser.Scene {
 
   async fightSecretBoss(sp: SecretPlace) {
     const s = this.s, B = sp.boss, region = this.region;
+    const help = this.helpOpts(B.id, B.name);
     const choice = await dialog(`<div class="title">${esc(B.name)}</div><div class="subtitle">${esc(B.title)}</div><p style="line-height:1.6">${esc(B.intro)}</p>
-      <p class="meta">This spirit does not test syntax. It tests judgment: how you would build, ship and run things. Phase II starts at half health. No clock. Abandoning counts as death.</p>`,
-      [{ label: 'Pass through the fog', value: 'fight', primary: true, key: 'Enter' }, { label: 'Turn back', value: 'leave', key: 'Esc' }]);
+      ${help ? `<p class="meta">A quiet talk: each right answer lights a candle in the ring. This spirit asks about judgment: how you would build, ship and run things. Halfway comes the deeper question. No kettle. Taking a break counts as a nap.</p>`
+        : '<p class="meta">This spirit does not test syntax. It tests judgment: how you would build, ship and run things. Phase II starts at half health. No clock. Abandoning counts as death.</p>'}`,
+      help ? [{ label: 'Sit down for a talk', value: 'fight', primary: true, key: 'Enter' }, { label: 'Not now', value: 'leave', key: 'Esc' }]
+        : [{ label: 'Pass through the fog', value: 'fight', primary: true, key: 'Enter' }, { label: 'Turn back', value: 'leave', key: 'Esc' }]);
     if (choice !== 'fight') return;
     const rec = s.bosses[B.id] ?? { defeated: false, attempts: 0 };
     rec.attempts++; s.bosses[B.id] = rec;
@@ -1450,14 +1464,17 @@ export class World extends Phaser.Scene {
       kind: 'boss', name: B.name, subtitle: B.title, scene: (region.scene as SceneKind) ?? 'colosseum', foeArt: this.art('boss-' + B.sprite, 48), heroArt: this.heroArt(),
       questions: shuffle(sp.qs), phase2: shuffle(sp.hard), phase2Text: B.phase2Text,
       enemyHp: B.hp, dmgPerCorrect: bossDamage(s, region.id), enemyHit: bossHit(s, region.id, B.hit), embersPerCorrect: 20, state: s, coopTag: 'spirit',
+      help, ...(help ? { phase2Text: 'The deeper question.' } : {}),
     });
     const lf = this.wmap.lift!;
     this.player.setPosition((lf.x + 1) * TS + 8, lf.y * TS + 8);
     if (res.outcome === 'win') {
       const first = !rec.defeated;
-      await game.claim(s, { reason: 'secret-boss', ref: B.id, first });
+      const starred = help && res.slips !== undefined ? await game.claim(s, { reason: 'help-stars', ref: B.id, slips: res.slips }) : undefined;
+      const got = await game.claim(s, { reason: 'secret-boss', ref: B.id, first });
       saveState(s, true); this.updateHud();
-      await banner('HIDDEN SPIRIT FELLED', 'felled', first ? `${B.name} · +600 embers · Skip Flask II · ${sp.reward.name}` : B.name, 4000);
+      if (help) await this.helpFinish(B.id, B.name, 'The spirit smiles', first ? ['<span class="gold">+600 embers</span> · Ask a friend II', `New look: ${esc(sp.reward.name)}`] : [], got, starred);
+      else await banner('HIDDEN SPIRIT FELLED', 'felled', first ? `${B.name} · +600 embers · Skip Flask II · ${sp.reward.name}` : B.name, 4000);
       if (first) toast(`New look unlocked: ${sp.reward.name}. Press C to try it on.`, 5000);
     } else if (res.outcome === 'lose') {
       await this.die({ x: lf.x + 1, y: lf.y });
@@ -1615,7 +1632,7 @@ export class World extends Phaser.Scene {
     document.getElementById('zoomctl')?.remove();
     const z = document.createElement('div');
     z.id = 'zoomctl';
-    z.innerHTML = `<button class="btn coop-quick" data-z="coop" title="Co-op: go online, plant your flame, raise your mirror"></button><button class="btn" data-z="menu" title="Menu (Esc)">☰ Menu</button><button class="btn" data-z="in" title="Zoom in (+ or mouse wheel)">+</button><button class="btn" data-z="out" title="Zoom out (-)">−</button><button class="btn ${this.labelsOn ? '' : 'off'}" data-z="labels" title="Show or hide monster names on the map (L)">Labels</button><button class="btn col-quick" data-z="coliseum" title="The Coliseum: duels and the leaderboard (P)">⚔ Coliseum</button>`;
+    z.innerHTML = `<button class="btn coop-quick" data-z="coop" title="Co-op: go online, plant your flame, raise your mirror"></button><button class="btn" data-z="menu" title="Menu (Esc)">☰ Menu</button><button class="btn" data-z="in" title="Zoom in (+ or mouse wheel)">+</button><button class="btn" data-z="out" title="Zoom out (-)">−</button><button class="btn ${this.labelsOn ? '' : 'off'}" data-z="labels" title="${cosy() ? 'Show or hide names on the map (L)' : 'Show or hide monster names on the map (L)'}">Labels</button><button class="btn col-quick" data-z="coliseum" title="${cosy() ? 'The Village Fair: friendly matches and the board (P)' : 'The Coliseum: duels and the leaderboard (P)'}">${cosy() ? '🎪 Village Fair' : '⚔ Coliseum'}</button>`;
     document.body.appendChild(z);
     z.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => {
       if (isOpen()) return;
@@ -1685,19 +1702,29 @@ export class World extends Phaser.Scene {
   /** A Fanged Coffer: a chest with teeth. It bites at once, and there is no running from it. */
   mimicFight(c: ChestDef, spr: Phaser.GameObjects.Sprite) {
     this.guard(async () => {
-      spr.setFrame('2');
-      this.tweens.add({ targets: spr, x: spr.x + 1.5, duration: 50, yoyo: true, repeat: 5 });
-      await new Promise(r => setTimeout(r, 350));
+      const help = this.helpOpts('chest', 'The shy chest');
+      if (!help) {
+        spr.setFrame('2');
+        this.tweens.add({ targets: spr, x: spr.x + 1.5, duration: 50, yoyo: true, repeat: 5 });
+        await new Promise(r => setTimeout(r, 350));
+      } else {
+        this.tweens.add({ targets: spr, scaleY: 0.92, duration: 120, yoyo: true, repeat: 2 });
+        await dialog('<div class="title">A shy chest</div><p style="line-height:1.6">The chest blushes and stays shut. It would like to ask you a few questions before it opens.</p><p class="meta">3 right answers open it. Slips cost a little energy, and there are no breaks.</p>',
+          [{ label: 'Answer its questions', value: 'ok', primary: true, key: 'Enter' }]);
+      }
       // plenty of questions: the fight only ends when it or you fall
       const pool = shuffle(this.region.quests.flatMap(q => q.questions));
       const res = await runBattle({
-        kind: 'mimic', name: 'Fanged Coffer', subtitle: 'The chest bites back', scene: 'vault', foeArt: { img: this.canvases['chest'], sx: 32, sy: 0, w: 16, h: 16 }, heroArt: this.heroArt(),
-        questions: pool, enemyHp: 2, dmgPerCorrect: 1, enemyHit: 15, embersPerCorrect: 15, state: this.s, hearts: true, noRetreat: true, coopTag: 'mimic',
+        kind: 'mimic', name: help ? 'The Shy Chest' : 'Fanged Coffer', subtitle: help ? 'It wants a chat before it opens' : 'The chest bites back',
+        scene: help ? this.sceneFor(Math.floor(spr.x / TS), Math.floor(spr.y / TS)) : 'vault',
+        foeArt: help ? { img: makeShyChest(this.canvases['chest']), sx: 0, sy: 0, w: 16, h: 16 } : { img: this.canvases['chest'], sx: 32, sy: 0, w: 16, h: 16 }, heroArt: this.heroArt(),
+        questions: pool, enemyHp: help ? 3 : 2, dmgPerCorrect: 1, enemyHit: 15, embersPerCorrect: 15, state: this.s, hearts: true, noRetreat: true, coopTag: 'mimic', help,
       });
       if (res.outcome === 'win') {
         spr.setFrame('1');
         const got = await game.claim(this.s, { reason: 'mimic', ref: c.id });
-        await banner('ENEMY FELLED', 'felled', `Fanged Coffer · ${describeReward(got)} found`);
+        if (help) await this.helpFinish('chest', 'The shy chest', 'The chest opens!', [`${describeReward(got)} found`], got);
+        else await banner('ENEMY FELLED', 'felled', `Fanged Coffer · ${describeReward(got)} found`);
         await this.grantAmulet('pact');
       } else {
         await this.die();
@@ -1715,7 +1742,8 @@ export class World extends Phaser.Scene {
     const dir = { right: [1, 0], left: [-1, 0], down: [0, 1], up: [0, -1] }[this.facing as 'right']!;
     const ang = { right: 0, down: 90, left: 180, up: -90 }[this.facing as 'right']!;
     const sx = this.player.x + dir[0] * 10, sy = this.player.y + 2 + dir[1] * 10;
-    this.swingFx(cosy() ? WEAPONS[0] : wielded(this.s), sx, sy, dir, ang);
+    if (cosy()) this.tendFx(sx, sy);
+    else this.swingFx(wielded(this.s), sx, sy, dir, ang);
     this.tweens.add({ targets: this.player, x: this.player.x + dir[0] * 2, y: this.player.y + dir[1] * 2, duration: 60, yoyo: true });
 
     const px = this.player.x / TS - 0.5, py = (this.player.y + 4) / TS - 0.5;
@@ -1768,6 +1796,17 @@ export class World extends Phaser.Scene {
   }
 
   /** the look of a swing, by weapon art (game/weapons.ts): arcs, chops, twin cuts, thrusts and spells */
+  /** Hearthwood's Space is "tend": a little swish of leaves in your scarf colour, no blade */
+  tendFx(sx: number, sy: number) {
+    const scarf = Phaser.Display.Color.HexStringToColor(scarfColour(this.s)).color;
+    const depth = this.player.y + 20;
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      const leaf = this.add.ellipse(sx, sy, 4, 2, i % 2 ? scarf : 0x8cc06a).setDepth(depth).setAngle(a * 57);
+      this.tweens.add({ targets: leaf, x: sx + Math.cos(a) * 10, y: sy + Math.sin(a) * 6 - 4, angle: leaf.angle + 120, alpha: 0, duration: 420 + i * 20, onComplete: () => leaf.destroy() });
+    }
+  }
+
   swingFx(w: WeaponArt, sx: number, sy: number, dir: number[], ang: number) {
     const [main, hi, spark] = w.colors;
     const depth = this.player.y + 20;
@@ -1963,8 +2002,9 @@ export class World extends Phaser.Scene {
           const cx = ox + Phaser.Math.Between(-3, 3), cy = oy + Phaser.Math.Between(-3, 3);
           if (!isBlocked(this.grid, cx, cy) && (cx !== ox || cy !== oy)) { px = cx; py = cy; break; }
         }
-        const spr = this.add.image(px * TS + 8, py * TS + 8, 'phantom').setAlpha(0.75).setDepth(py * TS + 8);
-        this.tweens.add({ targets: spr, alpha: 0.4, duration: 900, yoyo: true, repeat: -1 });
+        const spr = this.add.image(px * TS + 8, py * TS + 8, cosy() ? 'note' : 'phantom').setAlpha(cosy() ? 0.95 : 0.75).setDepth(py * TS + 8);
+        if (cosy()) this.tweens.add({ targets: spr, y: spr.y - 3, angle: 8, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        else this.tweens.add({ targets: spr, alpha: 0.4, duration: 900, yoyo: true, repeat: -1 });
         this.phantomSprites.push({ sprite: spr, ids: chunk });
       }
     }
@@ -1993,7 +2033,7 @@ export class World extends Phaser.Scene {
     // on phones the prompt itself is a button
     this.promptEl.addEventListener('pointerdown', e => { if (!isTouch) return; e.preventDefault(); this.pressed.add(this.flying ? 'f' : 'e'); });
     const h = document.createElement('div'); h.id = 'help';
-    h.innerHTML = `<span class="keys">WASD: move · Space: sword · E: interact · C: character${this.s.gear['steed'] ? ' · H: ride' : ''}${this.s.gear['dragon'] ? ' · F: fly' : ''} · M / wheel: map · L: labels · P: coliseum · Esc: menu<br></span><span style="color:#e8c170">${esc(this.region.name)}</span>`;
+    h.innerHTML = `<span class="keys">WASD: move · Space: ${cosy() ? 'tend' : 'sword'} · E: interact · C: character${this.s.gear['steed'] ? ' · H: ride' : ''}${this.s.gear['dragon'] ? ' · F: fly' : ''} · M / wheel: map · L: labels · P: ${cosy() ? 'fair' : 'coliseum'} · Esc: menu<br></span><span style="color:#e8c170">${esc(this.region.name)}</span>`;
     document.body.appendChild(h);
     this.updateHud();
   }
@@ -2006,7 +2046,7 @@ export class World extends Phaser.Scene {
     this.hudEl.innerHTML = `
       <div class="bar hp"><i style="width:${Math.max(0, (100 * s.hp) / max)}%"></i></div>
       <div class="line"><span class="gold" title="Your rank on the Path">${esc(rankTitle(landsCleared(s), s.path))}</span></div>
-      <div class="line"><span>${Math.max(0, s.hp)}/${max} HP</span><span>Lv ${s.level}</span><span class="embers">◆ ${s.embers}</span><span>Flasks ${s.flasks}</span></div>
+      <div class="line"><span>${Math.max(0, s.hp)}/${max} ${cosy() ? 'energy' : 'HP'}</span><span>Lv ${s.level}</span><span class="embers">◆ ${s.embers}</span><span>${cosy() ? 'Cordials' : 'Flasks'} ${s.flasks}</span></div>
       <div class="line" style="color:#9a93a8;margin-top:2px"><span>${esc(r.stat)} mastery ${mastery(s, r.id)}/${r.quests.length}</span><span>${weaponName(s.weapon)}</span>${s.skip[1] + s.skip[2] + s.skip[3] ? `<span>Skip ${s.skip[1]}/${s.skip[2]}/${s.skip[3]}</span>` : ''}${phantoms ? `<span style="color:#b8b0f0">${phantoms} phantoms</span>` : ''}</div>
       ${s.drop && (s.drop.region ?? 'python-core') === r.id ? `<div class="line" style="color:#f09a30;margin-top:2px">Your lost embers (${s.drop.embers}) await where you fell.</div>` : ''}`;
   }
@@ -2324,8 +2364,9 @@ export class World extends Phaser.Scene {
   // ---------- actions ----------
   rest() {
     this.guard(async () => {
-      const { compass } = await game.rest(this.s, this.camp);
+      const { compass, wellRested } = await game.rest(this.s, this.camp);
       if (compass) toast('The Architect\'s Compass: +1 Skip Flask II');
+      if (wellRested) toast('You slept in your cosy burrow and woke up well rested: +10% embers for the next 20 right answers.', 4500);
       for (const k of this.s.cutBushes) {
         const own = this.ownKey(k); if (!own) continue;
         const [x, y] = own;
@@ -2376,24 +2417,66 @@ export class World extends Phaser.Scene {
     });
   }
 
+  // ---------- Hearthwood: helping instead of fighting ----------
+  /** help-session options for a camp, grump, spirit or other encounter (undefined in Pythonborne) */
+  helpOpts(key: string, name: string, sprite?: string): BattleOpts['help'] {
+    if (!cosy()) return undefined;
+    const spec: HelpSpec | undefined = HELP[key] ?? HELP_OTHER[key];
+    if (!spec) return undefined;
+    return { spec, who: this.who(name), face: sprite ? FOREST_FACES[sprite] : undefined };
+  }
+  /** "Pip, the Muddled Mouse" -> "Pip" */
+  who(name: string) { return name.split(',')[0]; }
+
+  /** the finish card after a help: who feels better, stars, embers, the burrow gift */
+  async helpFinish(key: string, name: string, title: string, lines: string[], got: Reward, stars?: Reward) {
+    const spec = HELP[key];
+    const gifts = [...(got.decor ?? []), ...(stars?.decor ?? [])];
+    const giftHtml = gifts.map(id => `<div class="item"><span><img src="${decorIcon(id, 2)}" alt="" style="width:32px;height:32px;image-rendering:pixelated;vertical-align:middle"> ${esc(this.who(name))} gives you ${DECOR_BY_ID[id]?.gold ? 'the golden' : 'a'} <b>${esc(decorName(id).replace(/^Golden /, ''))}</b> for your burrow</span></div>`).join('');
+    await dialog(`<div style="text-align:center;font-size:40px;margin-bottom:2px">♥</div><div class="title">${esc(title)}</div>
+      ${spec ? `<p style="line-height:1.6;font-style:italic">${esc(spec.finish)}</p>` : ''}
+      ${stars?.stars ? `<div class="stars" style="font-size:26px;text-align:center">${starText(stars.stars)}</div><p class="meta" style="text-align:center">${stars.stars === 3 ? 'Not a single slip!' : stars.stars === 2 ? 'Only a slip or two. Help again without a slip for ★★★ and a golden gift.' : 'Help again with fewer slips for more stars (★★★ gives a golden gift).'}</p>` : ''}
+      <div class="list">${lines.map(l => `<div class="item"><span>${l}</span></div>`).join('')}${giftHtml}</div>
+      ${gifts.length ? '<p class="meta">Open the round green door next to the hearth in Thimblewick Hollow to put it in your burrow.</p>' : ''}`,
+      [{ label: 'Lovely', value: 'ok', primary: true, key: 'Enter' }]);
+  }
+
+  /** the round green door next to the Hollow's hearth */
+  placeBurrowDoor() {
+    if (this.region.id !== 'hw-hollow') return;
+    const c = this.camp;
+    const spot = [[c.x + 2, c.y - 1], [c.x - 2, c.y - 1], [c.x + 2, c.y + 1], [c.x - 2, c.y + 1], [c.x + 3, c.y], [c.x - 3, c.y]].find(([x, y]) => !isBlocked(this.grid, x, y));
+    if (!spot) return;
+    const [x, y] = spot;
+    this.add.image(x * TS + 8, y * TS + 8, 'burrow-door').setDepth(y * TS + 8);
+    this.interactables.push({ kind: 'sign', x, y, radius: 1.5, label: () => 'Your burrow', act: () => this.guard(async () => { await openBurrow(this.s); saveState(this.s, true); }) });
+  }
+
   startQuest(q: Quest) {
     this.guard(async () => {
       const prog = this.s.quests[q.id];
       const study = q.study?.length ? q.study : q.covers;
+      const help = this.helpOpts(q.id, q.enemy);
+      const stars = this.s.helpStars?.[q.id];
       const pending = dialog(`
         <div class="title">${esc(q.enemy)}</div>
         <div class="subtitle">${esc(q.topic)}</div>
-        <div class="sect" style="margin-top:4px"><h4>Good to learn before this fight</h4>
+        ${help ? `<p style="line-height:1.6">${esc(help.who)} ${esc(help.spec.trouble)}. Will you help?</p>` : ''}
+        <div class="sect" style="margin-top:4px"><h4>Good to learn before ${help ? 'you help' : 'this fight'}</h4>
           <ul class="study">${study.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
         </div>
         <details class="prompt-box"><summary>Study prompt <small>(click to show)</small></summary>
           <textarea class="editor prompt-text" readonly>${esc(studyPrompt(q, this.region))}</textarea>
         </details>
         <div class="row" style="margin-top:8px"><button class="btn copy-prompt">Copy study prompt</button><span class="meta copied"></span></div>
-        <p class="meta" style="margin-top:12px">${QUEST_QUESTIONS} questions · land ${QUEST_ENEMY_HITS} hits to win · each wrong answer costs ${cosy() ? Math.round(QUEST_HIT * 0.6) : QUEST_HIT} HP (you have ${this.s.hp}).
+        ${help
+          ? `<p class="meta" style="margin-top:12px">${QUEST_QUESTIONS} questions · ${QUEST_ENEMY_HITS} right answers finish the job · each slip costs ${Math.round(QUEST_HIT * 0.6)} energy (you have ${this.s.hp}).
+        ${prog?.cleared ? `<br><span class="ok">Helped</span>${stars ? ` · <span class="stars">${starText(stars)}</span>` : ''} · helping again gives half embers${stars !== 3 ? '; no slips gives ★★★ and a golden gift' : ''}.` : ''}</p>`
+          : `<p class="meta" style="margin-top:12px">${QUEST_QUESTIONS} questions · land ${QUEST_ENEMY_HITS} hits to win · each wrong answer costs ${cosy() ? Math.round(QUEST_HIT * 0.6) : QUEST_HIT} HP (you have ${this.s.hp}).
         ${prog?.cleared ? `<br><span class="ok">Cleared</span> · best ${prog.best}/${QUEST_QUESTIONS} · replays give half embers.` : ''}
-</p>`,
-        [{ label: 'Fight', value: 'fight', primary: true, key: 'Enter' }, { label: 'Leave', value: 'leave', key: 'Esc' }]);
+</p>`}`,
+        help ? [{ label: `Help ${esc(help.who.replace(/^The /, 'the '))}`, value: 'fight', primary: true, key: 'Enter' }, { label: 'Not now', value: 'leave', key: 'Esc' }]
+          : [{ label: 'Fight', value: 'fight', primary: true, key: 'Enter' }, { label: 'Leave', value: 'leave', key: 'Esc' }]);
       this.wireCopy(studyPrompt(q, this.region));
       const choice = await pending;
       if (choice !== 'fight') return;
@@ -2401,17 +2484,19 @@ export class World extends Phaser.Scene {
       const res = await runBattle({
         kind: 'quest', name: q.enemy, subtitle: q.timed ? `${q.topic} · poison lake` : q.topic, scene: this.sceneFor(q.x, q.y), foeArt: this.art('enemy-' + campSprite(q)), heroArt: this.heroArt(), poison: !!q.timed,
         questions: campQuestions(this.s, this.region, q, QUEST_QUESTIONS), enemyHp: QUEST_ENEMY_HITS, dmgPerCorrect: 1, enemyHit: QUEST_HIT,
-        embersPerCorrect: cleared ? 5 : 10, state: this.s, hearts: true, coop: { kind: 'quest', ref: q.id },
+        embersPerCorrect: cleared ? 5 : 10, state: this.s, hearts: true, coop: { kind: 'quest', ref: q.id }, help,
       });
       const p = this.s.quests[q.id] ?? { cleared: false, best: 0, attempts: 0 };
       p.attempts++;
       p.best = Math.max(p.best, res.correct);
       this.s.quests[q.id] = p;
+      const starred = help && res.outcome === 'win' && res.slips !== undefined ? await game.claim(this.s, { reason: 'help-stars', ref: q.id, slips: res.slips }) : undefined;
       if (res.outcome === 'win') {
         if (!p.cleared) {
           const got = await game.claim(this.s, { reason: 'camp-cleared', ref: q.id });
           const item = (Object.keys(got.items ?? {})[0] ?? 'ward') as 'fifty' | 'ward' | 'scroll';
-          await banner('ENEMY FELLED', 'felled', `${q.enemy} · +100 embers · ${({ fifty: '50/50 Potion', ward: 'Ward', scroll: 'Hint Scroll' })[item]} found · ${this.region.stat} mastery ${mastery(this.s, this.region.id)}/${this.region.quests.length}`);
+          if (help) await this.helpFinish(q.id, q.enemy, `${help.who} feels much better!`, [`<span class="gold">+100 embers</span>`, `${({ fifty: 'Old Tom\'s hint', ward: 'Lucky clover', scroll: 'Notebook page' })[item]} found`, `${esc(this.region.stat)} ${mastery(this.s, this.region.id)}/${this.region.quests.length}`], got, starred);
+          else await banner('ENEMY FELLED', 'felled', `${q.enemy} · +100 embers · ${({ fifty: '50/50 Potion', ward: 'Ward', scroll: 'Hint Scroll' })[item]} found · ${this.region.stat} mastery ${mastery(this.s, this.region.id)}/${this.region.quests.length}`);
           this.refreshBanners();
           await this.awardGear();
           if (CAMP_AMULETS[q.id]) await this.grantAmulet(CAMP_AMULETS[q.id]);
@@ -2426,12 +2511,14 @@ export class World extends Phaser.Scene {
           if (this.region.id === 'python-core' && this.region.quests.every(qq => this.s.quests[qq.id]?.cleared)) toast('New look unlocked: Crown of Mastery. Press C to try it on.', 5000);
         } else {
           if (Math.random() < 0.2) { const it = (['fifty', 'ward', 'scroll'] as const)[Math.floor(Math.random() * 3)]; this.s.items[it]++; toast('You found an item.'); }
-          toast(`${q.enemy} falls again. ${res.correct}/${res.total} correct.`);
+          if (help && starred?.decor?.length) await this.helpFinish(q.id, q.enemy, `${help.who} is so happy to see you!`, [`${res.correct}/${res.total} right`], {}, starred);
+          else toast(help ? `${help.who} is happy to see you again. ${res.correct}/${res.total} right${starred?.stars ? ' · ' + starText(starred.stars) : ''}.` : `${q.enemy} falls again. ${res.correct}/${res.total} correct.`);
         }
       } else if (res.outcome === 'exhausted') {
-        toast(`${q.enemy} retreats into the brush. ${res.correct} hits; you needed ${QUEST_ENEMY_HITS}.`, 4000);
+        toast(help ? `${help.who} still needs a little help. ${res.correct} right; it takes ${QUEST_ENEMY_HITS}.` : `${q.enemy} retreats into the brush. ${res.correct} hits; you needed ${QUEST_ENEMY_HITS}.`, 4000);
       } else if (res.outcome === 'lose') {
         await this.die();
+        if (help) toast(`${help.who}: ${COME_BACK_LINE}`, 3500);
       }
       saveState(this.s, true);
       this.spawnPhantoms();
@@ -2506,11 +2593,11 @@ export class World extends Phaser.Scene {
       await game.claim(s, { reason: 'duel-won', ref: out.rival.id, reward: out.rival.reward, first });
       saveState(s, true);
       void publishEntry(s);
-      await banner('DUEL WON', 'felled', `${out.rival.name} yields · +${out.rival.reward} embers${first && out.rival.id === 'recur' ? ' · Skip Flask II' : ''} · your time ${out.you?.toFixed(1)} s`, 3200);
+      await banner(cosy() ? 'YOU WON!' : 'DUEL WON', 'felled', `${out.rival.name} ${cosy() ? 'shakes your paw' : 'yields'} · +${out.rival.reward} embers${first && out.rival.id === 'recur' ? ' · Skip Flask II' : ''} · your time ${out.you?.toFixed(1)} s`, 3200);
     } else {
       s.duels.losses++;
       saveState(s, true);
-      await banner('DUEL LOST', 'died', `${out.rival.name} was faster · ${out.them?.toFixed(1)} s against your ${out.you?.toFixed(1)} s`, 3000);
+      await banner(cosy() ? 'SO CLOSE, WELL PLAYED!' : 'DUEL LOST', 'died', `${out.rival.name} was faster · ${out.them?.toFixed(1)} s against your ${out.you?.toFixed(1)} s`, 3000);
     }
   }
 
@@ -2519,13 +2606,15 @@ export class World extends Phaser.Scene {
     const hpBefore = s.hp, flasksBefore = s.flasks;
     s.hp = maxHp(s); s.flasks = s.maxFlasks;
     const sprites: (keyof typeof A.ENEMIES)[] = ['snake', 'slime', 'imp', 'golem'];
-    const names = [q.enemy, 'Off-by-One Imp', 'Null Slime', 'Mutable Golem', 'Recursion Serpent', 'Stack Wraith', 'Syntax Slime', 'Shadowed Name', 'Race Condition', 'Legacy Golem'];
+    const help = this.helpOpts('bake', q.enemy);
+    const names = help ? ['Seed Cake', 'Blackberry Pie', 'Honey Loaf', 'Acorn Biscuits', 'Pumpkin Pasties', 'Hazelnut Buns', 'Apple Crumble', 'Clover Scones', 'Plum Tart', 'Great Oak Gateau']
+      : [q.enemy, 'Off-by-One Imp', 'Null Slime', 'Mutable Golem', 'Recursion Serpent', 'Stack Wraith', 'Syntax Slime', 'Shadowed Name', 'Race Condition', 'Legacy Golem'];
     const start = Math.max(0, sprites.indexOf(q.sprite)); // camps with their own monster art start on the first sprite
     const foes = names.map((name, i) => ({ name, art: this.art('enemy-' + sprites[(start + i) % sprites.length]) }));
     const pool = [...q.questions, ...(q.deep ?? [])];
     const res = await runBattle({
-      kind: 'quest', name: q.enemy, subtitle: `Survival · ${q.topic}`, scene: 'colosseum', foeArt: foes[0].art, heroArt: this.heroArt(),
-      questions: shuffle(pool), enemyHp: QUEST_ENEMY_HITS, dmgPerCorrect: 1, enemyHit: QUEST_HIT, embersPerCorrect: 5, state: s, hearts: true, solo: true,
+      kind: 'quest', name: q.enemy, subtitle: help ? `The Endless Bake-off · ${q.topic}` : `Survival · ${q.topic}`, scene: help ? 'meadow' : 'colosseum', foeArt: foes[0].art, heroArt: this.heroArt(),
+      questions: shuffle(pool), enemyHp: QUEST_ENEMY_HITS, dmgPerCorrect: 1, enemyHit: QUEST_HIT, embersPerCorrect: 5, state: s, hearts: true, solo: true, help,
       survival: { foes, pool, record: s.arena[q.id] ?? 0 },
     });
     s.hp = hpBefore; s.flasks = flasksBefore;
@@ -2534,15 +2623,18 @@ export class World extends Phaser.Scene {
     if (record) s.arena[q.id] = res.slain;
     saveState(s, true);
     const acc = res.total ? Math.round((100 * res.correct) / res.total) : 0;
-    if (record && res.slain > 0) await banner('NEW RECORD', 'felled', `Floor ${res.slain + 1} reached · ${q.topic}`);
-    await dialog(`<div class="title">Run over</div><div class="subtitle">${esc(q.topic)}</div>
+    if (record && res.slain > 0) await banner('NEW RECORD', 'felled', `${help ? 'Bake' : 'Floor'} ${res.slain + 1} reached · ${q.topic}`);
+    await dialog((help ? `<div class="title">The oven needs a rest</div><div class="subtitle">${esc(q.topic)}</div>
+      <div class="list">
+        <div class="item"><span>Bakes finished</span><b class="gold">${res.slain}</b></div>
+        <div class="item"><span>Best ever</span><b>${Math.max(prev, res.slain)} bakes</b></div>` : `<div class="title">Run over</div><div class="subtitle">${esc(q.topic)}</div>
       <div class="list">
         <div class="item"><span>Floor reached</span><b class="gold">${res.slain + 1}</b></div>
         <div class="item"><span>Floors cleared</span><b>${res.slain}</b></div>
-        <div class="item"><span>Record</span><b>floor ${Math.max(prev, res.slain) + 1}</b></div>
+        <div class="item"><span>Record</span><b>floor ${Math.max(prev, res.slain) + 1}</b></div>`) + `
         <div class="item"><span>Answers</span><b>${res.correct}/${res.total} (${acc}%)</b></div>
         <div class="item"><span>Embers earned</span><b class="gold">+${res.embers}</b></div>
-      </div><p class="meta" style="margin-top:10px">Practice run: HP and flasks restored. Questions you missed will come back as phantoms.</p>`,
+      </div><p class="meta" style="margin-top:10px">${help ? 'Practice bakes: energy and cordials restored. Questions you missed will drift back as forgotten notes.' : 'Practice run: HP and flasks restored. Questions you missed will come back as phantoms.'}</p>`,
       [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
     await this.towerDrop(res.slain);
     this.spawnPhantoms();
@@ -2598,7 +2690,22 @@ export class World extends Phaser.Scene {
       const m = mastery(this.s, region.id);
       const dmg = bossDamage(this.s, region.id), hit = bossHit(this.s, region.id, b.hit);
       const hitsNeeded = Math.ceil(b.hp / dmg);
-      const choice = await dialog(`
+      const help = this.helpOpts(b.id, b.name, b.sprite);
+      const choice = help ? await dialog(`
+        <div class="title">${esc(b.name)}</div>
+        <div class="subtitle">${esc(b.title)}</div>
+        <p style="line-height:1.6">${esc(b.intro)}</p>
+        <p style="line-height:1.6"><b>The project:</b> ${esc(b.name)} ${esc(help.spec.trouble)}.</p>
+        <div class="list">
+          <div class="item"><span>Right answers to finish (fewer with 3 in a row)</span><b>~${hitsNeeded}</b></div>
+          <div class="item"><span>Energy a slip costs</span><b>${hit}</b></div>
+          <div class="item"><span>Slips before you need a nap</span><b>${Math.max(0, Math.ceil(this.s.hp / hit) - 1)}</b></div>
+          <div class="item"><span>${esc(region.stat)}</span><b>${m}/${region.quests.length}</b></div>
+          ${MAIN_BOSSES.includes(b.id) ? `<div class="item"><span>The kettle</span><b>${hasDraught(this.s, region.id) ? '<span class="ok">no kettle: take your time</span>' : '25 s before it boils (more with code)'}</b></div>` : ''}
+          ${this.s.helpStars?.[b.id] ? `<div class="item"><span>Best help</span><b class="stars">${starText(this.s.helpStars[b.id])}</b></div>` : ''}
+        </div>
+        <p class="meta" style="margin-top:10px">Halfway through comes the tricky part: predict the output, spot the bug, order the lines. Taking a break counts as a nap, and the work falls apart overnight.</p>`,
+        [{ label: `Help ${esc(b.name)}`, value: 'fight', primary: true, key: 'Enter' }, { label: 'Not now', value: 'leave', key: 'Esc' }]) : await dialog(`
         <div class="title">${esc(b.name)}</div>
         <div class="subtitle">${esc(b.title)}</div>
         <p style="line-height:1.6">${esc(b.intro)}</p>
@@ -2628,19 +2735,23 @@ export class World extends Phaser.Scene {
         enemyHp: b.hp, dmgPerCorrect: dmg, enemyHit: Math.round(hit * plan.hitMul), embersPerCorrect: 20, state: this.s, coop: { kind: 'boss', ref: b.id },
         codeReads: codeReadsFor(region.quests.flatMap(q => [...q.questions, ...(q.deep ?? [])]), [...plan.pool, ...plan.hard]),
         ...(MAIN_BOSSES.includes(b.id) ? (hasDraught(this.s, region.id) ? { noClock: true } : { bossClock: true }) : {}),
+        help, ...(help ? { phase2Text: `The tricky part: ${help.spec.kind2 === 'cook' ? 'now it all has to come together' : 'now the hard bit'}.` } : {}),
       });
-      await this.afterBoss(b, res.outcome);
+      await this.afterBoss(b, res.outcome, help ? res.slips : undefined);
       saveState(this.s, true);
       this.spawnPhantoms();
     });
   }
 
   /** everything after a boss fight, solo or co-op */
-  async afterBoss(b: Boss, outcome: string) {
+  async afterBoss(b: Boss, outcome: string, slips?: number) {
     const region = this.region;
     if (outcome === 'win') {
-      const bonus = (await game.claim(this.s, { reason: 'boss-defeated', ref: b.id, field: !!b.field })).embers ?? 0;
-      await banner(b.field ? 'ENEMY FELLED' : 'GREAT ENEMY FELLED', 'felled', `${b.name} · +${bonus} embers · +1 flask · items found`, 3500);
+      const starred = cosy() && slips !== undefined ? await game.claim(this.s, { reason: 'help-stars', ref: b.id, slips }) : undefined;
+      const got = await game.claim(this.s, { reason: 'boss-defeated', ref: b.id, field: !!b.field });
+      const bonus = got.embers ?? 0;
+      if (cosy()) await this.helpFinish(b.id, b.name, got.none ? `${b.name} is glad you came back!` : 'A new friend!', got.none ? [] : [`<b>${esc(b.name)}</b> is your friend now`, `<span class="gold">+${bonus} embers</span> · +1 cordial · hints and clovers`], got, starred);
+      else await banner(b.field ? 'ENEMY FELLED' : 'GREAT ENEMY FELLED', 'felled', `${b.name} · +${bonus} embers · +1 flask · items found`, 3500);
       if (!b.field && !b.hidden) await banner('NEW RANK', 'felled', `You are now ${rankTitle(landsCleared(this.s), this.s.path)}`, 3000);
       this.markBossDefeated(b);
       await this.awardGear();
@@ -2659,9 +2770,9 @@ export class World extends Phaser.Scene {
       if (!b.field) {
         const next = this.gateInfo(1).target;
         const steed = b.id === 'pc-ouroboros' ? '<p style="line-height:1.6">A spectral steed steps out of the fading loop: <b class="gold">Yieldmane</b>. Press <span class="kbd">H</span> to ride.</p>' : b.id === 'js-boss' ? '<p style="line-height:1.6">The vicar\'s carriage stands abandoned at the foot of the tower, and its black horse turns to you: <b class="gold">Hollowhoof</b>. Press <span class="kbd">H</span> to ride.</p>' : '';
-        const title = b.id === 'pc-ouroboros' ? 'The Loop is Broken' : `${b.name} has fallen`;
+        const title = b.id === 'pc-ouroboros' ? 'The Loop is Broken' : cosy() ? `${b.name} smiles at last` : `${b.name} has fallen`;
         await dialog(`<div class="title">${esc(title)}</div><p style="line-height:1.6">You've proven your command of ${esc(region.subject ?? region.name)}.</p>${steed}
-          <p class="meta">${next ? `The eastern gate now opens onto <b>${esc(next.name)}</b>.` : (activePath() === 'forest' ? 'You have made friends in every corner of Hearthwood. Phantoms will still drop by to see if you remember.' : activePath() === 'llm' ? 'You have traced every district of the city. Phantoms will keep testing you.' : activePath() === 'angular' ? 'You have hunted through the whole city. Phantoms will keep testing you.' : 'You have walked the whole Path of the Full-Stack. Phantoms will keep testing you.')} Keep fighting phantoms to keep this region fresh.</p>`, [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
+          <p class="meta">${next ? `The eastern gate now opens onto <b>${esc(next.name)}</b>.` : (activePath() === 'forest' ? 'You have made friends in every corner of Hearthwood. Forgotten notes will still drift by to see if you remember.' : activePath() === 'llm' ? 'You have traced every district of the city. Phantoms will keep testing you.' : activePath() === 'angular' ? 'You have hunted through the whole city. Phantoms will keep testing you.' : 'You have walked the whole Path of the Full-Stack. Phantoms will keep testing you.')}${cosy() ? ' Read the forgotten notes that drift back to keep it all fresh.' : ' Keep fighting phantoms to keep this region fresh.'}</p>`, [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
         this.placeGates(); this.refreshNpc();
         const npc = NPCS.find(n => n.region === region.id);
         if (npc && this.s.npcs[npc.id] === 'dead') toast('Somewhere in this land, a voice has gone quiet.', 5000);
@@ -2669,7 +2780,7 @@ export class World extends Phaser.Scene {
     } else if (outcome === 'lose') {
       await this.die(b.field ? undefined : { x: GATE.x, y: GATE.y + 1 });
     } else if (outcome === 'exhausted') {
-      toast(`${b.name} withdraws. You've seen every question it had. Come back stronger.`, 4000);
+      toast(cosy() ? `${b.name} needs a rest from the project. You've seen every question. Come back after a little more learning.` : `${b.name} withdraws. You've seen every question it had. Come back stronger.`, 4000);
     }
     saveState(this.s, true);
     this.spawnPhantoms();
@@ -2679,15 +2790,18 @@ export class World extends Phaser.Scene {
     this.guard(async () => {
       const qs = p.ids.map(id => questionById(id)!).filter(Boolean);
       if (!qs.length) { this.spawnPhantoms(); return; }
-      await dialog(`<div class="title">A phantom rises</div><p style="line-height:1.6">Something you got wrong before has come back. ${qs.length} question${qs.length > 1 ? 's' : ''}.</p>
+      const help = this.helpOpts('note', 'Forgotten note');
+      await dialog(help ? `<div class="title">A forgotten note</div><p style="line-height:1.6">A paper note drifts down at your feet: something you got wrong before. ${qs.length} question${qs.length > 1 ? 's' : ''}.</p>
+        <p class="meta">Answer right and it flutters away (it comes back later until you know it well). Slips cost ${Math.round(PHANTOM_HIT * 0.6)} energy.</p>`
+        : `<div class="title">A phantom rises</div><p style="line-height:1.6">Something you got wrong before has come back. ${qs.length} question${qs.length > 1 ? 's' : ''}.</p>
         <p class="meta">Answer right and it moves on (it'll return later until it rests). Wrong answers cost ${PHANTOM_HIT} HP.</p>`,
-        [{ label: 'Face it', value: 'go', primary: true, key: 'Enter' }]);
+        [{ label: help ? 'Read it' : 'Face it', value: 'go', primary: true, key: 'Enter' }]);
       const res = await runBattle({
-        kind: 'phantom', name: 'Phantom', subtitle: 'An echo of a past mistake', scene: this.region.scene ? (this.region.scene as SceneKind) : this.currentBiome === 2 ? 'rot' : 'mist', foeArt: this.art('phantom'), heroArt: this.heroArt(),
-        questions: shuffle(qs), enemyHp: qs.length, dmgPerCorrect: 1, enemyHit: wears(this.s, 'frost') ? PHANTOM_HIT / 2 : PHANTOM_HIT, embersPerCorrect: 15, state: this.s, hearts: true, coopTag: 'phantom',
+        kind: 'phantom', name: help ? 'Forgotten note' : 'Phantom', subtitle: help ? 'Something you missed before' : 'An echo of a past mistake', scene: this.region.scene ? (this.region.scene as SceneKind) : this.currentBiome === 2 ? 'rot' : 'mist', foeArt: this.art(help ? 'note' : 'phantom'), heroArt: this.heroArt(),
+        questions: shuffle(qs), enemyHp: qs.length, dmgPerCorrect: 1, enemyHit: wears(this.s, 'frost') ? PHANTOM_HIT / 2 : PHANTOM_HIT, embersPerCorrect: 15, state: this.s, hearts: true, coopTag: 'phantom', help,
       });
       if (res.outcome === 'lose') await this.die();
-      else if (res.correct === res.total && res.total) toast('The phantom fades.');
+      else if (res.correct === res.total && res.total) toast(help ? 'The note folds itself up and flutters away.' : 'The phantom fades.');
       if ((this.s.stats.rested ?? 0) >= 10) await this.grantAmulet('mirror');
       saveState(this.s, true);
       this.spawnPhantoms();
@@ -2707,9 +2821,17 @@ export class World extends Phaser.Scene {
 
   // ---------- the daily ember ----------
   emberGlow?: Phaser.GameObjects.Arc;
+  teapot?: Phaser.GameObjects.Image;
   drawEmber(x: number, y: number) {
     const { level, doneToday } = emberNow(this.s);
     this.emberGlow?.destroy();
+    if (cosy()) { // Hearthwood: a teapot by the hearth that fills with each day of morning tea
+      this.teapot?.destroy();
+      const key = `teapot-${level}`;
+      if (!this.textures.exists(key)) this.textures.addCanvas(key, makeTeapot(level, EMBER_MAX));
+      this.teapot = this.add.image(x + 12, y + 2, key).setDepth(y + 2);
+      return;
+    }
     if (!level && !doneToday) return;
     const g = this.add.circle(x, y - 2, 8 + level * 2.2, doneToday ? 0xffa040 : 0xc06a30, 0.06 + level * 0.025).setDepth(y - 1);
     this.tweens.add({ targets: g, alpha: g.alpha * 0.55, scale: 1.12, duration: 900, yoyo: true, repeat: -1 });
@@ -2739,19 +2861,21 @@ export class World extends Phaser.Scene {
     this.guard(async () => {
       const s = this.s;
       const now = emberNow(s);
-      if (now.doneToday) { toast('The ember is tended for today. Come back tomorrow.'); return; }
+      const help = this.helpOpts('tea', 'Morning tea');
+      if (now.doneToday) { toast(help ? 'You\'ve had your morning tea. Come back tomorrow for another pot.' : 'The ember is tended for today. Come back tomorrow.'); return; }
       const qs = this.omenQuestions();
       if (!qs.length) return;
       const res = await runBattle({
-        kind: 'phantom', name: 'The Omen', subtitle: 'Old lessons, come back to test you', scene: 'mist', foeArt: this.art('phantom'), heroArt: this.heroArt(),
-        questions: qs, enemyHp: qs.length, dmgPerCorrect: 1, enemyHit: 15, embersPerCorrect: 10, state: s, hearts: true, solo: true,
+        kind: 'phantom', name: help ? 'Morning Tea' : 'The Omen', subtitle: help ? 'Three questions over a cup of tea' : 'Old lessons, come back to test you', scene: help ? (this.region.scene as SceneKind) ?? 'hollow' : 'mist',
+        foeArt: help ? { img: makeTeapot(now.level, EMBER_MAX), sx: 0, sy: 0, w: 16, h: 16 } : this.art('phantom'), heroArt: this.heroArt(),
+        questions: qs, enemyHp: qs.length, dmgPerCorrect: 1, enemyHit: 15, embersPerCorrect: 10, state: s, hearts: true, solo: true, help,
       });
       if (res.outcome === 'lose') { await this.die(); saveState(s, true); return; }
-      if (res.outcome === 'fled') { toast('The omen fades unanswered. The ember waits.'); return; }
+      if (res.outcome === 'fled') { toast(help ? 'The tea goes cold. The teapot waits for you.' : 'The omen fades unanswered. The ember waits.'); return; }
       const level = tendEmber(s);
       const bonus = (await game.claim(s, { reason: 'ember-tended', ref: 'campfire', level })).embers ?? 0;
       saveState(s, true);
-      await banner('EMBER TENDED', 'felled', `Ember ${level}/${EMBER_MAX} · +${bonus} embers · one extra flask until you next rest`, 3500);
+      await banner('EMBER TENDED', 'felled', help ? `Teapot ${level}/${EMBER_MAX} · +${bonus} embers · one extra cordial until you next rest` : `Ember ${level}/${EMBER_MAX} · +${bonus} embers · one extra flask until you next rest`, 3500);
       this.drawEmber(this.camp.x * TS + 8, this.camp.y * TS + 8);
       this.updateHud();
     });

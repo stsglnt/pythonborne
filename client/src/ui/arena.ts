@@ -4,6 +4,8 @@
 
 import { rng } from '../art/pixel';
 import { HF } from '../art/hero';
+import { TaskStage, drawTool, type Face } from './taskstage';
+import type { Tool } from '../content/forest/helping';
 
 export type SceneKind = 'forest' | 'autumn' | 'rot' | 'colosseum' | 'mist' | 'vault' | 'athenaeum' | 'golden' | 'storm' | 'depths' | 'frost' | 'forge' | 'bloomwood' | 'cloudreach' | 'eternal'
   | 'lamplit' | 'cathedral' | 'painted' | 'choir' | 'hamlet' | 'wharf' | 'clinic' | 'clocktower' | 'oldward'
@@ -117,6 +119,9 @@ export class Arena {
   getStageRect: () => DOMRect | null;
   /** the fight takes place standing in a poison lake */
   poison = false;
+  /** Hearthwood: a help session. The neighbour stands beside you, a little job sits between you, you hold a tool */
+  help: { stage: TaskStage; tool: Tool; face?: Face; overall: number } | null = null;
+  foeHop = 0; foeShiver = 0;
 
   constructor(host: HTMLElement, public scene: SceneKind, public foe: SpriteArt, public hero: SpriteArt[], public big: boolean, stageRect: () => DOMRect | null) {
     this.canvas = document.createElement('canvas');
@@ -155,13 +160,14 @@ export class Arena {
   get horizon() { return Math.round(this.stage.y + this.stage.h * 0.42); }
   get vx() { return Math.round(this.stage.x + this.stage.w / 2); }
   foeScale() {
-    const target = this.stage.h * (this.big ? 0.42 : 0.3);
+    const target = this.stage.h * (this.help ? (this.big ? 0.3 : 0.26) : this.big ? 0.42 : 0.3);
     return Math.max(1, Math.round(target / this.foe.h));
   }
   foePos() {
     const s = this.foeScale();
-    const feet = this.horizon + (this.stage.y + this.stage.h - this.horizon) * (this.big ? 0.5 : 0.4);
-    return { x: this.vx - (this.foe.w * s) / 2, y: feet - this.foe.h * s, w: this.foe.w * s, h: this.foe.h * s, s, feet };
+    const feet = this.horizon + (this.stage.y + this.stage.h - this.horizon) * (this.help ? 0.62 : this.big ? 0.5 : 0.4);
+    const cx = this.help ? Math.round(this.stage.x + this.stage.w * (this.big ? 0.78 : 0.76)) : this.vx;
+    return { x: cx - (this.foe.w * s) / 2, y: feet - this.foe.h * s, w: this.foe.w * s, h: this.foe.h * s, s, feet };
   }
   heroPos() {
     const k = Math.max(1, Math.round((this.stage.h * 0.3) / HF)); // whole-pixel scale for the hero frame
@@ -285,7 +291,7 @@ export class Arena {
     }
     // arena circle under the enemy
     const fp = this.foePos();
-    g.globalAlpha = 0.25; ellipse(g, vx, Math.round(fp.feet), Math.round(fp.w * 0.9), Math.max(3, Math.round(fp.w * 0.18)), '#000000'); g.globalAlpha = 1;
+    g.globalAlpha = 0.25; ellipse(g, Math.round(fp.x + fp.w / 2), Math.round(fp.feet), Math.round(fp.w * 0.9), Math.max(3, Math.round(fp.w * 0.18)), '#000000'); g.globalAlpha = 1;
     // horizon haze
     g.globalAlpha = 0.18; g.fillStyle = this.phase2 ? '#a02020' : th.sky[th.sky.length - 1]; g.fillRect(0, hy - 3, W, 6); g.globalAlpha = 1;
     // static side props (trees / ruins)
@@ -424,6 +430,7 @@ export class Arena {
     this.ambient(time);
     if (this.poison) this.drawPoison(g, time, false);
     this.drawFoe(g, now, time);
+    if (this.help) this.help.stage.draw(g, this.taskBox(), now);
     this.drawHero(g, now, time);
     if (this.poison) this.drawPoison(g, time, true);
     this.stepParticles(g);
@@ -492,9 +499,26 @@ export class Arena {
     void time;
   }
 
+  /** where the little job sits: between you and the neighbour, on the ground */
+  taskBox() {
+    const hp = this.heroPos(), fp = this.foePos();
+    const x0 = hp.x + hp.w * 0.9, x1 = fp.x - fp.w * 0.05;
+    const h = Math.max(24, Math.round(this.stage.h * 0.3));
+    const w = Math.max(30, x1 - x0);
+    return { x: Math.round(x0), y: Math.round(fp.feet - h), w: Math.round(w), h };
+  }
+
   drawFoe(g: CanvasRenderingContext2D, now: number, time: number) {
     const fp = this.foePos();
-    let { x, y, w, h } = fp;
+    let { x, y } = fp;
+    const { w, h } = fp;
+    if (this.help) {
+      // a hop on each step, a shiver on a slip, a happy bounce at the end
+      const hop = this.foeHop ? Math.sin(Math.min(1, (now - this.foeHop) / 380) * Math.PI) : 0;
+      if (this.foeHop && now - this.foeHop > 380) this.foeHop = this.dying ? now : 0;
+      y -= Math.round(hop * fp.s * 4);
+      if (this.foeShiver && now - this.foeShiver < 400) x += Math.round(Math.sin((now - this.foeShiver) / 18) * fp.s * 0.6);
+    }
     // intro: grows in from the distance
     const it = Math.min(1, (now - this.foeIntro) / 500);
     const introScale = 0.4 + 0.6 * easeOut(it);
@@ -516,7 +540,17 @@ export class Arena {
       g.drawImage(this.foeRed, 0, 0, this.foe.w, this.foe.h, dx - pad, dy - pad, dw + pad * 2, dh + pad * 2);
       g.globalAlpha = this.foeAlpha * it;
     }
+    if (this.help?.stage.spec.mood === 'spirit') this.help.stage.drawMood(g, undefined, dx, dy, dw / 48, this.help.overall, now);
+    if (this.help?.stage.spec.mood === 'spirit' && this.help.stage.mood(this.help.overall) < 2) g.globalAlpha = 0.7; // a dim spirit
     g.drawImage(this.foe.img, this.foe.sx, this.foe.sy, this.foe.w, this.foe.h, dx, dy, dw, dh);
+    g.globalAlpha = 1;
+    if (this.help) {
+      const st = this.help.stage;
+      if (st.spec.mood === 'grump') st.drawMood(g, this.help.face, dx, dy, dw / this.foe.w, this.help.overall, now);
+      else if (!st.spec.mood) st.drawProps(g, dx, dy, dw, dh, this.help.overall);
+      st.drawEmote(g, dx + dw / 2, dy, this.help.overall, now, Math.max(1, Math.round(fp.s / 2)));
+      return;
+    }
     if (now < this.foeFlashUntil) { g.globalAlpha = 0.85; g.drawImage(this.foeWhite, 0, 0, this.foe.w, this.foe.h, dx, dy, dw, dh); }
     g.globalAlpha = 1;
   }
@@ -529,8 +563,14 @@ export class Arena {
     // shadow
     g.globalAlpha = 0.3; ellipse(g, hp.x + hp.w / 2, Math.round(hp.y + hp.w * 0.95), Math.round(hp.w * 0.4), Math.max(2, Math.round(hp.s * 1.2)), '#000'); g.globalAlpha = this.heroDown ? 0.6 : 1;
     for (const layer of this.hero) g.drawImage(layer.img, layer.sx, layer.sy, layer.w, layer.h, hp.x, y, hp.w, hp.w);
-    // sword in the right hand, raised while attacking
     const sw = this.swingAt ? Math.min(1, (now - this.swingAt) / 300) : 1;
+    if (this.help) { // Hearthwood: a tool, used with a little lift (pour, stir, sweep, hold up)
+      if (!this.heroDown) { const u = Math.max(1, Math.round(hp.w / 28)); drawTool(g, this.help.tool, hp.x + hp.w * 0.82, y + hp.w * 0.8, u, Math.sin(sw * Math.PI)); }
+      else { g.font = `bold ${Math.max(6, Math.round(hp.s * 4))}px monospace`; g.textAlign = 'center'; g.fillStyle = '#6a7ab0'; g.fillText('z', hp.x + hp.w * 0.7, hp.y - (time * 6 % 8)); g.fillText('Z', hp.x + hp.w * 0.85, hp.y - 6 - (time * 6 % 8)); }
+      g.globalAlpha = 1;
+      return;
+    }
+    // sword in the right hand, raised while attacking
     const lift = Math.sin(sw * Math.PI);
     const s = hp.s, bx = hp.x + 13 * s + Math.round(lift * 4 * s), by = y + 8 * s - Math.round(lift * 5 * s);
     const lean = Math.round(lift * 3 * s);
@@ -605,6 +645,13 @@ export class Arena {
   attack(dmg: number | null, crit: boolean) {
     const fc = this.foeCenter();
     this.swingAt = performance.now();
+    if (this.help) { // a step of the job: sparkles over it, the neighbour hops
+      const b = this.taskBox();
+      this.help.stage.step(); this.foeHop = performance.now();
+      this.burst(b.x + b.w / 2, b.y + b.h / 2, crit ? 30 : 12, crit ? ['#f8d870', '#9ac070', '#e07a5a', '#ffffff'] : ['#f8d870', '#ffffff', '#9ac070'], crit ? 2 : 1.2, 0.02);
+      this.float(crit ? '★' : '✓', fc.x, fc.y - fc.r * 0.9, crit ? '#e8a030' : '#5a9a3a', crit);
+      return;
+    }
     const style = crit ? 'crit' : Math.random() < 0.35 ? 'magic' : 'slash';
     const impact = () => {
       this.foeFlashUntil = performance.now() + 120;
@@ -669,12 +716,22 @@ export class Arena {
   }
 
   /** a small poison tick on the hero: a green number, no lunge, no shake */
+  /** Hearthwood: a slip. Something wobbles, a leaf of energy drifts off you. No claws, no red */
+  slip(n: number) {
+    const hp = this.heroPos();
+    this.help?.stage.slip(); this.foeShiver = performance.now();
+    this.shake(160, 1);
+    for (let i = 0; i < 6; i++) this.particles.push({ x: hp.x + hp.w * (0.3 + Math.random() * 0.4), y: hp.y + hp.w * 0.3, vx: (Math.random() - 0.3) * 0.5, vy: -0.2 - Math.random() * 0.2, life: 0, max: 60, color: i % 2 ? '#6a9a4a' : '#9ac070', size: 2, grav: 0.015 });
+    this.float(`oops −${n}`, hp.x + hp.w * 0.6, hp.y + hp.w * 0.1, '#d08040');
+  }
+
   poisonTick(n: number) {
     const hp = this.heroPos();
     this.float(`−${n}`, hp.x + hp.w * 0.5, hp.y + hp.w * 0.1, '#9ae070');
   }
 
   hurt(dmg: number) {
+    if (this.help) return this.slip(dmg);
     const hp = this.heroPos();
     this.foeLunge = performance.now();
     setTimeout(() => {
@@ -700,6 +757,12 @@ export class Arena {
 
   block() {
     const hp = this.heroPos();
+    if (this.help) { // a lucky clover: the slip costs nothing
+      this.help.stage.slip(); this.foeShiver = performance.now();
+      this.burst(hp.x + hp.w / 2, hp.y + hp.w * 0.4, 14, ['#6ac04a', '#a0e080', '#ffffff'], 1.2, 0);
+      this.float('lucky!', hp.x + hp.w / 2, hp.y, '#5a9a3a');
+      return;
+    }
     this.foeLunge = performance.now();
     setTimeout(() => {
       const cx = hp.x + hp.w / 2, cy = hp.y + hp.w * 0.45;
@@ -717,7 +780,7 @@ export class Arena {
   heal() {
     const hp = this.heroPos();
     for (let i = 0; i < 18; i++) this.particles.push({ x: hp.x + Math.random() * hp.w, y: hp.y + hp.w * (0.4 + Math.random() * 0.6), vx: 0, vy: -0.3 - Math.random() * 0.4, life: 0, max: 50, color: Math.random() > 0.5 ? '#f8b040' : '#ffe0a0', size: 1, grav: 0 });
-    this.float('+HP', hp.x + hp.w / 2, hp.y, '#f8c060');
+    this.float(this.help ? '+energy' : '+HP', hp.x + hp.w / 2, hp.y, this.help ? '#5a9a3a' : '#f8c060');
   }
 
   skip(dmg: number | null) {
@@ -727,6 +790,11 @@ export class Arena {
   }
 
   enterPhase2() {
+    if (this.help) { // the tricky part: a new job, no red sky
+      this.help.stage.tricky();
+      this.float('THE TRICKY PART', 0, 0, '#c07a30', true, true);
+      return;
+    }
     this.phase2 = true;
     this.shake(500, 4);
     this.flash('#c01818', 600);
@@ -735,6 +803,14 @@ export class Arena {
   }
 
   defeat(): Promise<void> {
+    if (this.help) { // the finish: the job completes, the neighbour bounces with a heart
+      this.help.overall = 1; this.help.stage.finish();
+      this.dying = true; this.foeHop = performance.now();
+      const fc = this.foeCenter();
+      this.burst(fc.x, fc.y - fc.r, 20, ['#f49aa8', '#e05a6a', '#ffffff'], 1.2, -0.005);
+      this.float('♥', fc.x, fc.y - fc.r * 1.2, '#e05a6a', true);
+      return new Promise(r => setTimeout(r, 2200));
+    }
     this.dying = true;
     const fc = this.foeCenter();
     const fp = this.foePos();
@@ -753,6 +829,7 @@ export class Arena {
 
   fall(): Promise<void> {
     this.heroDown = true;
+    if (this.help) { this.flash('#3a4a7a', 900); return new Promise(r => setTimeout(r, 1400)); } // a little nap
     this.flash('#600000', 900);
     this.shake(400, 3);
     return new Promise(r => setTimeout(r, 900));

@@ -26,6 +26,9 @@ Every field of `SaveState` (`client/src/game/state.ts`) is either **server-owned
 | `charms`, `amulets`, `gear` | server | `unlock` |
 | `minis` (shrine medals) | server | best/medal written by World after `claim('shrine-medals')` (note 2) |
 | `duels` | server | `claim('duel-won')`; losses still written by World (note 2) |
+| `decor` (Hearthwood burrow pieces owned) | server | `claim('camp-cleared' / 'boss-defeated' / 'secret-boss' / 'shrine-medals')` give the piece; `claim('help-stars')` gives the golden copy; `unlock` kind `decor`. Starting items are implicit (`game/decor.ts`) |
+| `helpStars` (Hearthwood: best stars per camp, grump, spirit) | server | `claim('help-stars')` with the slips of a won help |
+| `wellRested` (Hearthwood: right answers left with +10% embers) | server | `rest` (10+ burrow spots filled), `recordAnswer` counts it down |
 | `secrets`, `legacy`, `finale`, `towerDrops`, `arena` | server | `claim`; `towerDrops`/`arena`/`finale` still written by World (note 2) |
 | `ember` (daily omen) | server | `tendEmber` in state.ts (note 2) |
 | `slotPicks` | server | `pickSlot` in state.ts (note 2) |
@@ -37,6 +40,7 @@ Every field of `SaveState` (`client/src/game/state.ts`) is either **server-owned
 | `broken`, `cutBushes` | client | breaking tiles and cutting bushes (what drops from them is a `claim`) |
 | `maps`, `seenSteles` | client | map fog |
 | `tome` | client | collected tips |
+| `burrow` (Hearthwood: spot id -> item id) | client | the burrow screen (`placeDecor` only accepts owned items in a matching spot) |
 | `critter` | client | Hearthwood only: which animal you walk as (`art/critters.ts`); lives in the forest save, so it never travels to Pythonborne |
 | `look`, `hiddenGear` | client | cosmetics (the server checks unlocks); `look.weapon` is the weapon art for the swing (`game/weapons.ts`, derived unlocks, nothing else stored); `look.shield` is optional, missing means none (or the kite shield for old saves with the Try/Except Shield) |
 | `seenIntro`, `updatedAt`, `version` | client | bookkeeping |

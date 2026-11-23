@@ -11,6 +11,7 @@ import { MINIGAMES, playMini, medalFor, MEDALS, pathGames } from '../minigames';
 import { sheetImage, sheetPortrait } from '../game/look';
 import { recordWrong } from '../game/state';
 import type { SaveState } from '../game/state';
+import { cosy } from '../content';
 
 export interface Rival {
   id: string; name: string; title: string; sheet: string;
@@ -27,6 +28,16 @@ export const RIVALS: Rival[] = [
   { id: 'pep', name: 'Dame Pep Eight', title: 'Style is a weapon', sheet: 'Knight', pace: [7, 12], accuracy: 0.76, medals: [0.15, 0.35, 0.35, 0.15], reward: 240 },
   { id: 'recur', name: 'The Recursive Knight', title: 'Calls itself until you fall', sheet: 'KnightGold', pace: [4.5, 8], accuracy: 0.88, medals: [0.03, 0.17, 0.4, 0.4], reward: 400 },
 ];
+
+/** Hearthwood: the same rivals as friendly neighbours at the Village Fair (same pace and rewards) */
+const COSY_RIVALS: Record<string, { name: string; title: string; sheet: string }> = {
+  lint: { name: 'Tilly Thimble', title: 'Checks every stitch twice', sheet: 'Villager2' },
+  pep: { name: 'Old Pepperpot', title: 'Very fond of neat handwriting', sheet: 'OldMan2' },
+  recur: { name: 'Professor Bramble', title: 'Answers before you finish asking', sheet: 'Monk' },
+};
+/** the rivals as this game shows them */
+const rivals = (): Rival[] => cosy() ? RIVALS.map(r => ({ ...r, ...COSY_RIVALS[r.id] })) : RIVALS;
+const pitName = () => cosy() ? 'Friendly match' : 'The Duel Pit';
 
 const STRIKES = 5, STUN = 7, HEADSTART_PER_MEDAL = 4;
 
@@ -72,7 +83,7 @@ export async function openDuelPit(o: DuelSetup): Promise<DuelOutcome> {
   await notice(`<div class="title">Warm-up result</div>
     <div class="list"><div class="item"><span>You</span><b>${mine ? MEDALS[mine] : 'No medal'}</b></div><div class="item"><span>${esc(rival.name)}</span><b>${theirs ? MEDALS[theirs] : 'No medal'}</b></div></div>
     <p style="line-height:1.6">${head > 0 ? `You start the race <b>${head} seconds</b> ahead.` : head < 0 ? `${esc(rival.name)} starts <b>${-head} seconds</b> ahead.` : 'Nobody gets a head start.'}</p>
-    <p class="meta">Round 2: first to land ${STRIKES} strikes wins. A wrong answer stuns you for ${STUN} seconds.</p>`, 'Begin the race');
+    <p class="meta">${cosy() ? `Round 2: first to ${STRIKES} right answers wins. A slip makes you pause for ${STUN} seconds.` : `Round 2: first to land ${STRIKES} strikes wins. A wrong answer stuns you for ${STUN} seconds.`}</p>`, 'Begin the race');
   // round 2: the race
   const qs = shuffle(area.pool.filter((q): q is McqQuestion => q.type === 'mcq')).slice(0, 40);
   return { ...(await race(o, rival, qs, head)), area: area.id };
@@ -104,14 +115,14 @@ function chooseRival(s: SaveState, ghosts: Ghost[], areas: DuelArea[]): Promise<
       // a ghost can only duel on lands its player has reached
       const ghostRivals = ghosts.filter(g => g.reach >= area.index).map(ghostRival);
       root.innerHTML = `
-      <div class="title">The Duel Pit</div>
-      <div class="subtitle">A race, not a brawl. Round 1: the same shrine game for both of you; medals buy a head start. Round 2: first to ${STRIKES} right answers wins; a wrong answer stuns you for ${STUN} s. Practice only: nothing is lost if you lose.</div>
+      <div class="title">${pitName()}</div>
+      <div class="subtitle">${cosy() ? 'A quiz race at the fair.' : 'A race, not a brawl.'} Round 1: the same shrine game for both of you; medals buy a head start. Round 2: first to ${STRIKES} right answers wins; ${cosy() ? `a slip makes you pause for ${STUN} s` : `a wrong answer stuns you for ${STUN} s`}. Practice only: nothing is lost if you lose.</div>
       <div class="meta" style="margin:4px 0 6px">Your record: <b>${rec.wins}</b> won · <b>${rec.losses}</b> lost</div>
       <h3 class="gold" style="font-family:Cinzel,serif;margin:10px 0 6px">Choose the land</h3>
       <div class="meta" style="margin-bottom:6px">Both of you answer only this land's questions, and the warm-up is one of its shrine games.</div>
       <div class="duel-areas">${areas.map((a, i) => `<button class="btn duel-area${a.id === area.id ? ' on' : ''}" data-a="${i}">${esc(a.name)}<br><small>${a.pool.filter(q => q.type === 'mcq').length} questions</small></button>`).join('')}</div>
-      <h3 class="gold" style="font-family:Cinzel,serif;margin:14px 0 6px">Knights of the Pit</h3>
-      <div class="list">${RIVALS.map((r, i) => `<button class="btn item duel-pick" data-i="${i}" style="width:100%">
+      <h3 class="gold" style="font-family:Cinzel,serif;margin:14px 0 6px">${cosy() ? 'Friends at the fair' : 'Knights of the Pit'}</h3>
+      <div class="list">${rivals().map((r, i) => `<button class="btn item duel-pick" data-i="${i}" style="width:100%">
         <img src="${sheetPortrait(r.sheet, 3)}" width="48" height="48" style="image-rendering:pixelated;flex:none" alt="">
         <span style="flex:1;text-align:left"><b>${esc(r.name)}</b>${rec.beaten?.[r.id] ? ' <small class="ok">beaten</small>' : ''}<br><small>${esc(r.title)} · answers in ${r.pace[0]}–${r.pace[1]} s, right ${Math.round(r.accuracy * 100)}% of the time</small></span>
         <span class="gold" style="white-space:nowrap">${r.reward} embers</span></button>`).join('')}</div>
@@ -123,7 +134,7 @@ function chooseRival(s: SaveState, ghosts: Ghost[], areas: DuelArea[]): Promise<
         <span class="gold" style="white-space:nowrap">${r.reward} embers</span></button>`).join('') : `<div class="meta">No ghosts for this land yet. Players appear here once they are on the leaderboard, have reached it and have fought a few duels.</div>`}</div>
       <div class="row" style="margin-top:12px"><button class="btn leave"><span class="kbd">Esc</span>Leave</button></div>`;
       root.querySelectorAll<HTMLButtonElement>('[data-a]').forEach(b => b.onclick = () => { area = areas[+b.dataset.a!]; render(); });
-      root.querySelectorAll<HTMLButtonElement>('[data-i]').forEach(b => b.onclick = () => done({ rival: RIVALS[+b.dataset.i!], area }));
+      root.querySelectorAll<HTMLButtonElement>('[data-i]').forEach(b => b.onclick = () => done({ rival: rivals()[+b.dataset.i!], area }));
       root.querySelectorAll<HTMLButtonElement>('[data-g]').forEach(b => b.onclick = () => done({ rival: ghostRivals[+b.dataset.g!], area }));
       (root.querySelector('.leave') as HTMLButtonElement).onclick = () => done(null);
     };
@@ -141,7 +152,7 @@ function race(o: DuelSetup, rival: Rival, qs: McqQuestion[], head: number): Prom
       <canvas class="duel-canvas"></canvas>
       <div class="duel-top">
         <div class="duel-side"><b>You</b><div class="duel-pips you"></div><div class="duel-time you"></div></div>
-        <div class="duel-mid"><div class="duel-title">The Duel Pit</div><div class="duel-status meta"></div></div>
+        <div class="duel-mid"><div class="duel-title">${pitName()}</div><div class="duel-status meta"></div></div>
         <div class="duel-side right"><b>${esc(rival.name)}</b><div class="duel-pips them"></div><div class="duel-time them"></div></div>
       </div>
       <div class="panel duel-q"><div class="qbox"></div><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn forfeit"><span class="kbd">Esc</span>Forfeit</button></div></div>
@@ -168,8 +179,8 @@ function race(o: DuelSetup, rival: Rival, qs: McqQuestion[], head: number): Prom
     function pips() {
       (el.querySelector('.duel-pips.you') as HTMLElement).innerHTML = Array.from({ length: STRIKES }, (_, i) => `<i class="${i < me.strikes ? 'on' : ''}"></i>`).join('');
       (el.querySelector('.duel-pips.them') as HTMLElement).innerHTML = Array.from({ length: STRIKES }, (_, i) => `<i class="${i < foe.strikes ? 'on' : ''}"></i>`).join('');
-      (el.querySelector('.duel-time.you') as HTMLElement).textContent = `${me.time.toFixed(1)} s${me.stun > 0 ? ` · stunned ${Math.ceil(me.stun)}` : me.frozen > 0 && countdown <= 0 ? ` · waits ${Math.ceil(me.frozen)}` : ''}`;
-      (el.querySelector('.duel-time.them') as HTMLElement).textContent = `${foe.time.toFixed(1)} s${foe.stun > 0 ? ` · stunned ${Math.ceil(foe.stun)}` : foe.frozen > 0 && countdown <= 0 ? ` · waits ${Math.ceil(foe.frozen)}` : ''}`;
+      (el.querySelector('.duel-time.you') as HTMLElement).textContent = `${me.time.toFixed(1)} s${me.stun > 0 ? ` · ${cosy() ? 'pausing' : 'stunned'} ${Math.ceil(me.stun)}` : me.frozen > 0 && countdown <= 0 ? ` · waits ${Math.ceil(me.frozen)}` : ''}`;
+      (el.querySelector('.duel-time.them') as HTMLElement).textContent = `${foe.time.toFixed(1)} s${foe.stun > 0 ? ` · ${cosy() ? 'pausing' : 'stunned'} ${Math.ceil(foe.stun)}` : foe.frozen > 0 && countdown <= 0 ? ` · waits ${Math.ceil(foe.frozen)}` : ''}`;
     }
 
     function nextQuestion() {
@@ -220,7 +231,7 @@ function race(o: DuelSetup, rival: Rival, qs: McqQuestion[], head: number): Prom
     }
     function stunFx(who: 'me' | 'foe') {
       const x = who === 'me' ? HX : FX;
-      fx.push({ t0: t, dur: 0.9, draw: (gg, k) => { gg.globalAlpha = 1 - k; gg.fillStyle = '#ff6050'; gg.font = '700 10px Inter, sans-serif'; gg.textAlign = 'center'; gg.fillText(`STUNNED +${STUN}s`, x, GY - 52 - k * 12); gg.globalAlpha = 1; } });
+      fx.push({ t0: t, dur: 0.9, draw: (gg, k) => { gg.globalAlpha = 1 - k; gg.fillStyle = '#ff6050'; gg.font = '700 10px Inter, sans-serif'; gg.textAlign = 'center'; gg.fillText(cosy() ? `PAUSE +${STUN}s` : `STUNNED +${STUN}s`, x, GY - 52 - k * 12); gg.globalAlpha = 1; } });
     }
 
     function drawArena(ext: number) {

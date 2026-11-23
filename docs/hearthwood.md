@@ -50,6 +50,7 @@ herald by the hearth and a hidden glade.
 - Wanderers are never lost: nobody in Hearthwood comes to harm. The sword passes neighbours and animals by (they hop aside).
 - Chopping a tree leaves a stump with a neat stack of firewood beside it (forest stump tile in `art/sprites.ts`, a little log-stacking animation in `World.breakTile`).
 - Banners say "Befriended" / "A new friend" / "A little nap" instead of "Felled" / "Flame extinguished" (`ui/overlay.ts`).
+- Helping instead of fighting: every quiz is a help session with a little job on the stage, a task meter, energy leaves, slips, stars and burrow gifts. Words and per-neighbour jobs: `content/forest/helping.ts`. Spec: `docs/implementation-specs/003-hearthwood-helping.md`. Player-facing summary: README, "Helping instead of fighting" and "The Burrow".
 
 ## Look and feel
 

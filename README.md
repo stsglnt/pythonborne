@@ -105,7 +105,7 @@ In Pythonborne the Custom Hero is the classic 16×16 knight again (`src/art/hero
 
 **Weapon arts** (`src/game/weapons.ts`): the weapon you hold changes how your swing looks. Pick it in the Character screen (Weapon slot); it is purely visual, like the wardrobe (`look.weapon`). Blades cut arcs, axes chop with sparks and a shake, daggers strike twice, spears thrust in a straight line, scythes sweep a crescent around you, and staffs and rods are magical: they cast a ring of runes or call down a bolt of lightning. You start with the Steel Sword; the rest drop from bosses and the forge, and a dialog offers to wield each new one: the Tempered Blade (forge +3), the Golden Blade (finale), the path's staff (its great enemy's staff gear), and per path: Python (Ember Axe of the Hoarder, Fangs of Ouroboros, Metamora's Moon Scythe, Frost Spear of the Shards, Nimbrax's Storm Rod), Angular (the Coercer's Cleaver, Hoistwell's Rapier, Saint Zoneward's Censer, Scythe of the Waning Moon), Neon (Hawker's Twin Knives, Mirrorface's Mono-Katana, Mnemos' Memory Rod). Hearthwood keeps the plain swing.
 
-Echoes never look like you: an echo dressed exactly like you, or an invented one for a land nobody else has walked yet, gets a random outfit that differs from yours.
+Echoes never look like you: a real other player's echo dressed exactly like you gets a random outfit that differs from yours. Your own recordings are never replayed to you.
 
 ## Battle arena
 
@@ -165,6 +165,16 @@ At a new game the first screen asks which tale to walk: **Pythonborne** (everyth
 - **Rootcellar Deeps** (`hw-roots`): SQL, Postgres and MySQL, Redis and NoSQL, RabbitMQ and Kafka, designing systems. Grump: Grandmother Morel.
 - **Windwhistle Heights** (`hw-heights`): Docker and CI/CD, Kubernetes, observability and cloud, how LLMs work, AI coding tools (Claude Code, Codex). Grump: Captain Nimbus, the heron.
 It is gentler: your sword never harms a neighbour or an animal (they hop aside), a chopped tree becomes a stump with a neat pile of firewood beside it (nothing goes to waste), wrong answers land at 60%, running out of HP is a nap by the hearth (embers stay with you), no poison lakes, no brutal sets, no write-it-yourself questions, nobody gets lost. Bosses are befriended, not felled. It has a storybook UI skin (`body.path-forest`), cream mist instead of dark fog, 8 shrines (`minigames/games-forest.ts`), 4 wanderers, 4 hidden glades whose spirits ask about life and craft, chest tips (the Engineer's Pocketbook and Hearth Wisdom: true tips on rest, walks, eyes, breaks), animal + scarf wardrobe, Goosey the wild goose as a flying mount, and ranks Curious Sprout → Hollow Helper → Meadow Maker → Burrow Builder → Hearthwood Engineer.
+
+**Helping instead of fighting** (spec: `docs/implementation-specs/003-hearthwood-helping.md`). Nobody fights in Hearthwood. A camp is a neighbour in trouble with one little job (sort the pantry, untangle the string, light the lanterns…), a boss is a grump's big project, a glade spirit is a quiet talk. The engine underneath is the same battle (`ui/battle.ts` with `BattleOpts.help`), so numbers, phases, phantoms and co-op are unchanged; only words and pictures change:
+- The job sits on the stage between you and the neighbour and moves one step forward with each right answer (10 kinds in `ui/taskstage.ts`: untangle, sort, cook, stack, light, deliver, mend, grow, tidy, calm). A task meter fills ("Sorted 3/6"); it never drains. You hold a tool (ladle, watering can, lantern, broom, wrench, quill, candle) instead of a sword.
+- Wrong answers are slips: something wobbles or spills and you lose energy (leaf icons; 60% of Pythonborne). Run out and you nap at the hearth; the job falls apart and you start that neighbour again. Grumps grumble on a slip and their face goes back to grumpy.
+- Neighbours show a mood bubble (? … ! ♥) and lose the leaves and string stuck on them as you help. Grumps have three moods drawn over their face (grumpy, softening, happy); spirits dim and glow.
+- Every finished help gets stars from slips: no slips ★★★, one or two ★★, more ★ (`claim('help-stars')`). ★★★ on a camp or grump gives the golden copy of its burrow gift, once.
+- Boss code reads become "Oops! Catch it!" (a jar tips over; pick what the code prints to catch it). The boss clock is "the kettle".
+- Items: Elderflower cordial, Old Tom's hint, Lucky clover, Notebook page, Ask a friend. Phantoms are forgotten notes (paper notes on the map), the daily omen is morning tea (a teapot by the hearth fills a little each day), the mimic is a shy chest (3 questions, no teeth), stele guardians are keepers who want a chat, the Coliseum is the Village Fair, the Proving Tower is the Endless Bake-off, the Duel Pit is a friendly match. Space is "tend" (a leaf swish). Co-op says helper, invite, "your friend brings you a cup of tea" and "great teamwork" (`keepCosy` in `content/forest/helping.ts`).
+
+**The Burrow.** A round green door next to the Hollow's hearth opens your burrow (`ui/burrow.ts`, art in `art/decor.ts`, items in `game/decor.ts`): a one-screen room with 13 spots (back wall, window, mantel, floor, rug, table, and a garden outside the window). Every neighbour gives a piece of furniture, every grump and glade spirit a bigger piece, every shrine a plant that grows with your medal (seedling, bush, flowering); a little bed, a rag rug and a teacup are yours from the start. Pieces are never lost (`claim` grants them alongside the usual rewards). Tap a spot to choose what goes there. Your animal sits in the armchair once you have it, and two befriended neighbours drop by each time. Fill 10 spots and rest at the hearth to wake up **well rested**: +10% embers for the next 20 right answers.
 
 ## The world: 9 regions
 
@@ -285,7 +295,7 @@ Winning pays 120 / 240 / 400 embers (plus a Skip Flask II the first time you bea
 
 When you are signed in, now and then a faint, pale figure walks past you on the map. It is a few seconds of another player's walk through the same land, recorded earlier: not live, no name, and it fades away if you walk up to it. At most two at a time, roughly one every two minutes, only in the land you are walking. In the hidden platformer cities at least one ghost always runs beside you whenever anyone else has run that city; one that falls behind or races ahead catches up to where you are.
 
-Your own walks are recorded the same way (short stretches, at most one upload every two minutes; your whole run in a hidden city). Echoes never walk near hidden ways, decoys or hidden groves, and those steps are never recorded. While nobody else has walked a land yet, an "old" echo walks a path across open ground instead. Code: `src/world/echoes.ts` (map), `src/city/platformer.ts` (runs), `src/game/echo.ts` (helpers), server `app/routers/echoes.py`.
+Your own walks are recorded the same way (short stretches, at most one upload every two minutes; your whole run in a hidden city). Echoes never walk near hidden ways, decoys or hidden groves, and those steps are never recorded. Echoes appear only where other players have walked: with nobody else, the land stays empty. Playing signed out (no server) shows no echoes at all. Code: `src/world/echoes.ts` (map), `src/city/platformer.ts` (runs), `src/game/echo.ts` (helpers), server `app/routers/echoes.py`.
 
 ## Leaderboard (optional)
 
@@ -392,7 +402,7 @@ Code: `src/content/secrets.ts` (places and questions), `src/secrets/trials.ts` (
 
 ## Co-op (in progress)
 
-The co-op spec lives in `docs/coop-spec.md`. So far:
+The co-op spec lives in `docs/implementation-specs/001-coop-phantom-summoning.md`. So far:
 - The Cradle's first camp is now **Iterath, the Wandering Interpreter**, a blue-and-gold wizard with a serpent staff and a hand mirror.
 - On first defeat, Iterath gives the two co-op key items: the **Pyre of `__init__`** (lets others summon you) and the **Mirror of the REPL** (lets you summon others).
 - They show on the Character screen under Key items. Summoning itself needs the server-side encounter work (phase 3) and the co-op phases from the spec.

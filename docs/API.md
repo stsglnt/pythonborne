@@ -30,7 +30,7 @@ This is the HTTP contract the FastAPI server will implement. It mirrors `GameSer
 | `POST /me/rest` | `game.rest` | `{ region }` | `{ compass, state }` |
 | `POST /me/level-up` | `game.levelUp` | `{ stat: "vigor" \| "strength" }` | `{ ok, state }` |
 | `POST /me/items/use` | `game.useItem` / `useSkip` / `drinkFlask` | `{ kind: "fifty" \| "ward" \| "scroll" \| "skip1" \| "skip2" \| "skip3" \| "flask", fight_id? }` | `{ ok, state }` |
-| `POST /me/unlocks` | `game.unlock` | `{ kind, id, source }` | `{ ok, state }` |
+| `POST /me/unlocks` | `game.unlock` | `{ kind, id, source }` (kind: charm, amulet, gear, key, decor) | `{ ok, state }` |
 | `GET /leaderboard` | leaderboard | – | `{ entries: Entry[] }` |
 | `PUT /me/leaderboard` | opt in/out | `{ on, handle }` | `{ entry? }` |
 
@@ -40,7 +40,7 @@ Short recorded walks, replayed as faint ghosts in other players' worlds. They ne
 
 | Method and path | Body / query | Returns |
 |---|---|---|
-| `POST /v1/me/echoes` | `{ area, kind: "walk" \| "run", every, points: [[x, y], …], look }` | `201 { ok }` |
+| `POST /v1/me/echoes` | `{ area, kind: "walk" \| "run", every, points: [[x, y], …], look }` | `201 { ok, id }` (the client keeps the id and never replays that recording to you) |
 | `GET /v1/echoes` | `?area=<region id or city:eternal / city:oldward>&kind=walk\|run&n=6` | `[{ id, kind, every, points, look }]` |
 
 - `points` are pixel positions, one every `every` ms (map walks: 200 ms, at most 40 s; platformer runs: 125 ms, whole run). 10 to 8000 points, at most 80 KB.
@@ -53,7 +53,8 @@ Short recorded walks, replayed as faint ghosts in other players' worlds. They ne
 The `ctx` fields of a `Claim` (`first`, `coins`, `slain`, `level`, `runs`, `from`/`to`) are what the browser computes today. The server must not trust them:
 
 - **`boss-defeated`, `secret-boss`, `legacy-boss`:** only after a won fight in `fights` for that boss.
-- **`camp-cleared`:** only after a won fight for that camp.
+- **`camp-cleared`:** only after a won fight for that camp. In Hearthwood the reward also carries `decor` (the camp's burrow piece); bosses, glade spirits and shrine medals do the same.
+- **`help-stars`:** `{ reason, ref, slips }` after a won Hearthwood help. The server will count the slips itself from the fight it ran. Returns `{ stars, decor? }` (the golden gift for ★★★, once).
 - **`forge-cleared`:** the server runs the hidden tests in a sandbox. Until that exists, it records the claim but marks the player as unverified.
 - **`shrine-medals`, `shrine-practice`, `trial-pickups`, `tower-consolation`:** reflex mini-games can't be verified. Cap them per day and keep their payouts small.
 - **`chest`, `mimic`, `map-loot`, `bush`, `wildlife`:** the server knows the map seed, so it can check that the ref exists and hasn't been claimed. Random rolls happen on the server.
@@ -61,7 +62,7 @@ The `ctx` fields of a `Claim` (`first`, `coins`, `slain`, `level`, `runs`, `from
 
 ## Co-op (phantom summoning)
 
-Design: `docs/coop-spec.md`. Code: `server/app/coop/` (hub, Lock-in engine, balance values in `config.py`),
+Design: `docs/implementation-specs/001-coop-phantom-summoning.md`. Code: `server/app/coop/` (hub, Lock-in engine, balance values in `config.py`),
 `server/app/routers/coop.py`, `client/src/coop/` and `client/src/ui/coopBattle.ts`.
 
 What is built: an Online/Offline switch with a live list of who is online (where they are, what they are doing) and

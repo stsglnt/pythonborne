@@ -3,6 +3,7 @@
 // In phase 3 the same rules move to the FastAPI server; these functions and their tests are the spec.
 import type { SaveState } from './state';
 import { maxHp, levelCost } from './state';
+import { giftFor, goldOf, placedCount, starsFor, WELL_RESTED_ANSWERS, WELL_RESTED_MIN } from './decor';
 
 export type ItemKind = 'fifty' | 'ward' | 'scroll';
 export type SkipTier = 1 | 2 | 3;
@@ -14,6 +15,10 @@ export interface Reward {
   maxFlasks?: number;
   /** extra flasks until the next rest (can go above the maximum) */
   bonusFlask?: boolean;
+  /** Hearthwood burrow pieces newly given (game/decor.ts) */
+  decor?: string[];
+  /** Hearthwood: stars for the help just finished */
+  stars?: number;
   /** true when nothing was given, e.g. a reward that can only be claimed once */
   none?: boolean;
 }
@@ -43,6 +48,8 @@ export type Claim =
   | { reason: 'duel-won'; ref: string; reward: number; first: boolean }
   | { reason: 'tower-consolation'; ref: string; slain: number }
   | { reason: 'ember-tended'; ref: string; level: number }
+  /** Hearthwood: a help finished with this many slips (stars; ★★★ gives the gold burrow gift once) */
+  | { reason: 'help-stars'; ref: string; slips: number }
   /** embers earned as a phantom in someone else's world; the amount comes from the server */
   | { reason: 'coop-reward'; ref: string; embers: number };
 
@@ -54,7 +61,14 @@ function apply(s: SaveState, r: Reward): Reward {
   for (const [k, n] of Object.entries(r.items ?? {})) s.items[k as ItemKind] += n ?? 0;
   if (r.maxFlasks) s.maxFlasks += r.maxFlasks;
   if (r.bonusFlask) s.flasks = Math.max(s.flasks, s.maxFlasks + 1);
+  if (r.decor?.length) { s.decor = s.decor ?? {}; for (const d of r.decor) s.decor[d] = true; }
   return r;
+}
+
+/** Hearthwood: the burrow piece this camp, grump, spirit or shrine gives, if not owned yet */
+function gift(s: SaveState, ref: string): string[] | undefined {
+  const id = s.path === 'forest' ? giftFor(ref) : undefined;
+  return id && !s.decor?.[id] ? [id] : undefined;
 }
 
 const ITEMS: ItemKind[] = ['fifty', 'ward', 'scroll'];
@@ -67,13 +81,13 @@ export function claim(s: SaveState, c: Claim, rng: Rng = Math.random): Reward {
       const p = s.quests[c.ref] ?? { cleared: false, attempts: 0, best: 0 };
       if (p.cleared) return NONE;
       p.cleared = true; s.quests[c.ref] = p;
-      return apply(s, { embers: 100, items: { [ITEMS[Math.floor(rng() * 3)]]: 1 } });
+      return apply(s, { embers: 100, items: { [ITEMS[Math.floor(rng() * 3)]]: 1 }, decor: gift(s, c.ref) });
     }
     case 'boss-defeated': {
       const rec = s.bosses[c.ref] ?? { defeated: false, attempts: 0 };
       if (rec.defeated) return NONE;
       rec.defeated = true; rec.at = rec.at ?? Date.now(); s.bosses[c.ref] = rec;
-      return apply(s, { embers: c.field ? 400 : 1000, maxFlasks: 1, items: { fifty: 2, ward: 2, scroll: 2 } });
+      return apply(s, { embers: c.field ? 400 : 1000, maxFlasks: 1, items: { fifty: 2, ward: 2, scroll: 2 }, decor: gift(s, c.ref) });
     }
     case 'forge-cleared': {
       if (s.forges[c.ref]) return NONE;
@@ -91,6 +105,7 @@ export function claim(s: SaveState, c: Claim, rng: Rng = Math.random): Reward {
         if (m === 2) { r.skip![2] = (r.skip![2] ?? 0) + 1; r.items!.fifty = (r.items!.fifty ?? 0) + 2; }
         if (m === 3) { r.skip![3] = (r.skip![3] ?? 0) + 1; r.items!.scroll = (r.items!.scroll ?? 0) + 2; }
       }
+      if (c.to >= 1) r.decor = gift(s, c.ref); // Hearthwood: the shrine's plant (it grows with your medal)
       return apply(s, r);
     }
     case 'shrine-practice':
@@ -144,7 +159,16 @@ export function claim(s: SaveState, c: Claim, rng: Rng = Math.random): Reward {
       const rec = s.bosses[c.ref] ?? { defeated: false, attempts: 0 };
       const first = !rec.defeated;
       rec.defeated = true; rec.at = rec.at ?? Date.now(); s.bosses[c.ref] = rec;
-      return first ? apply(s, { embers: 600, skip: { 2: 1 } }) : NONE;
+      return first ? apply(s, { embers: 600, skip: { 2: 1 }, decor: gift(s, c.ref) }) : NONE;
+    }
+    case 'help-stars': {
+      const stars = starsFor(c.slips);
+      s.helpStars = s.helpStars ?? {};
+      const before = s.helpStars[c.ref] ?? 0;
+      s.helpStars[c.ref] = Math.max(before, stars);
+      const base = s.path === 'forest' ? giftFor(c.ref) : undefined;
+      const gold = stars === 3 && base ? goldOf(base) : undefined;
+      return apply(s, { stars, decor: gold && !s.decor?.[gold] ? [gold] : undefined });
     }
     case 'duel-won': {
       s.duels = s.duels ?? { wins: 0, losses: 0, beaten: {} };
@@ -165,7 +189,11 @@ export function claim(s: SaveState, c: Claim, rng: Rng = Math.random): Reward {
 /** One answered question: stats, and embers when it was right. */
 export function recordAnswer(s: SaveState, correct: boolean, embers = 0) {
   s.stats.answered++;
-  if (correct) { s.stats.correct++; s.embers += Math.max(0, embers); }
+  if (!correct) return;
+  s.stats.correct++;
+  // Hearthwood: "Well rested" after a night in a furnished burrow, +10% embers for a while
+  if (s.wellRested && s.wellRested > 0) { embers = Math.round(Math.max(0, embers) * 1.1); s.wellRested--; }
+  s.embers += Math.max(0, embers);
 }
 
 /** Death: carried embers drop where you fell (an older drop is lost), HP and flasks refill at the campfire. */
@@ -195,14 +223,17 @@ export function recoverDrop(s: SaveState): number {
   return n;
 }
 
-/** Resting at a campfire: full HP and flasks; the Architect's Compass tops up Skip Flasks II to 3. */
-export function rest(s: SaveState, camp: { x: number; y: number }): { compass: boolean } {
+/** Resting at a campfire: full HP and flasks; the Architect's Compass tops up Skip Flasks II to 3.
+ *  Hearthwood: resting with a furnished burrow (10+ pieces placed) makes you "Well rested". */
+export function rest(s: SaveState, camp: { x: number; y: number }): { compass: boolean; wellRested?: boolean } {
   s.hp = maxHp(s);
   s.flasks = s.maxFlasks;
   s.pos = { x: camp.x, y: camp.y - 1 };
   const compass = !!s.gear['compass'] && s.skip[2] < 3;
   if (compass) s.skip[2]++;
-  return { compass };
+  const wellRested = s.path === 'forest' && placedCount(s) >= WELL_RESTED_MIN;
+  if (wellRested) s.wellRested = WELL_RESTED_ANSWERS;
+  return { compass, wellRested: wellRested || undefined };
 }
 
 /** Spending embers on a level. Returns false when the player can't afford it. */
@@ -238,9 +269,9 @@ export function useSkip(s: SaveState, tier: SkipTier): boolean {
 }
 
 /** Charms, amulets and gear: owned once, never lost. `source` says where it came from (checked on the server later). */
-export type Unlock = { kind: 'charm' | 'amulet' | 'gear' | 'key'; id: string; source: string };
+export type Unlock = { kind: 'charm' | 'amulet' | 'gear' | 'key' | 'decor'; id: string; source: string };
 export function unlock(s: SaveState, u: Unlock): boolean {
-  const bag = u.kind === 'charm' ? s.charms : u.kind === 'amulet' ? s.amulets : u.kind === 'key' ? (s.keyItems = s.keyItems ?? {}) : s.gear;
+  const bag: Record<string, boolean> = u.kind === 'charm' ? s.charms : u.kind === 'amulet' ? s.amulets : u.kind === 'key' ? (s.keyItems = s.keyItems ?? {}) : u.kind === 'decor' ? (s.decor = s.decor ?? {}) : s.gear;
   if (bag[u.id]) return false;
   bag[u.id] = true;
   if (u.kind === 'gear' && u.id === 'satchel') s.maxFlasks++;

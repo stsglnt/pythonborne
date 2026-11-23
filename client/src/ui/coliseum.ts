@@ -1,6 +1,6 @@
 // The Coliseum: the leaderboard and the Duel Pit under one roof, reachable from anywhere (P or the
 // Coliseum button), not only from a campfire or the Proving Grounds.
-import { PATHS, activePath, type PathId } from '../content';
+import { PATHS, activePath, cosy, type PathId } from '../content';
 import { type SaveState, saveState, rankTitle } from '../game/state';
 import { fetchBoard, publishEntry, removeEntry, cleanHandle, myId, defaultHandle, type Row } from '../game/leaderboard';
 import { layer, closeLayer, esc } from './overlay';
@@ -87,14 +87,15 @@ export function openColiseum(s: SaveState, actions: { duel: () => Promise<void>;
     function hub() {
       body.dataset.view = 'hub';
       const d = s.duels ?? { wins: 0, losses: 0, beaten: {} };
-      body.innerHTML = `<div class="col-banner"><span>THE COLISEUM</span><small>Where wanderers measure themselves</small></div>
+      const fair = cosy();
+      body.innerHTML = `<div class="col-banner"><span>${fair ? 'THE VILLAGE FAIR' : 'THE COLISEUM'}</span><small>${fair ? 'Stalls, bunting and friendly games' : 'Where wanderers measure themselves'}</small></div>
         <div class="col-arches">${Array.from({ length: 7 }, () => '<i></i>').join('')}</div>
         <div class="col-tiles">
-          <button class="btn col-tile" data-go="duel"><span class="col-ico">⚔</span><b>The Duel Pit</b><small>Race a rival knight or another wanderer's ghost. A shrine game buys a head start; first to 5 right answers wins.</small><span class="gold">${d.wins} won · ${d.losses} lost</span></button>
-          <button class="btn col-tile" data-go="tower"><span class="col-ico">🗼</span><b>The Proving Tower</b><small>Pick a topic of this land and climb floor by floor. Practice, so death costs nothing; high floors sometimes leave gear, a charm or an amulet behind.</small><span class="gold">best floor ${Math.max(0, ...Object.values(s.arena ?? {})) + 1}</span></button>
-          <button class="btn col-tile" data-go="board"><span class="col-ico">🏛</span><b>Hall of Wanderers</b><small>The leaderboard: lands cleared, ranks, feats and when each wanderer began.</small><span class="gold">${s.leaderboard?.on ? 'you are listed' : 'you are not listed'}</span></button>
+          <button class="btn col-tile" data-go="duel"><span class="col-ico">${fair ? '🎪' : '⚔'}</span><b>${fair ? 'Friendly match' : 'The Duel Pit'}</b><small>${fair ? 'A quiz race against a friend at the fair or another player\'s ghost. A shrine game buys a head start; first to 5 right answers wins.' : 'Race a rival knight or another wanderer\'s ghost. A shrine game buys a head start; first to 5 right answers wins.'}</small><span class="gold">${d.wins} won · ${d.losses} lost</span></button>
+          <button class="btn col-tile" data-go="tower"><span class="col-ico">${fair ? '🥧' : '🗼'}</span><b>${fair ? 'The Endless Bake-off' : 'The Proving Tower'}</b><small>${fair ? 'Pick a topic of this realm and finish one bake after another. Practice, so a tired oven costs nothing; long runs sometimes leave a little gift behind.' : 'Pick a topic of this land and climb floor by floor. Practice, so death costs nothing; high floors sometimes leave gear, a charm or an amulet behind.'}</small><span class="gold">${fair ? `best ${Math.max(0, ...Object.values(s.arena ?? {}))} bakes` : `best floor ${Math.max(0, ...Object.values(s.arena ?? {})) + 1}`}</span></button>
+          <button class="btn col-tile" data-go="board"><span class="col-ico">${fair ? '📜' : '🏛'}</span><b>${fair ? 'The Fair Board' : 'Hall of Wanderers'}</b><small>${fair ? 'The leaderboard: realms explored, friends made, and when each player began.' : 'The leaderboard: lands cleared, ranks, feats and when each wanderer began.'}</small><span class="gold">${s.leaderboard?.on ? 'you are listed' : 'you are not listed'}</span></button>
         </div>
-        <div class="row" style="margin-top:14px"><button class="btn leave"><span class="kbd">Esc</span>Leave the Coliseum</button></div>`;
+        <div class="row" style="margin-top:14px"><button class="btn leave"><span class="kbd">Esc</span>${fair ? 'Leave the fair' : 'Leave the Coliseum'}</button></div>`;
       (body.querySelector('.leave') as HTMLButtonElement).onclick = close;
       (body.querySelector('[data-go=board]') as HTMLButtonElement).onclick = () => renderBoard(body, s, hub);
       (body.querySelector('[data-go=tower]') as HTMLButtonElement).onclick = async () => {

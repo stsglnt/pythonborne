@@ -9,6 +9,8 @@ import { layer, closeLayer, esc, richText, highlight, shuffle, toast } from './o
 import { Arena, type SceneKind, type SpriteArt } from './arena';
 import { coop } from '../coop/client';
 import { runCoopBattle } from './coopBattle';
+import { TaskStage, type Face } from './taskstage';
+import { HELP_ITEMS, RIGHT_LINES, BRILLIANT_LINES, SLIP_LINES, TIMEOUT_LINE, TOOL_FOR, pick, type HelpSpec } from '../content/forest/helping';
 
 export interface BattleOpts {
   kind: 'quest' | 'boss' | 'phantom' | 'mimic';
@@ -48,6 +50,14 @@ export interface BattleOpts {
   coopTag?: string;
   /** never shared, even with a phantom at your side (daily omen, Proving Tower) */
   solo?: boolean;
+  /** Hearthwood: a help session instead of a fight (same numbers and flow; new words and pictures) */
+  help?: { spec: HelpSpec; who: string; face?: Face };
+}
+
+/** the energy leaves in a help session's corner (10 leaves, one per tenth of your energy) */
+export function leafRow(hp: number, max: number): string {
+  const n = Math.max(0, Math.ceil((hp / max) * 10));
+  return Array.from({ length: 10 }, (_, i) => `<i class="leaf ${i < n ? 'on' : ''}"></i>`).join('');
 }
 
 /** the "why?" prompt after a miss: wrong reasons should sound like they could belong to this question,
@@ -103,6 +113,8 @@ export interface BattleResult {
   embers: number;
   /** survival: monsters slain */
   slain: number;
+  /** wrong answers, time-outs and missed catches (Hearthwood stars) */
+  slips?: number;
 }
 
 /** with a phantom at your side, every fight in this land is fought together (the server runs it) */
@@ -122,7 +134,7 @@ function artData(a: SpriteArt): { data: string; w: number; h: number } | null {
 async function runShared(o: BattleOpts): Promise<BattleResult | null> {
   const boss = o.kind === 'boss';
   const p = runCoopBattle({ name: o.name, subtitle: o.subtitle, scene: o.scene, foeArt: o.foeArt, heroArt: o.heroArt, state: o.state,
-    host: true, embersPerCorrect: o.embersPerCorrect, boss, review: o.kind === 'phantom' });
+    host: true, embersPerCorrect: o.embersPerCorrect, boss, review: o.kind === 'phantom', help: o.help });
   const look = { art: artData(o.foeArt), scene: o.scene, subtitle: o.subtitle };
   const common = { hp: o.state.hp, max: maxHp(o.state), dmg: o.dmgPerCorrect, hit: o.enemyHit, ...look };
   if (o.coop) coop.send({ t: 'enc_start', kind: o.coop.kind, ref: o.coop.ref, ...common });
@@ -156,7 +168,9 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
     let queue = [...o.questions];
     let phase2 = o.phase2 ? [...o.phase2] : null;
     let inPhase2 = false;
-    let correct = 0, total = 0, streak = 0, earned = 0, slain = 0;
+    let correct = 0, total = 0, streak = 0, earned = 0, slain = 0, slips = 0;
+    const H = o.help;
+    const it = (k: keyof typeof HELP_ITEMS, fight: string) => H ? HELP_ITEMS[k].name : fight;
     const sv = o.survival;
     const hitNow = () => o.enemyHit + (sv ? Math.min(20, slain * 2) : 0);
     const am = amuletMods(wornAmulets(s));
@@ -196,15 +210,15 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
     let grading = false;
     let poisonAcc = 0;
 
-    const el = layer(`<div class="stage-hud">
+    const el = layer(`<div class="stage-hud${H ? ' help' : ''}">
         <div class="hero-hud">
-          <div class="name">You</div>
-          <div class="bar hp"><i class="lag"></i><i class="fill"></i></div>
+          <div class="name">${H ? 'You · energy' : 'You'}</div>
+          ${H ? '<div class="leaves"></div>' : '<div class="bar hp"><i class="lag"></i><i class="fill"></i></div>'}
           <div class="meta hpText"></div>
         </div>
         <div class="foe-hud ${o.hearts ? 'small' : 'boss'}">
-          <div class="name"><span class="foeName">${esc(sv ? `Floor 1 · ${sv.foes[0].name}` : o.name)}</span> <span class="meta">${esc(o.subtitle)}</span></div>
-          ${o.hearts ? '<div class="hearts foeHearts"></div>' : '<div class="bar boss"><i class="lag"></i><i class="fill"></i></div>'}
+          <div class="name"><span class="foeName">${esc(sv ? `${H ? 'Bake' : 'Floor'} 1 · ${sv.foes[0].name}` : o.name)}</span> <span class="meta">${esc(o.subtitle)}</span></div>
+          ${H ? (o.hearts ? '<div class="meter-steps foeHearts"></div>' : '<div class="bar meter"><i class="fill"></i></div>') : o.hearts ? '<div class="hearts foeHearts"></div>' : '<div class="bar boss"><i class="lag"></i><i class="fill"></i></div>'}
           <div class="meta foeText"></div>
         </div>
       </div>
@@ -228,11 +242,13 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
     };
     const arena = new Arena(el, o.scene, o.foeArt, o.heroArt, o.kind === 'boss', stageRect);
     arena.poison = !!o.poison;
+    if (H) arena.help = { stage: new TaskStage(H.spec), tool: TOOL_FOR[H.spec.kind], face: H.face, overall: 0 };
 
     const $ = <T extends HTMLElement>(sel: string) => el.querySelector(sel) as T;
     const qbox = $('.qbox');
 
     function renderBars() {
+      if (H) return renderHelpBars();
       const hpPct = Math.max(0, s.hp / max) * 100;
       el.querySelectorAll<HTMLElement>('.bar.hp i').forEach(i => (i.style.width = hpPct + '%'));
       $('.hpText').innerHTML = `${Math.max(0, s.hp)} / ${max} HP${ward ? ' · Ward active' : ''}${o.poison ? ` · <span class="poisoned">☠ poisoned: −1 HP every ${current ? poisonEvery(current) : 5}s while you think</span>` : ''}`;
@@ -250,6 +266,28 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
       renderClock();
     }
 
+    /** Hearthwood: energy leaves, the task meter (it fills, never drains) */
+    function renderHelpBars() {
+      const spec = H!.spec;
+      const overall = Math.max(0, Math.min(1, 1 - enemy / o.enemyHp));
+      // grumps: phase 1 fills the first job, the tricky part fills the second
+      const job = phase2 || inPhase2 ? (inPhase2 ? (overall - 0.5) / 0.5 : overall / 0.5) : overall;
+      if (arena.help) { arena.help.overall = overall; arena.help.stage.set(job); }
+      $('.leaves').innerHTML = leafRow(s.hp, max);
+      $('.hpText').innerHTML = `${Math.max(0, s.hp)} / ${max} energy${ward ? ' · lucky clover' : ''}${s.wellRested ? ' · <span class="gold">well rested</span>' : ''}`;
+      if (o.hearts) {
+        const doneN = Math.min(o.enemyHp, Math.max(0, o.enemyHp - Math.ceil(enemy)));
+        $('.foeHearts').innerHTML = Array.from({ length: o.enemyHp }, (_, i) => `<i class="step ${i < doneN ? 'on' : ''}"></i>`).join('');
+        $('.foeText').textContent = sv ? `${slain} baked` : `${spec.meter} ${doneN}/${o.enemyHp}`;
+      } else {
+        el.querySelectorAll<HTMLElement>('.bar.meter i').forEach(i => (i.style.width = overall * 100 + '%'));
+        $('.foeText').textContent = `${spec.meter} ${Math.round(overall * 100)}%${inPhase2 ? ' · the tricky part' : ''}`;
+      }
+      $('.status').innerHTML = `${correct}/${total} right${slips ? ` · ${slips} slip${slips > 1 ? 's' : ''}` : ''}${streak >= 2 ? ` · <span class="gold">${streak} in a row</span>` : ''} · <span class="gold">+${earned} embers</span>`;
+      renderItems();
+      renderClock();
+    }
+
     /** lowest Skip Flask level that covers the current question, or 0 */
     function skipLevel(): 1 | 2 | 3 | 0 {
       if (!current || skipsUsed >= MAX_SKIPS) return 0;
@@ -259,7 +297,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
     }
 
     function renderItems() {
-      const it = s.items;
+      const its = s.items;
       const isMcq = current?.type === 'mcq';
       const isOrder = current?.type === 'order';
       // during a boss wind-up `current` is the question already answered: 50/50, scroll and skip must not reach it
@@ -267,21 +305,23 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
       const b = (key: string, label: string, n: number, enabled: boolean, act: string, title: string) =>
         `<button class="btn" data-act="${act}" title="${title}" ${!enabled || n <= 0 ? 'disabled' : ''}><span class="kbd">${key}</span>${label} ×${n}</button>`;
       $('.items').innerHTML =
-        b('F', 'Flask', s.flasks, s.hp > 0 && s.hp < max && am.flasks, 'flask', am.flasks ? 'Heal 40% HP' : 'The Blood Pact forbids it') +
-        b('X', '50/50', it.fifty, !done && isMcq && removed.size === 0, 'fifty', 'Remove two wrong answers') +
-        b('G', 'Ward', it.ward, !ward, 'ward', 'Your next wrong answer deals no damage') +
-        b('R', 'Scroll', it.scroll, !done && isOrder, 'scroll', 'Place the next correct line') +
+        b('F', it('flask', 'Flask'), s.flasks, s.hp > 0 && s.hp < max && am.flasks, 'flask', H ? HELP_ITEMS.flask.title : am.flasks ? 'Heal 40% HP' : 'The Blood Pact forbids it') +
+        b('X', it('fifty', '50/50'), its.fifty, !done && isMcq && removed.size === 0, 'fifty', H ? HELP_ITEMS.fifty.title : 'Remove two wrong answers') +
+        b('G', it('ward', 'Ward'), its.ward, !ward, 'ward', H ? HELP_ITEMS.ward.title : 'Your next wrong answer deals no damage') +
+        b('R', it('scroll', 'Scroll'), its.scroll, !done && isOrder, 'scroll', H ? HELP_ITEMS.scroll.title : 'Place the next correct line') +
         (() => {
           const l = skipLevel();
           const total = s.skip[1] + s.skip[2] + s.skip[3];
           if (!total) return '';
           const roman = ['', 'I', 'II', 'III'][l || 1];
           const out = skipsUsed >= MAX_SKIPS;
-          return `<button class="btn" data-act="skip" title="${out ? `No more skips in this fight (${MAX_SKIPS} at most)` : `Skip this question: it counts as a hit, but earns no embers (${MAX_SKIPS - skipsUsed} of ${MAX_SKIPS} left this fight)`}" ${!done && !grading && l ? '' : 'disabled'}><span class="kbd">K</span>${out ? `Skip Flask · ${MAX_SKIPS}/${MAX_SKIPS} used` : `Skip Flask ${roman} ×${l ? s.skip[l] : 0}`}</button>`;
+          const nm = H ? HELP_ITEMS.skip.name : 'Skip Flask';
+          const tip = H ? (out ? `No more friends to ask this time (${MAX_SKIPS} at most)` : `${HELP_ITEMS.skip.title} (${MAX_SKIPS - skipsUsed} of ${MAX_SKIPS} left this time)`) : out ? `No more skips in this fight (${MAX_SKIPS} at most)` : `Skip this question: it counts as a hit, but earns no embers (${MAX_SKIPS - skipsUsed} of ${MAX_SKIPS} left this fight)`;
+          return `<button class="btn" data-act="skip" title="${tip}" ${!done && !grading && l ? '' : 'disabled'}><span class="kbd">K</span>${out ? `${nm} · ${MAX_SKIPS}/${MAX_SKIPS} used` : `${nm} ${roman} ×${l ? s.skip[l] : 0}`}</button>`;
         })() +
         (wager ? `<span class="stance"><button class="btn ${stance === 'heavy' ? 'primary' : ''}" data-act="heavy" ${answered ? 'disabled' : ''} title="×2 dealt, ×2 taken"><span class="kbd">H</span>Heavy</button><button class="btn ${stance === 'guard' ? 'primary' : ''}" data-act="guard" ${answered ? 'disabled' : ''} title="×0.5 dealt, ×0.5 taken"><span class="kbd">J</span>Guarded</button></span>` : '') +
         (admin.on ? `<button class="btn" data-act="oneshot" title="Owner-only testing tool: defeats the current enemy" ${answered || reading ? 'disabled' : ''} style="border-color:#c070ff;color:#e0b0ff">⚡ One-shot (testing only)</button>` : '') +
-        (o.noRetreat ? '<span class="meta">No escape: win or die</span>' : `<button class="btn" data-act="flee"><span class="kbd">Esc</span>${o.kind === 'boss' ? 'Abandon' : 'Retreat'}</button>`);
+        (o.noRetreat ? `<span class="meta">${H ? 'No breaks: finish it, or nap' : 'No escape: win or die'}</span>` : `<button class="btn" data-act="flee"><span class="kbd">Esc</span>${H ? 'Take a break' : o.kind === 'boss' ? 'Abandon' : 'Retreat'}</button>`);
       el.querySelectorAll<HTMLButtonElement>('.items button').forEach(btn => btn.onclick = () => useItem(btn.dataset.act!));
     }
 
@@ -297,14 +337,14 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
         wrong.forEach(i => removed.add(i));
         renderQuestion(false);
       } else if (act === 'ward' && s.items.ward > 0 && !ward) {
-        void game.useItem(s, 'ward'); ward = true; toast('A ward shimmers around you.'); arena.heal();
+        void game.useItem(s, 'ward'); ward = true; toast(H ? 'You tuck a lucky clover behind your ear.' : 'A ward shimmers around you.'); arena.heal();
       } else if (act === 'scroll' && s.items.scroll > 0 && current?.type === 'order' && !answered) {
         const next = picked.length;
         if (picked.every((v, i) => v === i) && next < current.lines.length) {
           void game.useItem(s, 'scroll');
           picked.push(next); linePool = linePool.filter(i => i !== next);
           renderQuestion(false);
-        } else toast('The scroll only works when your placed lines are all correct.');
+        } else toast(H ? 'The notebook only helps when your placed lines are all correct.' : 'The scroll only works when your placed lines are all correct.');
       } else if (act === 'skip' && !answered && !grading && current) {
         const l = skipLevel();
         if (!l) return;
@@ -318,7 +358,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
         return;
       } else if (act === 'flee' && !o.noRetreat) {
         if (o.kind === 'boss') {
-          if (!confirmInline('Abandoning a boss fight counts as death. You will drop your unspent embers.')) return;
+          if (!confirmInline(H ? 'A break now means the project falls apart overnight, and you nap by the hearth.' : 'Abandoning a boss fight counts as death. You will drop your unspent embers.')) return;
           finish('lose');
         } else finish('fled');
         return;
@@ -337,15 +377,16 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
     function nextQuestion(): Question | null {
       if (phase2 && !inPhase2 && enemy <= o.enemyHp * 0.5) {
         inPhase2 = true;
-        toast(o.phase2Text ?? 'The enemy grows desperate…', 3500);
+        toast(o.phase2Text ?? (H ? 'The tricky part!' : 'The enemy grows desperate…'), 3500);
         arena.enterPhase2();
+        if (arena.help && H?.spec.kind2) arena.help.tool = TOOL_FOR[H.spec.kind2];
       }
       if (inPhase2 && phase2 && phase2.length) return phase2.shift()!;
       if (sv && !queue.length) queue = shuffle(sv.pool).filter(q => q.id !== current?.id);
       if (!queue.length && mirrorQueue.length) {
         const m = mirrorQueue.shift()!;
         mirrored.add(m.id);
-        toast('The Mirror of Errors shows you a question you missed.', 2200);
+        toast(H ? 'A forgotten note flutters back: one you missed.' : 'The Mirror of Errors shows you a question you missed.', 2200);
         return m;
       }
       return queue.shift() ?? null;
@@ -366,7 +407,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
         const lang = q.mode === 'sql' ? 'SQL' : q.mode === 'py' ? 'Python' : q.mode === 'js' ? 'JavaScript' : 'one line';
         html += `<div class="meta" style="margin-top:6px">Write it yourself (${lang}). ${q.mode === 'text' ? 'Spaces, case and quote style don\'t matter.' : 'Your code is run and checked.'}</div>
           <textarea class="write code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="${q.mode === 'text' ? 3 : 8}">${esc(fresh ? (q.starter ?? '') : (draft ?? q.starter ?? ''))}</textarea>
-          <div class="row" style="margin-top:10px"><button class="btn primary submitWrite"><span class="kbd">Ctrl+Enter</span>Strike</button><span class="meta gradeNote"></span></div>`;
+          <div class="row" style="margin-top:10px"><button class="btn primary submitWrite"><span class="kbd">Ctrl+Enter</span>${H ? 'Help' : 'Strike'}</button><span class="meta gradeNote"></span></div>`;
       } else if (q.type === 'mcq') {
         if (q.code) html += `<pre class="code">${highlight(q.code)}</pre>`;
         if (veilUntil && performance.now() < veilUntil) {
@@ -377,7 +418,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
         html += `<div class="meta">Click lines in order. Click a placed line to put it back.</div>
           <div class="order-picked">${picked.map(i => `<button class="btn order-line" data-back="${i}">${esc(q.lines[i])}</button>`).join('') || '<span class="muted">…</span>'}</div>
           <div class="order-pool">${linePool.map(i => `<button class="btn order-line" data-pick="${i}">${esc(q.lines[i])}</button>`).join('')}</div>
-          <div class="row" style="margin-top:10px"><button class="btn primary submitOrder" ${linePool.length ? 'disabled' : ''}><span class="kbd">Enter</span>Strike</button></div>`;
+          <div class="row" style="margin-top:10px"><button class="btn primary submitOrder" ${linePool.length ? 'disabled' : ''}><span class="kbd">Enter</span>${H ? 'Help' : 'Strike'}</button></div>`;
       }
       qbox.innerHTML = html;
       if (q.type === 'write') {
@@ -509,26 +550,32 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
         if (mirror && mirrored.has(q.id)) { s.hp = Math.min(max, s.hp + 10); note = ' <span class="gold">The mirror clears: +10 HP.</span>'; }
         else if (veil && q.type === 'mcq' && !veilLifted) note = ' <span class="gold">Recalled through the veil.</span>';
         else if (wager && stance === 'heavy') note = ' <span class="gold">Heavy strike!</span>';
-        arena.attack(o.hearts ? null : dmg, crit);
-        line = `<span class="verdict-ok">${crit ? 'Critical hit!' : 'Hit!'}</span> ${o.hearts ? (dmg > 1 ? `−${dmg} ♥` : '') : `−${dmg}`} <span class="gold">+${gain} embers</span>${note}`;
+        arena.attack(o.hearts ? null : dmg, crit || (!!H && streak >= 3));
+        line = H
+          ? `<span class="verdict-ok">${crit || streak >= 3 ? pick(BRILLIANT_LINES) : pick(RIGHT_LINES)}</span> <span class="gold">+${gain} embers</span>${note}`
+          : `<span class="verdict-ok">${crit ? 'Critical hit!' : 'Hit!'}</span> ${o.hearts ? (dmg > 1 ? `−${dmg} ♥` : '') : `−${dmg}`} <span class="gold">+${gain} embers</span>${note}`;
       } else {
         void game.answer(s, { questionId: q.id, correct: false, embers: 0 });
         const heavyMiss = wager && stance === 'heavy';
         const mul = takeMul();
-        streak = 0;
+        streak = 0; slips++;
+        const oops = H ? `<span class="verdict-bad">${pick(SLIP_LINES)}</span>` : '<span class="verdict-bad">Wrong.</span>';
         recordWrong(s, q.id);
         if (heavyMiss) s.phantoms[q.id].due = Date.now(); // a confident mistake comes back first
         if (mirror && !mirrored.has(q.id) && q.type !== 'write') mirrorQueue.push(q);
-        if (ward) { ward = false; arena.block(); line = '<span class="verdict-bad">Wrong.</span> Your ward absorbs the blow.'; }
-        else if (shieldUp) { shieldUp = false; arena.block(); line = '<span class="verdict-bad">Wrong.</span> Your Try/Except Shield catches the blow (once per battle).'; }
-        else if (wears(s, 'bell') && Math.random() < 0.15) { arena.block(); line = '<span class="verdict-bad">Wrong.</span> The Bell of Non-Blocking rings: no damage.'; }
+        if (ward) { ward = false; arena.block(); line = `${oops} ${H ? 'Your lucky clover catches it: no energy lost.' : 'Your ward absorbs the blow.'}`; }
+        else if (shieldUp) { shieldUp = false; arena.block(); line = `${oops} ${H ? 'Something lucky catches it (once per help).' : 'Your Try/Except Shield catches the blow (once per battle).'}`; }
+        else if (wears(s, 'bell') && Math.random() < 0.15) { arena.block(); line = `${oops} ${H ? 'A little bell rings: no energy lost.' : 'The Bell of Non-Blocking rings: no damage.'}`; }
         else {
           let h = take(hitNow(), mul);
           if (wears(s, 'ring') && firstWrong) h = Math.round(h / 2);
           s.hp -= h; tookHit = h;
           arena.hurt(h);
-          line = `<span class="verdict-bad">Wrong.</span> You take ${h} damage.${heavyMiss ? ' <span class="muted">A heavy miss: this phantom will find you soon.</span>' : ' <span class="muted">This one will return as a phantom.</span>'}`;
+          line = H
+            ? `${oops} −${h} energy. <span class="muted">${heavyMiss ? 'That one will come back first as a forgotten note.' : 'That one will come back as a forgotten note.'}</span>`
+            : `<span class="verdict-bad">Wrong.</span> You take ${h} damage.${heavyMiss ? ' <span class="muted">A heavy miss: this phantom will find you soon.</span>' : ' <span class="muted">This one will return as a phantom.</span>'}`;
         }
+        if (H?.spec.grumble) line += ` <span class="muted">${esc(H.who)}: "${esc(H.spec.grumble)}"</span>`;
         firstWrong = false;
       }
       // after a miss on a choice or order question: one tap to say why the right answer is right
@@ -541,7 +588,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
 
     function contLabel(): string {
       const done = enemy <= 0 || s.hp <= 0;
-      return done ? (enemy <= 0 ? (sv && s.hp > 0 ? 'Next wave' : 'Finish it') : '…') : 'Continue';
+      return done ? (enemy <= 0 ? (sv && s.hp > 0 ? (H ? 'Next bake' : 'Next wave') : H ? 'Finish up' : 'Finish it') : '…') : 'Continue';
     }
     function showExplain(line: string, explain: string, extra: string) {
       qbox.insertAdjacentHTML('beforeend', `<div class="explain">${line}<div style="margin-top:6px">${richText(explain)}</div>${extra}</div>
@@ -557,7 +604,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
       const choices = shuffle([explain, ...others]);
       const box = document.createElement('div');
       box.className = 'explain why';
-      box.innerHTML = `${line}<div class="why-q">Why is the right answer right? Pick the explanation that fits${tookHit ? ' (get it right and you recover half that damage)' : ''}.</div>
+      box.innerHTML = `${line}<div class="why-q">Why is the right answer right? Pick the explanation that fits${tookHit ? (H ? ' (get it right and you get some energy back)' : ' (get it right and you recover half that damage)') : ''}.</div>
         <div class="opts">${choices.map((c, i) => `<button class="btn opt" data-why="${i}"><span class="kbd">${i + 1}</span><span>${richText(c)}</span></button>`).join('')}</div>`;
       qbox.appendChild(box);
       box.scrollIntoView({ block: 'nearest' });
@@ -574,7 +621,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
         if (good) {
           const back = Math.floor(tookHit / 2);
           if (back > 0) { s.hp = Math.min(max, s.hp + back); arena.heal(); }
-          res = `<span class="verdict-ok">You understand the blow.</span>${back > 0 ? ` +${back} HP` : ''}`;
+          res = H ? `<span class="verdict-ok">You see it now.</span>${back > 0 ? ` +${back} energy` : ''}` : `<span class="verdict-ok">You understand the blow.</span>${back > 0 ? ` +${back} HP` : ''}`;
         } else res = '<span class="verdict-bad">Not that one.</span> Here is why:';
         box.insertAdjacentHTML('beforeend', `<div style="margin-top:8px">${res}</div>${good ? '' : `<div style="margin-top:6px">${richText(explain)}</div>`}${extra}
           <div class="row" style="margin-top:12px"><button class="btn primary cont"><span class="kbd">Enter</span>${contLabel()}</button></div>`);
@@ -595,11 +642,14 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
       if (!order.includes(q.answer)) order[0] = q.answer;
       reading = { q, order: shuffle(order), left: o.noClock ? Infinity : READ_SECS, done: false };
       answered = false;
-      qbox.innerHTML = `<div class="readwarn">⚠ ${esc(o.name.split(' · ')[0])} winds up an attack!</div>
-        <div class="meta">Read the code. What it prints is where you dodge.</div>
+      qbox.innerHTML = (H
+        ? `<div class="readwarn">Oops! ${esc(H.spec.catchIt ?? 'something tips over')}! Catch it!</div>
+        <div class="meta">Read the code on it. Pick what it prints to catch it in time.</div>`
+        : `<div class="readwarn">⚠ ${esc(o.name.split(' · ')[0])} winds up an attack!</div>
+        <div class="meta">Read the code. What it prints is where you dodge.</div>`) + `
         <pre class="code">${highlight(q.code ?? '')}</pre>
         <div class="dodge">${reading.order.map((oi, n) => `<button class="btn dodge-${n}" data-dodge="${n}"><span class="arrow">${DIRS[n]}</span><span>${richText(q.options[oi])}</span></button>`).join('')}</div>
-        ${o.noClock ? '<div class="meta">The Draught holds time still: take as long as you need.</div>' : '<div class="readclock"><i></i></div>'}`;
+        ${o.noClock ? `<div class="meta">${H ? 'Take as long as you need.' : 'The Draught holds time still: take as long as you need.'}</div>` : '<div class="readclock"><i></i></div>'}`;
       qbox.querySelectorAll<HTMLButtonElement>('[data-dodge]').forEach(b => b.onclick = () => dodge(+b.dataset.dodge!));
       arena.float('!', 0, 0, '#ffd27a', true, true);
       renderBars();
@@ -621,13 +671,13 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
         enemy -= dmg;
         arena.block();
         window.setTimeout(() => arena.attack(dmg, false), 350);
-        line = `<span class="verdict-ok">You dodge ${DIRS[n]} and riposte!</span> −${dmg}`;
+        line = H ? '<span class="verdict-ok">Caught it!</span> And that counts as a step too.' : `<span class="verdict-ok">You dodge ${DIRS[n]} and riposte!</span> −${dmg}`;
       } else {
         recordWrong(s, r.q.id);
         const h = take(hitNow(), am.take);
-        s.hp -= h;
+        s.hp -= h; slips++;
         arena.hurt(h);
-        line = `<span class="verdict-bad">${n < 0 ? 'Too slow to read it.' : 'Wrong way.'}</span> The blow lands for ${h}.`;
+        line = H ? `<span class="verdict-bad">${n < 0 ? 'Too slow.' : 'Missed it.'}</span> It breaks on the floor: −${h} energy.` : `<span class="verdict-bad">${n < 0 ? 'Too slow to read it.' : 'Wrong way.'}</span> The blow lands for ${h}.`;
       }
       answered = true;
       showExplain(line, r.q.explain, '');
@@ -657,8 +707,8 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
       }
       arena.skip(o.hearts ? null : o.dmgPerCorrect);
       const done = enemy <= 0;
-      qbox.insertAdjacentHTML('beforeend', `<div class="explain"><span class="gold">You drink a Skip Flask.</span> The question counts as a hit (no embers). Read the answer anyway:<div style="margin-top:6px">${richText(q.explain)}</div>${extra}</div>
-        <div class="row" style="margin-top:12px"><button class="btn primary cont"><span class="kbd">Enter</span>${done ? (sv ? 'Next wave' : 'Finish it') : 'Continue'}</button></div>`);
+      qbox.insertAdjacentHTML('beforeend', `<div class="explain"><span class="gold">${H ? 'A friend helps you with this one.' : 'You drink a Skip Flask.'}</span> ${H ? 'It counts as a step (no embers).' : 'The question counts as a hit (no embers).'} Read the answer anyway:<div style="margin-top:6px">${richText(q.explain)}</div>${extra}</div>
+        <div class="row" style="margin-top:12px"><button class="btn primary cont"><span class="kbd">Enter</span>${done ? (sv ? (H ? 'Next bake' : 'Next wave') : H ? 'Finish up' : 'Finish it') : 'Continue'}</button></div>`);
       ($('.cont') as HTMLButtonElement).onclick = advance;
       ($('.cont') as HTMLButtonElement).focus();
       renderBars();
@@ -670,7 +720,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
       if (!bar) return;
       const pct = tMax ? Math.max(0, tLeft / tMax) * 100 : 0;
       (bar.querySelector('i') as HTMLElement).style.width = pct + '%';
-      (bar.querySelector('span') as HTMLElement).textContent = answered ? '' : `${Math.ceil(Math.max(0, tLeft))}s`;
+      (bar.querySelector('span') as HTMLElement).textContent = answered ? '' : `${H ? 'kettle · ' : ''}${Math.ceil(Math.max(0, tLeft))}s`;
       bar.classList.toggle('low', !answered && tLeft <= 6);
       bar.classList.toggle('idle', answered || paused);
     }
@@ -698,7 +748,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
           el.querySelector('.hero-hud')?.classList.add('poison-tick');
           window.setTimeout(() => el.querySelector('.hero-hud')?.classList.remove('poison-tick'), 300);
           renderBars();
-          if (s.hp <= 0) { paused = true; toast('The poison takes you.', 2000); window.setTimeout(() => finish('lose'), 900); return; }
+          if (s.hp <= 0) { paused = true; toast(H ? 'You\'re worn out.' : 'The poison takes you.', 2000); window.setTimeout(() => finish('lose'), 900); return; }
         }
       }
       if (!timed || answered || grading || !current) return;
@@ -709,15 +759,16 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
 
     function timeout() {
       streak = 0;
+      if (H) slips++;
       let msg: string;
-      if (ward) { ward = false; arena.block(); msg = 'Too slow! Your ward absorbs the blow.'; }
+      if (ward) { ward = false; arena.block(); msg = H ? `${TIMEOUT_LINE} Your lucky clover catches it.` : 'Too slow! Your ward absorbs the blow.'; }
       else {
         const h = take(hitNow(), takeMul());
         s.hp -= h;
         arena.hurt(h);
-        msg = `Too slow! ${o.name.split(' · ')[0]} strikes for ${h}.`;
+        msg = H ? `${TIMEOUT_LINE} −${h} energy.` : `Too slow! ${o.name.split(' · ')[0]} strikes for ${h}.`;
       }
-      arena.float('TOO SLOW', 0, 0, '#ff7060', true, true);
+      arena.float(H ? 'THE KETTLE!' : 'TOO SLOW', 0, 0, H ? '#c07a30' : '#ff7060', true, true);
       toast(msg, 1800);
       renderBars();
       if (s.hp <= 0) { paused = true; window.setTimeout(() => finish('lose'), 900); return; }
@@ -745,15 +796,15 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
           floors.push(`<div class="tfloor ${cls} ${champ ? 'champ' : ''}" style="height:${H}px">
             <span class="tnum">${f}</span>
             <img src="${thumb([foe.art], 40)}" alt="">
-            <span class="tname">${esc(foe.name)}${champ ? ' <small>champion</small>' : ''}</span>
+            <span class="tname">${esc(foe.name)}${champ ? ` <small>${H ? 'showstopper' : 'champion'}</small>` : ''}</span>
             ${f < floor ? '<span class="tmark">✓</span>' : ''}${rec && f === rec + 1 ? '<span class="trec">★ beat your record</span>' : ''}
           </div>`);
         }
         const t = document.createElement('div');
         t.className = 'tower';
-        t.innerHTML = `<div class="ttitle">THE PROVING TOWER</div>
+        t.innerHTML = `<div class="ttitle">${H ? 'THE ENDLESS BAKE-OFF' : 'THE PROVING TOWER'}</div>
           <div class="twin"><div class="tcol">${floors.join('')}<img class="thero" src="${heroThumb}" alt=""></div></div>
-          <div class="tsub">Floor ${floor} · ${esc(foes[(floor - 1) % foes.length].name)}</div>
+          <div class="tsub">${H ? 'Bake' : 'Floor'} ${floor} · ${esc(foes[(floor - 1) % foes.length].name)}</div>
           <div class="meta tskip">tap or press Enter</div>`;
         el.appendChild(t);
         const col = t.querySelector<HTMLElement>('.tcol')!, hero = t.querySelector<HTMLElement>('.thero')!;
@@ -789,7 +840,8 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
       enemy = o.enemyHp;
       s.hp = Math.min(max, s.hp + 10);
       arena.setFoe(foe.art);
-      $('.foeName').textContent = `Floor ${slain + 1} · ${foe.name}`;
+      $('.foeName').textContent = `${H ? 'Bake' : 'Floor'} ${slain + 1} · ${foe.name}`;
+      if (arena.help) arena.help.stage = new TaskStage(H!.spec);
     }
 
     function advance() {
@@ -858,7 +910,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
       arena.destroy();
       closeLayer(el);
       if (coop.session?.role === 'host') coop.send({ t: 'busy', on: false });
-      resolve({ outcome, correct, total, embers: earned, slain });
+      resolve({ outcome, correct, total, embers: earned, slain, slips });
     }
 
     current = nextQuestion();

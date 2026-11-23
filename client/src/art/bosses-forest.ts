@@ -180,3 +180,16 @@ export function makeGoose(): HTMLCanvasElement {
   }
   return c;
 }
+
+/** where each grump's eyes ([left x, right x, y]) and mouth ([x, y]) sit in its 48 px art: the help
+ *  screen draws their mood (grumpy, softening, happy) over the face (ui/taskstage.ts) */
+export const FOREST_FACES: Record<string, { eyes: [number, number, number]; mouth: [number, number] }> = {
+  'fw-hedgehog': { eyes: [28, 34, 31], mouth: [32, 37] },
+  'fw-badger': { eyes: [18, 29, 16], mouth: [24, 25] },
+  'fw-firefly': { eyes: [20, 26, 10], mouth: [23, 14] },
+  'fw-moth': { eyes: [21, 25, 12], mouth: [23, 16] },
+  'fw-toad': { eyes: [13, 33, 19], mouth: [24, 28] },
+  'fw-morel': { eyes: [20, 26, 31], mouth: [23, 36] },
+  'fw-owl': { eyes: [17, 29, 18], mouth: [24, 29] },
+  'fw-heron': { eyes: [30, 30, 6], mouth: [33, 11] },
+};
