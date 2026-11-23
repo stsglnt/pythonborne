@@ -54,12 +54,100 @@ export function buildMap(region: Region): WorldMap {
   const lift = placeLift(grid, region, secrets, grove, extras);
   const decoys = placeDecoys(grid, region, secrets, grove, extras, lift);
   const pillars = placePillars(grid, region, secrets.chests, grove, [...extras, ...(lift ? [lift] : [])]);
-  return { grid, ...secrets, grove, extras, lift, pillars, decoys };
+  const map = { grid, ...secrets, grove, extras, lift, pillars, decoys };
+  ensureReachable(map, region);
+  return map;
+}
+
+/** Tiles the player can clear with a swing (bushes, withered trees, cracked rocks, secret trees). */
+const BREAKABLE = [T.BUSH, T.TREE_DEAD, T.ROCK_CRACKED] as number[];
+const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+/** Everything reachable from the campfire on foot. With `secret`, breakable tiles count as passable too. */
+export function reachable(g: number[][], regionId: string, secret?: Set<string>) {
+  const c = campfireOf(regionId);
+  const pass = (x: number, y: number) => !isBlocked(g, x, y) || (!!secret && (BREAKABLE.includes(g[y][x]) || secret.has(key(x, y))));
+  const seen = new Set<string>(); const q: [number, number][] = [];
+  for (const [x, y] of [[c.x, c.y - 1], [c.x, c.y + 1], [c.x - 1, c.y], [c.x + 1, c.y]]) if (pass(x, y)) { seen.add(key(x, y)); q.push([x, y]); }
+  while (q.length) {
+    const [x, y] = q.pop()!;
+    for (const [dx, dy] of N4) {
+      const nx = x + dx, ny = y + dy, k = key(nx, ny);
+      if (seen.has(k) || !pass(nx, ny)) continue;
+      seen.add(k); q.push([nx, ny]);
+    }
+  }
+  return seen;
+}
+
+/** Every thing the player is meant to reach (camps, steles, chests, glowing or breakable trees...). */
+export function mapTargets(m: WorldMap, reg: Region): { x: number; y: number; solid: boolean }[] {
+  const inGrove = (x: number, y: number) => !!m.grove && x >= m.grove.x && x < m.grove.x + m.grove.w && y >= m.grove.y && y < m.grove.y + m.grove.h;
+  const out: { x: number; y: number; solid: boolean }[] = [];
+  const add = (p: { x: number; y: number }) => { if (!inGrove(p.x, p.y) || (m.grove && p.x === m.grove.door.x && p.y === m.grove.door.y)) out.push({ x: p.x, y: p.y, solid: isBlocked(m.grid, p.x, p.y) }); };
+  [...reg.quests, ...reg.forges, ...reg.bosses.filter(b => !b.hidden), PROVING, GATE, ...GATES, ...m.extras, ...m.pillars, ...m.chests, ...m.decoys].forEach(add);
+  if (m.lift) add(m.lift);
+  if (m.grove) add(m.grove.door);
+  for (const k of [...Object.keys(m.loot), ...m.secret]) { const [x, y] = k.split(',').map(Number); add({ x, y }); }
+  return out;
+}
+
+/**
+ * Lakes, rocks and forest must never cut the player off from something they are meant to reach.
+ * Anything left unreachable gets a narrow grass path carved to it along the cheapest route
+ * (through scenery only: never through walls, the boss arena, the grove ring or other breakables).
+ */
+function ensureReachable(m: WorldMap, reg: Region) {
+  const g = m.grid;
+  const inArena = (x: number, y: number) => y <= GATE.y && x >= 21 && x <= 43;
+  const inGroveBox = (x: number, y: number) => !!m.grove && x >= m.grove.x && x < m.grove.x + m.grove.w && y >= m.grove.y && y < m.grove.y + m.grove.h;
+  const special = new Set<string>([...Object.keys(m.loot), ...m.secret, ...m.decoys.map(d => key(d.x, d.y)), ...(m.lift ? [key(m.lift.x, m.lift.y)] : [])]);
+  for (let pass = 0; pass < 40; pass++) {
+    const reach = reachable(g, reg.id, m.secret);
+    const touch = (t: { x: number; y: number; solid: boolean }) => t.solid
+      ? N4.some(([dx, dy]) => reach.has(key(t.x + dx, t.y + dy)))
+      : reach.has(key(t.x, t.y));
+    const lost = mapTargets(m, reg).filter(t => !touch(t));
+    if (!lost.length) return;
+    const t = lost[0];
+    // cheapest route from the reachable area to the target (0-1 style Dijkstra on a small grid)
+    const goal = (x: number, y: number) => t.solid ? N4.some(([dx, dy]) => x + dx === t.x && y + dy === t.y) && !(x === t.x && y === t.y) : x === t.x && y === t.y;
+    const dist = new Map<string, number>(); const prev = new Map<string, string>();
+    const open: [number, number, number][] = [];
+    for (const k of reach) { const [x, y] = k.split(',').map(Number); dist.set(k, 0); open.push([0, x, y]); }
+    let end: string | undefined;
+    while (open.length) {
+      let bi = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[bi][0]) bi = i;
+      const [d, x, y] = open[bi]; open[bi] = open[open.length - 1]; open.pop();
+      const k = key(x, y);
+      if (d > (dist.get(k) ?? Infinity)) continue;
+      if (goal(x, y)) { end = k; break; }
+      for (const [dx, dy] of N4) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 2 || ny < 2 || nx >= MAP_W - 2 || ny >= MAP_H - 2) continue;
+        if (nx === t.x && ny === t.y && t.solid) continue;
+        const tl = g[ny][nx], nk = key(nx, ny);
+        let c = 1;
+        if (isBlocked(g, nx, ny)) {
+          if (tl === T.WALL || inArena(nx, ny) || inGroveBox(nx, ny) || special.has(nk)) continue;
+          c = tl === T.WATER || tl === T.WATER2 ? 6 : 4;
+        }
+        const nd = d + c;
+        if (nd < (dist.get(nk) ?? Infinity)) { dist.set(nk, nd); prev.set(nk, k); open.push([nd, nx, ny]); }
+      }
+    }
+    if (!end) { console.warn('map: cannot reach', reg.id, t.x, t.y); return; }
+    for (let k: string | undefined = end; k && dist.get(k)! > 0; k = prev.get(k)) {
+      const [x, y] = k.split(',').map(Number);
+      if (isBlocked(g, x, y) && !special.has(k)) g[y][x] = T.GRASS;
+    }
+  }
 }
 
 /** One deep-forest tree beside a path: cut it and a lift is waiting behind it. */
 function placeLift(g: number[][], reg: Region, sec: { loot: Record<string, Loot>; secret: Set<string>; chests: ChestDef[] }, grove: WorldMap['grove'], extras: { x: number; y: number }[]) {
   const r = rng(seedOf(reg.id === 'python-core' ? 'lift' : reg.id + ':hidden-way'));
+  const reach = reachable(g, reg.id);
   const avoid = [...reg.quests, ...reg.forges, ...reg.bosses, campfireOf(reg.id), GATE, ...SEALED, PROVING, ...sec.chests, ...extras];
   const cands: [number, number][] = [];
   for (let y = 4; y < MAP_H - 4; y++) for (let x = 4; x < MAP_W - 4; x++) {
@@ -72,6 +160,7 @@ function placeLift(g: number[][], reg: Region, sec: { loot: Record<string, Loot>
     const open = n4.filter(t => !BLOCKED.includes(t as any)).length;
     const trees = core ? n4.filter(t => t === T.TREE || t === T.TREE2).length : n4.filter(t => BLOCKED.includes(t as any)).length;
     if (open !== 1 || trees < 2) continue; // a tree in the forest's edge, reachable from exactly one side
+    if (!N4.some(([dx, dy]) => reach.has(key(x + dx, y + dy)))) continue; // that side must be ground you can walk to
     if (avoid.some(p => Math.abs(p.x - x) <= 5 && Math.abs(p.y - y) <= 5)) continue;
     cands.push([x, y]);
   }
@@ -85,6 +174,7 @@ function placeLift(g: number[][], reg: Region, sec: { loot: Record<string, Loot>
 /** 5–9 forest-edge trees that shimmer exactly like the hidden way. Cut one and it complains. */
 function placeDecoys(g: number[][], reg: Region, sec: { loot: Record<string, Loot>; secret: Set<string>; chests: ChestDef[] }, grove: WorldMap['grove'], extras: { x: number; y: number }[], lift?: { x: number; y: number }) {
   const r = rng(seedOf(reg.id + ':decoys'));
+  const reach = reachable(g, reg.id);
   const avoid = [...reg.quests, ...reg.forges, ...reg.bosses, campfireOf(reg.id), GATE, ...SEALED, PROVING, ...sec.chests, ...extras];
   const cands: [number, number][] = [];
   for (let y = 4; y < MAP_H - 4; y++) for (let x = 4; x < MAP_W - 4; x++) {
@@ -94,6 +184,7 @@ function placeDecoys(g: number[][], reg: Region, sec: { loot: Record<string, Loo
     const n4 = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => g[y + dy][x + dx]);
     const open = n4.filter(t => !BLOCKED.includes(t as any)).length;
     if (open !== 1 || n4.filter(t => BLOCKED.includes(t as any)).length < 2) continue;
+    if (!N4.some(([dx, dy]) => reach.has(key(x + dx, y + dy)))) continue;
     if (avoid.some(p => Math.abs(p.x - x) <= 3 && Math.abs(p.y - y) <= 3)) continue;
     cands.push([x, y]);
   }
