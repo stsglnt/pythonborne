@@ -1,0 +1,16 @@
+# Implementation specs
+
+Build specs: what we planned to build and how. They are numbered in the order they were written, and the
+number never changes. Docs that describe how the game works today (API, STATE, INFRASTRUCTURE, the skills
+matrices, Hearthwood's design) stay in `docs/`.
+
+Rules:
+- New spec: next free number, `NNN-short-name.md`, with a `Status:` line at the top.
+- When a spec is built, set its status to **done** (with the date) here and in the file. Don't delete specs.
+- Status values: **draft** (for Stan's review), **building**, **done**, **dropped**.
+
+| # | Spec | Status | Notes |
+|---|---|---|---|
+| 001 | [Co-op: phantom summoning](001-coop-phantom-summoning.md) | done (phases 1-8, 2026-11) | sections 3.0.1 / 3.0.2 hold the decided rules |
+| 002 | [Fix: no invented echoes](002-fix-no-invented-echoes.md) | done (2026-11-23) | |
+| 003 | [Hearthwood: helping instead of fighting](003-hearthwood-helping.md) | done (2026-11-23) | "As built" at the end lists where the build differs |

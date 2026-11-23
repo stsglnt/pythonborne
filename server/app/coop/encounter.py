@@ -1,4 +1,4 @@
-"""The co-op encounter engine (docs/coop-spec.md section 6), run entirely on the server.
+"""The co-op encounter engine (docs/implementation-specs/001-coop-phantom-summoning.md section 6), run entirely on the server.
 
 One phase = one question, played with one of these mechanics:
 - lock   (6.2) both answer privately; agree+right = Resonance, disagree = 30 s debate, then the host's pick counts

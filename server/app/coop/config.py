@@ -1,4 +1,4 @@
-"""Co-op balance. Every value here is a design decision (see docs/coop-spec.md section 8).
+"""Co-op balance. Every value here is a design decision (see docs/implementation-specs/001-coop-phantom-summoning.md section 8).
 Rule: co-op never shortens a question timer."""
 
 ENEMY_HP_MULT = 1.6          # camps (quests) in co-op

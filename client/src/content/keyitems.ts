@@ -1,6 +1,6 @@
 import { activePath } from './index';
 // Key items: owned once, never worn, never lost. The two co-op items come from Iterath,
-// the wizard at the Cradle's first camp. Co-op itself needs the server (see docs/coop-spec.md).
+// the wizard at the Cradle's first camp. Co-op itself needs the server (see docs/implementation-specs/001-coop-phantom-summoning.md).
 export interface KeyItem { id: string; name: string; lore: string; use: string }
 
 export const KEY_ITEMS: KeyItem[] = [

@@ -1,6 +1,6 @@
 """Who is online for co-op, whose flames burn where, and the running sessions.
 
-Everything lives in memory on one server process (fine for one Render instance; see docs/coop-spec.md 12.1).
+Everything lives in memory on one server process (fine for one Render instance; see docs/implementation-specs/001-coop-phantom-summoning.md 12.1).
 The Hub never trusts a client with answers or rewards: it relays positions and chat presets, and runs encounters.
 
 Words used here:

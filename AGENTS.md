@@ -7,7 +7,7 @@ Read `PROJECT.md` first for what the game is, and `DEPLOY.md` before pushing or 
 - Stan decides game design. The AI does all the implementation (code, content, tests, docs, deploy steps). When a choice is genuinely open, list the options briefly and ask; otherwise make a sensible call and list it at the end under "Decide whether these need reworking" (numbered, so he can answer "1. ok 2. change X").
 - Report results plainly and briefly: what changed, what was tested, what he needs to do. No jargon dumps. He likes "explain like I have zero knowledge" when he asks about infrastructure.
 - Never answer in Russian. If he writes in Russian or Ukrainian, answer in Ukrainian. Otherwise answer in the language he writes in (usually English).
-- Don't redesign things already decided (see the co-op section in PROJECT.md, and `docs/coop-spec.md` 3.0.1 / 3.0.2). If he asks "why is X hidden/missing", it usually means he expected it built: fix it.
+- Don't redesign things already decided (see the co-op section in PROJECT.md, and `docs/implementation-specs/001-coop-phantom-summoning.md` 3.0.1 / 3.0.2). If he asks "why is X hidden/missing", it usually means he expected it built: fix it.
 - Secrets (database password, connection strings, Google client secret) are typed by Stan into the dashboards himself. Never ask him to paste them into chat. The Supabase URL and publishable/anon key are public and fine to use.
 - Account sign-ins (Google, Render, Cloudflare, Supabase) are his to enter. Do setup clicks only after he has signed in.
 
@@ -60,6 +60,7 @@ Then play-test the changed feature in a browser (`npm run dev`) and check the co
 
 ## Docs
 
-- Update `README.md` (player-facing systems), `docs/STATE.md`, `docs/API.md`, `docs/coop-spec.md` and `PROJECT.md` (status table) when you change what they describe.
+- Update `README.md` (player-facing systems), `docs/STATE.md`, `docs/API.md`, `docs/implementation-specs/001-coop-phantom-summoning.md` and `PROJECT.md` (status table) when you change what they describe.
 - Update `DEPLOY.md` when hosting, env vars, build/start commands or dashboards change.
+- Build specs (plans for a feature or fix) go in `docs/implementation-specs/` as `NNN-name.md` with a `Status:` line, listed in that folder's `README.md`. Mark them done when built. Docs that describe how things work today stay in `docs/`.
 - Write docs in plain, short sentences.
