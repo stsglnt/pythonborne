@@ -174,6 +174,8 @@ body.path-forest { --gold:#5e7a2e; --gold-d:#8aa858; --red:#c0504a; --panel:rgba
   --font-title:'Patrick Hand', 'Nunito', Georgia, serif; --font-lore:'Nunito', Georgia, serif; --font-ui:'Nunito', system-ui, sans-serif; }
 body.path-forest #ui .layer { background:rgba(70,50,30,.32); }
 body.path-forest .panel { border:2px solid #cdbb94; outline:none; border-radius:14px; box-shadow:0 0 0 6px rgba(255,255,255,.55), 0 18px 50px rgba(60,40,20,.35);
+  /* always a solid cream sheet: panels that set their own dark background must never end up see-through */
+  background-color:#fcf8ee;
   background-image:radial-gradient(ellipse at top left, rgba(160,200,120,.14), transparent 60%), radial-gradient(ellipse at bottom right, rgba(240,200,140,.16), transparent 60%); }
 body.path-forest .title { font-family:var(--font-title); color:#4e6a26; font-size:30px; letter-spacing:.02em; }
 body.path-forest .subtitle { letter-spacing:0; font-size:14px; }
@@ -232,9 +234,15 @@ body.path-forest #hud [style*="color:#f09a30"] { color:#a85a10 !important; }
 body.path-forest .panel [style*="color:#8fe0a0"] { color:#3a8a4a !important; }
 /* the Village Fair: a cream stall instead of the dark coliseum stone */
 body.path-forest .panel.coliseum { background:linear-gradient(180deg, #fbf3df, #f3e6c8) !important; }
+/* boxes inside panels: Pythonborne's near-black boxes would hold Hearthwood's dark ink */
+body.path-forest .desc, body.path-forest details.prompt-box { background:#fffaf0; border-color:#dccfb2; border-radius:8px; color:var(--text); }
+body.path-forest .out { color:#e8e2d4; border-radius:8px; }
+body.path-forest .mini-cover { background:rgba(252,248,238,.93); color:var(--text); }
+body.path-forest .npc-face { background:#f2ead6; border-color:#cdbb94; border-radius:6px; }
 body.path-forest .col-arches i { background:linear-gradient(180deg, #f8d8a0, #e8b870); border-color:#c09a5a; box-shadow:none; }
 body.path-forest .col-arches i:nth-child(even) { background:linear-gradient(180deg, #d8ecc0, #a8cc80); border-color:#7aa858; }
-body.path-forest input:not([type=checkbox]):not([type=radio]):not([type=range]) { background:#fffaf0; color:var(--text); border:1.5px solid #cdbb94; border-radius:8px; }
+body.path-forest input:not([type=checkbox]):not([type=radio]):not([type=range]) { background:#fffaf0 !important; color:var(--text) !important; border:1.5px solid #cdbb94 !important; border-radius:8px; }
+body.path-forest input::placeholder { color:#a8977e; }
 body.path-forest .panel.coliseum .lb-row { background:#fffaf0; border-color:#dccfb2; color:var(--text); }
 
 
