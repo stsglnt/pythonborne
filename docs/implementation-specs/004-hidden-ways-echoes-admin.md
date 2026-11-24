@@ -25,3 +25,4 @@ Asked by Stan on 2026-11-24.
 - `GET /v1/admin/players` (see `docs/API.md`): email, name on the board, first seen, last seen. Owner only: `OWNER_EMAIL` + Google sign-in, verified token; everyone else gets 404.
 - `players.last_seen_at` (migration 0004), refreshed at most every 5 minutes on any signed-in call.
 - "⚙ Admin" button in the bottom-left corner, shown only when `/v1/me` says `is_owner`.
+- Guests (added the same day): a game played without signing in pings `POST /v1/guests/ping` with a random browser id. The panel lists each as "Guest" with first and last seen time (table `guest_visits`, migration 0005).

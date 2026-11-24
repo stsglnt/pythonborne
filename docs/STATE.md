@@ -51,7 +51,7 @@ Every field of `SaveState` (`client/src/game/state.ts`) is either **server-owned
 1. **Fights.** HP during a fight, damage and enemy HP live in the battle screen. In phase 3 the server deals out the questions, checks each answer and decides the fight's outcome, so a client can't simply report "I won".
 2. **Still written outside `game`.** These fields are bookkeeping around rewards. Each one becomes a server endpoint in phase 3. Moving them into `rules.ts` is the first step of that phase.
 
-3. **Echoes are not in the save.** Recorded walks and runs go straight to the server (`POST /v1/me/echoes`, table `echoes`) and other players' echoes are fetched per area. Nothing is stored in `SaveState`. Which echoes this browser has already shown or uploaded lives in localStorage (`pb-echo-seen`, `pb-echo-mine`), also outside the save.
+3. **Echoes are not in the save.** Recorded walks and runs go straight to the server (`POST /v1/me/echoes`, table `echoes`) and other players' echoes are fetched per area. Nothing is stored in `SaveState`. Which echoes this browser has already shown or uploaded lives in localStorage (`pb-echo-seen`, `pb-echo-mine`), also outside the save. A guest's random id for the admin panel's guest list is `pb-guest-id` in localStorage.
 
 ## Things that only work inside claude.ai (replaced in phase 2)
 

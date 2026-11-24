@@ -25,6 +25,16 @@ class Player(Base):
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class GuestVisit(Base):
+    """Someone playing without signing in. `id` is a random id their browser made up and keeps (localStorage).
+    No name, email or IP: only when that browser first and last played. Old rows are pruned."""
+
+    __tablename__ = "guest_visits"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Save(Base):
     """The player's save. Phase 2 stores it whole; phase 3 splits server-owned fields into their own tables."""
 
