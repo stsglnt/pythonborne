@@ -55,6 +55,11 @@ async function boot() {
   (window as any).__pb = { game, state, minis: (await import('./minigames')).MINIGAMES };
 }
 
+// installable app (PWA): the service worker lives in public/sw.js; only on the real site or `vite preview`
+if (import.meta.env.PROD && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => { /* not allowed here (e.g. an embedded copy) */ }); });
+}
+
 boot().catch(err => {
   console.error(err);
   bootStatus('The bonfire would not light. Please reload the page');

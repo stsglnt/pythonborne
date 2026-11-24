@@ -8,7 +8,7 @@ See `docs/INFRASTRUCTURE.md` for the "why", with diagrams. Read `AGENTS.md` firs
 | Service | What it does for us | Name / address | Dashboard |
 |---|---|---|---|
 | GitHub | source code | `stsglnt/pythonborne` (private), working branch **`phase-2`** | https://github.com/stsglnt/pythonborne |
-| Cloudflare Pages | serves the game (`client/dist/index.html`) | project `pythonborne` → https://pythonborne.pages.dev | https://dash.cloudflare.com → Workers & Pages |
+| Cloudflare Pages | serves the game (`client/dist/index.html`, plus the PWA files `manifest.webmanifest`, `sw.js`, `icons/` from `client/public/`) | project `pythonborne` → https://pythonborne.pages.dev | https://dash.cloudflare.com → Workers & Pages |
 | Render | runs the FastAPI server | web service `pythonborne-api` (free plan, Frankfurt) → https://pythonborne-api.onrender.com | https://dashboard.render.com |
 | Supabase | Postgres database + Google sign-in | project `zlrtvhfbeuoskwksoqks` (Frankfurt) → https://zlrtvhfbeuoskwksoqks.supabase.co | https://supabase.com/dashboard/project/zlrtvhfbeuoskwksoqks |
 | Google Cloud | only the OAuth client behind "Sign in with Google" | Google Auth Platform → Clients | https://console.cloud.google.com |

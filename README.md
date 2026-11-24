@@ -27,6 +27,16 @@ npm run export     # regenerate ../server/content/public and ../server/content/p
 npm run typecheck
 ```
 
+## Install as an app (PWA)
+
+The live site can be installed like an app. Chrome or Edge on a computer: the install icon in the address bar. Android: "Install app" in the browser menu. iPhone/iPad (Safari): Share, then "Add to Home Screen". The app opens full screen with its own icon.
+
+- `client/public/manifest.webmanifest`: name, colours, icons. `client/public/sw.js`: the service worker.
+- The page is always fetched fresh first, so a new deploy reaches installed players on their next start. The saved copy is used only when the network fails. Sign-in, saves and the API always use the network.
+- Icons are pixel art drawn in code: `npx tsx scripts/make-icons.ts` writes `client/public/icons/`.
+- `npm run build` copies `public/` next to `dist/index.html`; the game itself is still one file.
+- The service worker is registered only in production builds (the live site, or `npm run preview` on localhost), never in `npm run dev`.
+
 ## How the game works
 
 | System | Rule |
