@@ -29,7 +29,10 @@ const THEMES: Record<string, Theme> = {
   storm: { sky: ['#0a0a18', '#2a2a48'], far: '#1a1a30', mid: '#2e2e4a', ground: '#4a4a62', groundD: '#2a2a3e', accent: '#fff4a0', hazard: '#3a3a52', hazardD: '#1a1a2a', coin: '#6af0d0', label: 'tokens' },
 };
 
-export function runTrial(place: SecretPlace, hero: HTMLCanvasElement): Promise<TrialResult> {
+/** what waits at the far end: a treasure (until it is taken) and a door to the next land */
+export interface TrialEnd { treasure: boolean; door: boolean }
+
+export function runTrial(place: SecretPlace, hero: HTMLCanvasElement, far: TrialEnd = { treasure: false, door: false }): Promise<TrialResult> {
   return new Promise(resolve => {
     const th = THEMES[place.trial.theme] ?? THEMES.storm;
     const el = layer(`<div class="city-root">
@@ -90,7 +93,8 @@ export function runTrial(place: SecretPlace, hero: HTMLCanvasElement): Promise<T
     promptEl.style.display = 'block';
     promptEl.innerHTML = `<div style="text-align:center;max-width:420px"><div class="gold" style="font-family:Cinzel,serif;font-size:18px;margin-bottom:4px">${esc(place.trial.name)}</div>
       <div style="font-style:italic;margin-bottom:8px">${esc(place.trial.line)}</div><div class="meta">${mode.help}</div>
-      <div class="meta city-go" style="margin-top:6px">${lives} lives · press any arrow or Space to begin</div></div>`;
+      ${far.treasure || far.door ? `<div class="meta" style="margin-top:6px;color:${th.coin}">${far.treasure ? 'Something glints at the far end.' : 'A door waits at the far end.'}</div>` : ''}
+      <div class="meta city-go" style="margin-top:6px">${lives} lives · no saving: fall and you start over · press any arrow or Space to begin</div></div>`;
     promptEl.style.display = 'none';
     // a short drop into the trial first, so it is clear the way down worked (keys wait until it lands)
     const INTRO = 1.8;
@@ -141,6 +145,19 @@ export function runTrial(place: SecretPlace, hero: HTMLCanvasElement): Promise<T
       const p = Math.min(1, mode.progress());
       g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(VW / 2 - 80, VH - 10, 160, 4);
       g.fillStyle = th.accent; g.fillRect(VW / 2 - 80, VH - 10, 160 * p, 4);
+      // what waits at the far end, pulsing at the end of the bar: a little chest, or a door
+      if (far.treasure || far.door) {
+        const ex = VW / 2 + 84, ey = VH - 14, pulse = 0.6 + 0.4 * Math.sin(performance.now() / 260);
+        g.globalAlpha = 0.25 * pulse; g.fillStyle = th.coin; g.beginPath(); g.arc(ex + 4, ey + 4, 8, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+        if (far.treasure) {
+          g.fillStyle = '#151018'; g.fillRect(ex - 1, ey + 1, 10, 8);
+          g.fillStyle = '#8a5a2a'; g.fillRect(ex, ey + 2, 8, 6);
+          g.fillStyle = th.coin; g.fillRect(ex, ey + 4, 8, 1); g.fillRect(ex + 3, ey + 4, 2, 2);
+        } else {
+          g.fillStyle = '#151018'; g.fillRect(ex, ey, 8, 10);
+          g.fillStyle = th.coin; g.fillRect(ex + 1, ey + 1, 6, 9); g.fillStyle = '#151018'; g.fillRect(ex + 2, ey + 2, 4, 8);
+        }
+      }
       g.restore();
       info.textContent = `${'♥'.repeat(Math.max(0, lives))}${'♡'.repeat(Math.max(0, mode.lives - lives))} · ${Math.floor(p * 100)}% · ${coins} ${th.label}`;
       if (!over) raf = requestAnimationFrame(frame);
@@ -153,7 +170,7 @@ export function runTrial(place: SecretPlace, hero: HTMLCanvasElement): Promise<T
       cancelAnimationFrame(raf);
       window.removeEventListener('keydown', onDown, true);
       window.removeEventListener('keyup', onUp, true);
-      const msg = result === 'won' ? 'You made it through.' : result === 'failed' ? 'The trial throws you back out.' : '';
+      const msg = result === 'won' ? (far.treasure ? 'You made it through. Something glints ahead…' : far.door ? 'You made it through. A door stands open ahead.' : 'You made it through.') : result === 'failed' ? 'The trial throws you back out.' : '';
       if (msg) {
         promptEl.style.display = 'block';
         promptEl.innerHTML = `<div class="gold" style="font-family:Cinzel,serif;font-size:18px;text-align:center">${msg}</div>`;
@@ -546,14 +563,15 @@ function platformer(th: Theme, hero: HTMLCanvasElement, c: Ctx, theme: string): 
     else if (ch === 'o') coins.push({ x, y: y - 8, got: false });
   }));
   const P = { x: start.x, y: start.y, vx: 0, vy: 0, ground: false, face: 4 };
-  let spawn = { ...start }, camX = 0, won = false, coyote = 0, buffer = 0;
+  // no saving: lanterns are only lights now. A hit puts you back on the last safe ground you stood on.
+  let spawn = { ...start }, safeT = 0, camX = 0, won = false, coyote = 0, buffer = 0;
   const respawn = () => { P.x = spawn.x; P.y = spawn.y; P.vx = 0; P.vy = 0; };
   const hurt = () => { if (c.invuln()) return; c.hurt(); respawn(); };
   const ventOn = (v: { ph: number }) => { const k = (c.t() + v.ph) % 3; return k > 1.6 && k < 2.8; };
   const ventWarn = (v: { ph: number }) => { const k = (c.t() + v.ph) % 3; return k > 1.1 && k <= 1.6; };
   return {
     lives: 5,
-    help: '◀ ▶ run · ▲ / Space jump · stomp the walkers · lanterns are checkpoints',
+    help: '◀ ▶ run · ▲ / Space jump · stomp the walkers',
     progress: () => won ? 1 : Math.min(0.99, Math.max(0, (P.x - start.x) / (goal.x - start.x))),
     update(dt, i) {
       const dir = (i.left ? -1 : 0) + (i.right ? 1 : 0);
@@ -596,7 +614,13 @@ function platformer(th: Theme, hero: HTMLCanvasElement, c: Ctx, theme: string): 
           else hurt();
         }
       }
-      for (const k of checkpoints) if (!k.lit && Math.abs(P.x - k.x) < 12 && Math.abs(P.y - k.y) < 20) { k.lit = true; spawn = { x: k.x, y: k.y }; }
+      for (const k of checkpoints) if (!k.lit && Math.abs(P.x - k.x) < 12 && Math.abs(P.y - k.y) < 20) k.lit = true;
+      // remember where you last stood safely (on solid ground, nothing harmful underfoot) for a moment
+      safeT += dt;
+      if (P.ground && safeT > 0.5) {
+        const fx = Math.floor(P.x / TS), fy = Math.floor((P.y - 1) / TS);
+        if (at(fx, fy) !== '^' && at(fx, fy + 1) !== '^' && solid(fx, fy + 1) && !vents.some(v => Math.abs(v.x - P.x) < 24)) { spawn = { x: P.x, y: P.y }; safeT = 0; }
+      }
       for (const o of coins) if (!o.got && Math.abs(P.x - o.x) < 10 && Math.abs(P.y - 8 - o.y) < 14) { o.got = true; c.coin(); }
       if (Math.abs(P.x - goal.x) < 12 && Math.abs(P.y - goal.y) < 24) won = true;
       camX = Math.max(0, Math.min(cols * TS - VW, P.x - VW * 0.4));

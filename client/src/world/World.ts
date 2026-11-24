@@ -1203,7 +1203,7 @@ export class World extends Phaser.Scene {
     const glow = this.add.circle(px, py, 10, sp?.hint ?? (activePath() === 'angular' ? 0xff8a40 : 0x9ad8ff), 0.2).setDepth(py - 9);
     this.tweens.add({ targets: glow, alpha: 0.05, scale: 1.4, duration: 1100, yoyo: true, repeat: -1 });
     if (sp) { const core = this.add.circle(px, py + 0.5, 3.5, sp.hint, 0.55).setDepth(py - 7).setBlendMode(Phaser.BlendModes.ADD); this.tweens.add({ targets: core, alpha: 0.2, duration: 800, yoyo: true, repeat: -1 }); }
-    this.interactables.push({ kind: 'sign', x: lf.x, y: lf.y, radius: 1.3, label: () => (sp ? 'Go down' : activePath() === 'angular' ? 'Climb down the grate' : 'Step onto the lift') + (this.s.roots ? ' · or follow the roots' : ''), act: () => this.rideLift() });
+    this.interactables.push({ kind: 'sign', x: lf.x, y: lf.y, radius: 1.3, label: () => (sp ? 'Go down' : activePath() === 'angular' ? 'Climb down the grate' : 'Step onto the lift') + (this.s.roots && this.visitedOthers().length ? ' · or follow the roots' : ''), act: () => this.rideLift() });
   }
 
   spriteFromSheet(id: string, size = 16): SpriteArt {
@@ -1219,8 +1219,8 @@ export class World extends Phaser.Scene {
     if (this.s.roots && !this.observer) {
       this.guard(async () => {
         const ng = activePath() === 'angular';
-        const c = await dialog(`<div class="title">${sp ? esc(sp.door) : ng ? 'The rusted grate' : 'The old lift'}</div><p style="line-height:1.6">${sp ? esc(sp.doorLine) : ng ? 'Iron rungs lead down into the warm dark of the Old Ward.' : 'The lift creaks, waiting to go down to the Eternal City.'}</p><p style="line-height:1.6">Pale roots twist through the stone beside it: <b style="color:#8fe0a0">the Rootway</b>, running under every land.</p>`,
-          [{ label: sp ? 'Go down' : ng ? 'Climb down' : 'Step onto the lift', value: 'down', primary: true, key: 'Enter' }, { label: 'Follow the Rootway', value: 'roots', key: 'R' }, { label: 'Leave', value: 'leave', key: 'Esc' }]);
+        const c = await dialog(`<div class="title">${sp ? esc(sp.door) : ng ? 'The rusted grate' : 'The old lift'}</div><p style="line-height:1.6">${sp ? esc(sp.doorLine) : ng ? 'Iron rungs lead down into the warm dark of the Old Ward.' : 'The lift creaks, waiting to go down to the Eternal City.'}</p><p style="line-height:1.6">Pale roots twist through the stone beside it: <b style="color:#8fe0a0">the Rootway</b>, back to any land you have walked.</p>`,
+          [{ label: sp ? 'Go down' : ng ? 'Climb down' : 'Step onto the lift', value: 'down', primary: true, key: 'Enter' }, ...(this.visitedOthers().length ? [{ label: 'Follow the Rootway', value: 'roots', key: 'R' }] : []), { label: 'Leave', value: 'leave', key: 'Esc' }]);
         if (c === 'roots') { const to = await this.rootwayPick(); if (to) this.travel(to, 'root'); }
         else if (c === 'down') window.setTimeout(() => this.descend(), 60);
       });
@@ -1229,12 +1229,14 @@ export class World extends Phaser.Scene {
     this.descend();
   }
 
-  /** the Rootway: hidden roads under the hidden ways, to any land (the gates still need their bosses) */
+  /** the Rootway: quick travel under the hidden ways, between lands you have already walked */
+  visitedOthers(): Region[] { return regions.filter(r => r.id !== this.region.id && this.s.visited?.[r.id]); }
   async rootwayPick(): Promise<string | null> {
-    const others = regions.filter(r => r.id !== this.region.id);
-    const pick = await dialog(`<div class="title">The Rootway</div><div class="subtitle">The roots run under every land. Which way do you follow them?</div>
-      <p class="meta">You climb out of that land's own hidden way. Its gates still open only when its great enemy falls.</p><div class="rootway"></div>`,
-      [...others.map(r => ({ label: `${esc(r.name)} <small>· ${esc(r.subject ?? '')}${this.s.visited?.[r.id] ? '' : ' · <span class="gold">unexplored</span>'}</small>`, value: r.id })),
+    const others = this.visitedOthers();
+    if (!others.length) { await dialog('<div class="title">The Rootway</div><p style="line-height:1.6">The roots only know the lands you have walked. You have not walked any other yet.</p>', [{ label: 'Leave', value: 'ok', primary: true, key: 'Enter' }]); return null; }
+    const pick = await dialog(`<div class="title">The Rootway</div><div class="subtitle">The roots remember every land you have walked. Which way do you follow them?</div>
+      <p class="meta">You climb out of that land's own hidden way. A land you have not walked yet stays closed to them: find its door first.</p><div class="rootway"></div>`,
+      [...others.map(r => ({ label: `${esc(r.name)} <small>· ${esc(r.subject ?? '')}</small>`, value: r.id })),
         { label: 'Stay', value: 'stay', key: 'Esc' }]);
     return pick && pick !== 'stay' ? pick : null;
   }
@@ -1244,7 +1246,7 @@ export class World extends Phaser.Scene {
     const first = !this.s.roots;
     this.s.roots = true;
     saveState(this.s, true);
-    if (first) await banner('THE ROOTWAY', 'felled', `${where}: roots that run under every land`, 3200);
+    if (first) await banner('THE ROOTWAY', 'felled', `${where}: roots that remember every land you walk`, 3200);
   }
 
   descend() {
@@ -1276,9 +1278,14 @@ export class World extends Phaser.Scene {
       this.player.setPosition((lf.x + 1) * TS + 8, lf.y * TS + 8);
       if (res === 'died') { await this.die({ x: lf.x + 1, y: lf.y }); return; }
       if (res === 'roots') {
+        // the root door at the end of the hidden city leads to the next land, and only there
         await this.findRoots(C.rootWhere);
-        const to = await this.rootwayPick();
-        if (to) { this.travel(to, 'root'); return; }
+        const next = this.nextLand();
+        if (next) {
+          const c = await dialog(`<div class="title">The root door</div><p style="line-height:1.6">The roots behind the door run one way only: up into <b class="gold">${esc(next.name)}</b>.</p><p class="meta">Once you have walked a land, its campfire and the roots let you come back any time.</p>`,
+            [{ label: `Follow them to ${next.name}`, value: 'go', primary: true, key: 'Enter' }, { label: 'Stay', value: 'stay', key: 'Esc' }]);
+          if (c === 'go') { this.travel(next.id, 'root'); return; }
+        }
       }
       if (res === 'won') await dialog(C.wonText, [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
       saveState(s, true);
@@ -1415,74 +1422,58 @@ export class World extends Phaser.Scene {
   }
 
   // ---------- the hidden places beyond the Cradle ----------
+  /** the land the hidden way leads on to: the next one on this path (none after the last) */
+  nextLand(): Region | undefined { return regions[regions.indexOf(this.region) + 1]; }
+
+  /**
+   * The hidden way: a trial with no lanterns and no saving (every run starts at the beginning).
+   * At its far end waits a treasure (the first time) and a door to the next land, and only that one.
+   */
   async enterSecret(sp: SecretPlace) {
     const s = this.s;
     if (this.riding) this.toggleRide();
     if (this.flying) this.toggleFly();
     s.secrets = s.secrets ?? {};
     const crossed = !!s.secrets[sp.region]?.trial;
-    const beaten = !!s.bosses[sp.boss.id]?.defeated;
-    let go: string | null = 'trial';
-    if (crossed) {
-      go = await dialog(`<div class="title">${esc(sp.trial.name)}</div><p style="line-height:1.6">You have crossed it before. ${beaten ? `${esc(sp.boss.name)} is gone, but its echo still waits at the end.` : `${esc(sp.boss.name)} still waits at the end.`}</p>`,
-        [{ label: `Go straight to ${sp.boss.name}`, value: 'boss', primary: true, key: 'Enter' }, { label: 'Run the trial again', value: 'trial' }, { label: 'Leave', value: 'leave', key: 'Esc' }]);
-      if (go === 'leave' || go === null) return;
-    }
-    if (go === 'trial') {
-      this.hostBusy(true, sp.trial.name);
-      const out = await runTrial(sp, this.canvases['hero']);
-      this.hostBusy(false);
-      if (out.coins) await game.claim(s, { reason: 'trial-pickups', ref: sp.region, coins: out.coins });
-      if (out.result !== 'won') {
-        saveState(s, true); this.updateHud();
-        if (out.result === 'failed') toast(`Thrown back out.${out.coins ? ` You kept ${out.coins * 3} embers.` : ''} The way down stays open.`, 4000);
-        return;
-      }
-      const first = !crossed;
-      await game.claim(s, { reason: 'trial-crossed', ref: sp.region, first });
+    const next = this.nextLand();
+    const H = cosy();
+    const end = crossed
+      ? (next ? `The door to <b class="gold">${esc(next.name)}</b> still stands at the far end.` : 'Nothing new waits at the far end now, only the view.')
+      : (H ? `Something sweet-smelling waits at the far end${next ? ', and a little door behind it' : ''}.` : `Something glints at the far end, where the last one through left it.${next ? ' Behind it, a door.' : ''}`);
+    const go = await dialog(`<div class="title">${esc(sp.trial.name)}</div><p style="line-height:1.6;font-style:italic">${esc(sp.trial.line)}</p>
+      <p style="line-height:1.6">${end}</p>
+      <p class="meta">${H ? 'No resting spots on the way: each time you start again from the beginning.' : 'Nothing down there keeps your place: every run starts again from the beginning.'}</p>`,
+      [{ label: H ? 'Hop in' : 'Go down', value: 'trial', primary: true, key: 'Enter' }, { label: 'Leave', value: 'leave', key: 'Esc' }]);
+    if (go !== 'trial') return;
+    this.hostBusy(true, sp.trial.name);
+    const out = await runTrial(sp, this.canvases['hero'], { treasure: !crossed, door: !!next });
+    this.hostBusy(false);
+    if (out.coins) await game.claim(s, { reason: 'trial-pickups', ref: sp.region, coins: out.coins });
+    if (out.result !== 'won') {
       saveState(s, true); this.updateHud();
-      await banner('TRIAL CROSSED', 'felled', `${sp.trial.name}${first ? ' · +150 embers' : ''}${out.coins ? ` · ${out.coins} ${out.coins === 1 ? 'pickup' : 'pickups'}, +${out.coins * 3} embers` : ''}`, 2800);
-      // at the end of every trial, the stone gives way to roots
-      if (!s.roots) {
-        await this.findRoots(sp.trial.name);
-        const c = await dialog(`<div class="title">The Rootway</div><p style="line-height:1.6">At the end of the trial the stone is cracked, and pale roots push through it, humming. They run under every land. From now on, every hidden way you open lets you follow them.</p>`,
-          [{ label: `Go on to ${sp.boss.name}`, value: 'boss', primary: true, key: 'Enter' }, { label: 'Follow the roots now', value: 'roots', key: 'R' }]);
-        if (c === 'roots') { const to = await this.rootwayPick(); if (to) { this.travel(to, 'root'); return; } }
-      }
+      if (out.result === 'failed') toast(`${H ? 'Bumped back out.' : 'Thrown back out.'}${out.coins ? ` You kept ${out.coins * 3} embers.` : ''} Next time you start from the beginning again.`, 4000);
+      return;
     }
-    await this.fightSecretBoss(sp);
-  }
-
-  async fightSecretBoss(sp: SecretPlace) {
-    const s = this.s, B = sp.boss, region = this.region;
-    const help = this.helpOpts(B.id, B.name);
-    const choice = await dialog(`<div class="title">${esc(B.name)}</div><div class="subtitle">${esc(B.title)}</div><p style="line-height:1.6">${esc(B.intro)}</p>
-      ${help ? `<p class="meta">A quiet talk: each right answer lights a candle in the ring. This spirit asks about judgment: how you would build, ship and run things. Halfway comes the deeper question. No kettle. Taking a break counts as a nap.</p>`
-        : '<p class="meta">This spirit does not test syntax. It tests judgment: how you would build, ship and run things. Phase II starts at half health. No clock. Abandoning counts as death.</p>'}`,
-      help ? [{ label: 'Sit down for a talk', value: 'fight', primary: true, key: 'Enter' }, { label: 'Not now', value: 'leave', key: 'Esc' }]
-        : [{ label: 'Pass through the fog', value: 'fight', primary: true, key: 'Enter' }, { label: 'Turn back', value: 'leave', key: 'Esc' }]);
-    if (choice !== 'fight') return;
-    const rec = s.bosses[B.id] ?? { defeated: false, attempts: 0 };
-    rec.attempts++; s.bosses[B.id] = rec;
-    const res = await runBattle({
-      kind: 'boss', name: B.name, subtitle: B.title, scene: (region.scene as SceneKind) ?? 'colosseum', foeArt: this.art('boss-' + B.sprite, 48), heroArt: this.heroArt(),
-      questions: shuffle(sp.qs), phase2: shuffle(sp.hard), phase2Text: B.phase2Text,
-      enemyHp: B.hp, dmgPerCorrect: bossDamage(s, region.id), enemyHit: bossHit(s, region.id, B.hit), embersPerCorrect: 20, state: s, coopTag: 'spirit',
-      help, ...(help ? { phase2Text: 'The deeper question.' } : {}),
-    });
-    const lf = this.wmap.lift!;
-    this.player.setPosition((lf.x + 1) * TS + 8, lf.y * TS + 8);
-    if (res.outcome === 'win') {
-      const first = !rec.defeated;
-      const starred = help && res.slips !== undefined ? await game.claim(s, { reason: 'help-stars', ref: B.id, slips: res.slips }) : undefined;
-      const got = await game.claim(s, { reason: 'secret-boss', ref: B.id, first });
-      saveState(s, true); this.updateHud();
-      if (help) await this.helpFinish(B.id, B.name, 'The spirit smiles', first ? ['<span class="gold">+600 embers</span> · Ask a friend II', `New look: ${esc(sp.reward.name)}`] : [], got, starred);
-      else await banner('HIDDEN SPIRIT FELLED', 'felled', first ? `${B.name} · +600 embers · Skip Flask II · ${sp.reward.name}` : B.name, 4000);
-      if (first) toast(`New look unlocked: ${sp.reward.name}. Press C to try it on.`, 5000);
-    } else if (res.outcome === 'lose') {
-      await this.die({ x: lf.x + 1, y: lf.y });
-    } else saveState(s, true);
+    const first = !crossed;
+    await game.claim(s, { reason: 'trial-crossed', ref: sp.region, first });
+    // the treasure at the end: what the spirit used to guard (embers, a Skip Flask II, its look, and in Hearthwood a keepsake)
+    const prize = first ? await game.claim(s, { reason: 'secret-boss', ref: sp.boss.id, first: true }) : undefined;
+    saveState(s, true); this.updateHud();
+    const pick = out.coins ? ` · ${out.coins} ${out.coins === 1 ? 'pickup' : 'pickups'}, +${out.coins * 3} embers` : '';
+    await banner(first ? (H ? 'A TREASURE AT THE END' : 'TREASURE AT THE END') : 'TRIAL CROSSED', 'felled',
+      first ? `${sp.trial.name} · +750 embers · ${H ? 'Ask a friend II' : 'Skip Flask II'} · ${sp.reward.name}${pick}` : `${sp.trial.name}${pick}`, 3400);
+    if (first) toast(`New look unlocked: ${sp.reward.name}. Press C to try it on.${prize?.decor?.length ? ' A keepsake for the Burrow, too.' : ''}`, 5000);
+    if (first) await this.announceWeapons();
+    if (!s.roots) await this.findRoots(sp.trial.name);
+    if (!next) {
+      await dialog(`<div class="title">The far end</div><p style="line-height:1.6">${H ? 'The path ends in a quiet clearing above everything. There is no door here: this is the last realm.' : 'The trial ends at the edge of the world. There is no door here: this is the last land.'}</p>`,
+        [{ label: 'Climb back up', value: 'ok', primary: true, key: 'Enter' }]);
+      return;
+    }
+    const c = await dialog(`<div class="title">A door at the far end</div><p style="line-height:1.6">${H ? 'Behind the treasure, a little door stands open. Warm air comes through it' : 'Behind the last ledge, pale roots have split the stone into a door. Cold air comes through it'}, and with it the sound of <b class="gold">${esc(next.name)}</b>.</p>
+      <p class="meta">It leads there and nowhere else. Once you have walked a land, its campfire and the roots let you come back any time.</p>`,
+      [{ label: `Go through to ${next.name}`, value: 'go', primary: true, key: 'Enter' }, { label: 'Climb back up', value: 'stay', key: 'Esc' }]);
+    if (c === 'go') this.travel(next.id, 'root');
   }
 
   // ---------- hidden grove ----------

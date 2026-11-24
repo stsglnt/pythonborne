@@ -17,21 +17,20 @@ In every land after the Cradle, one ordinary-looking tree (or, in rocky lands, a
 
 ## Trial rules
 
-- The runner, flyer and climber give you 3 lives; the platformer gives 5, plus lantern checkpoints.
+- The runner, flyer and climber give you 3 lives; the platformer gives 5. No saving: lanterns are only lights, a hit puts you back on the last safe ground, and every run starts from the beginning.
 - Losing all your lives throws you back out, with no death. Pickups are worth 3 embers each.
-- Crossing a trial for the first time gives +150 embers. After that you can go straight to the spirit.
+- A little chest pulses at the end of the progress bar until you have reached it once ("Something glints at the far end").
+- Reaching the far end the first time: +750 embers, a Skip Flask II and the cosmetic in the table (in Hearthwood also the Burrow keepsake; the Open Door's glade also brings Goosey). These are what the spirits used to guard.
+- Behind it a door leads to the **next land only** (not in the last land). Running the trial again leads there again.
 
-## The spirits
+## The spirits (retired)
 
-- Each spirit has 12 questions and a phase II of 6 harder ones.
-- There is no clock, unless an amulet adds one.
-- Losing counts as a death.
-- The first win gives +600 embers, a Skip Flask II and the cosmetic in the table.
+The spirits no longer fight: the trial's far end gives their reward instead. Their names, looks and feats stay (the leaderboard still counts the Open Door and the Long View, Elegy and the others as before), and their questions stay in the content (question ids are never deleted).
 
 ## The Rootway (hidden roads between lands)
-The gates between lands still open only when a land's great enemy falls. The Rootway is the hidden way around them.
-- **Finding it:** in the Cradle, climb past the Warden of Floored Division (the high ledge in the Eternal City) and jump the gap to the right: a dark arch with glowing roots, "Step into the roots". In every other land, crossing that land's hidden trial finds it.
-- **Using it:** once found, every hidden way you have opened (the cut tree, the lift) offers "Follow the Rootway" to any land. You climb out of that land's own hidden way, which stays open behind you, and the land counts as visited (fast travel works from then on).
+The gates between lands still open only when a land's great enemy falls. The hidden ways are the way around them, one land at a time.
+- **Finding it:** in the Cradle, climb past the Warden of Floored Division (the high ledge in the Eternal City) and jump the gap to the right: a dark arch with glowing roots, "Step into the roots". It leads to the next land only. In every other land, the door at the far end of the hidden trial leads to the next land only.
+- **Using it:** you climb out of the next land's own hidden way, which stays open behind you, and the land counts as visited. After that, every hidden way you have opened offers "Follow the Rootway", but only to lands you have already walked (the campfire's fast travel does the same).
 - **Hints:** each land's herald by the campfire mentions roots or "a way down" in their last line.
 - **Decoys:** every land also has 5–9 forest-edge trees that shimmer exactly like the hidden way. Cutting one gets a joke (every third one, a sort-of hint); cutting the last decoy while the real one still stands says so. The real one says nothing.
 

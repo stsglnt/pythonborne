@@ -141,7 +141,7 @@ export const GEAR_FOREST: GearDef[] = [
     effect: '+10% embers from every correct answer.', lore: 'A knitted hat with a pompom. Bramwell says it helps him think. It does not, but he looks lovely in it.' },
   { id: 'steed', name: 'Clover the Pony', slot: 'companion', unlock: { boss: 'hh-boss' }, how: 'Befriend Bramwell, the grumpy badger',
     effect: 'A shaggy pony. Press H to ride: almost twice as fast.', lore: 'Bramwell\'s old pony. She likes apples, slow mornings and fast gallops.' },
-  { id: 'dragon', name: 'Goosey, the Wild Goose', slot: 'companion', unlock: { boss: 'sx-fw-door' }, how: 'Find the hidden glade of Lanternmeadow and its spirit',
+  { id: 'dragon', name: 'Goosey, the Wild Goose', slot: 'companion', unlock: { boss: 'sx-fw-door' }, how: 'Find the hidden glade of Lanternmeadow and reach the far end of its trial',
     effect: 'A great grey goose. Press F to fly: three times faster, over trees, water and walls.', lore: 'She honks at everything, and flies like a dream.' },
   { id: 'decorator-cloak', name: 'Firefly Lantern', slot: 'body', unlock: { boss: 'lm-flaky' }, how: 'Befriend Flicker, the firefly',
     effect: '+10% damage against bosses.', lore: 'Flicker\'s cousin lives inside now. It glows every time, without fail.' },

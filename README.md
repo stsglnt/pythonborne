@@ -297,7 +297,7 @@ Winning pays 120 / 240 / 400 embers (plus a Skip Flask II the first time you bea
 
 When you are signed in, now and then a faint, pale figure walks past you on the map. It is a few seconds of another player's walk through the same land, recorded earlier: not live, no name, and it fades away if you walk up to it. At most two at a time, roughly one every two minutes, only in the land you are walking. In the hidden platformer cities at least one ghost always runs beside you whenever anyone else has run that city; one that falls behind or races ahead catches up to where you are.
 
-Your own walks are recorded the same way (short stretches, at most one upload every two minutes; your whole run in a hidden city). Echoes never walk near hidden ways, decoys or hidden groves, and those steps are never recorded. Echoes appear only where other players have walked: with nobody else, the land stays empty. Playing signed out (no server) shows no echoes at all. Code: `src/world/echoes.ts` (map), `src/city/platformer.ts` (runs), `src/game/echo.ts` (helpers), server `app/routers/echoes.py`.
+Your own walks are recorded the same way (short stretches, at most one upload every two minutes; your whole run in a hidden city). Echoes never walk near hidden ways, decoys or hidden groves, and those steps are never recorded. Each recording is shown to you once: your browser remembers which walks it has replayed (60 days) and the server never sends them again, so no ghost repeats the same steps; when a land runs out of new walks it stays empty. You never meet your own echo. In the hidden cities, runs you have not seen come first. Echoes appear only where other players have walked: with nobody else, the land stays empty. Playing signed out (no server) shows no echoes at all. Code: `src/world/echoes.ts` (map), `src/city/platformer.ts` (runs), `src/game/echo.ts` (helpers), server `app/routers/echoes.py`.
 
 ## Leaderboard (optional)
 
@@ -398,7 +398,7 @@ The deer-like animal that follows you is the **Pack Mule** (from the Deadlock Tw
 
 ## Hidden places (spoiler-free)
 
-Every land after the Cradle hides a way down to a secret place, the same kind of secret as the Eternal City. A faint glitter gives it away. Down there you get a small arcade trial, then a spirit that asks about judgment rather than syntax. Locations, trials and answers are in `SPOILERS.md`; don't open it if you want to find them yourself.
+Every land after the Cradle hides a way down to a secret place, the same kind of secret as the Eternal City. A faint glitter gives it away. Down there you get a small arcade trial. Nothing keeps your place in it: every run starts from the beginning. At its far end waits a treasure the first time (the reward that spirits used to guard) and a door to the next land, and only that land. Lands you have walked can then be reached any time from a campfire (fast travel) or through the roots at an opened hidden way. Locations, trials and answers are in `SPOILERS.md`; don't open it if you want to find them yourself.
 
 Code: `src/content/secrets.ts` (places and questions), `src/secrets/trials.ts` (the trials) and `World.enterSecret()`.
 
