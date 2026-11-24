@@ -14,4 +14,4 @@ Rules:
 | 001 | [Co-op: phantom summoning](001-coop-phantom-summoning.md) | done (phases 1-8, 2026-11) | sections 3.0.1 / 3.0.2 hold the decided rules |
 | 002 | [Fix: no invented echoes](002-fix-no-invented-echoes.md) | done (2026-11-23) | |
 | 003 | [Hearthwood: helping instead of fighting](003-hearthwood-helping.md) | done (2026-11-23) | "As built" at the end lists where the build differs |
-| 004 | [Hidden ways lead on, echoes, why-prompt, admin panel](004-hidden-ways-echoes-admin.md) | done (2026-11-24) | `why` wrong reasons still to be written for most questions |
+| 004 | [Hidden ways lead on, echoes, why-prompt, admin panel](004-hidden-ways-echoes-admin.md) | done (2026-11-24) | every choice question has its own `why` wrong reasons (2413/2413) |

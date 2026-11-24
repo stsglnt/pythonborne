@@ -19,7 +19,7 @@ Asked by Stan on 2026-11-24.
 ## 3. The why-prompt
 - Wrong reasons used to come from other questions in the same fight, so the right one was obvious.
 - New optional `why: [string, string]` on choice and order questions: two false reasons written for that very question. Used when present; the old pick is the fallback. `npm run check` validates them and prints the coverage. Exported as private data.
-- First batch: the Cradle's standard-library camp (`std1`–`std15`). The rest of the questions still need theirs.
+- First batch: the Cradle's standard-library camp (`std1`–`std15`). On 2026-11-24 every other choice and order question on all four paths got its own pair too, so coverage is 2413/2413. The old pick from other questions remains only as a fallback for new questions written without `why`.
 
 ## 4. Admin panel
 - `GET /v1/admin/players` (see `docs/API.md`): email, name on the board, first seen, last seen. Owner only: `OWNER_EMAIL` + Google sign-in, verified token; everyone else gets 404.
