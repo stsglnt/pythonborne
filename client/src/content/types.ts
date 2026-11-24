@@ -16,6 +16,9 @@ export interface McqQuestion {
   /** index into options */
   answer: number;
   explain: string;
+  /** two wrong reasons written for THIS question, shown with `explain` in the "why is it right?" prompt after a miss.
+   *  They must sound right for this question (same topic, same terms) but be false. */
+  why?: [string, string];
   /** 'hard' questions are used in boss phase 2 (predict output, spot the bug...) */
   tier?: 'normal' | 'hard';
 }
@@ -28,6 +31,8 @@ export interface OrderQuestion {
   q: string;
   lines: string[];
   explain: string;
+  /** see McqQuestion.why */
+  why?: [string, string];
   tier?: 'normal' | 'hard';
 }
 

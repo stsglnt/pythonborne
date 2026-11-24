@@ -65,6 +65,8 @@ export function leafRow(hp: number, max: number): string {
 const STOP = new Set('the a an of to in is it and or for on with as by be are that this what which when how does do not you your from at its'.split(' '));
 const words = (t: string) => new Set(t.toLowerCase().replace(/[^a-z0-9_]+/g, ' ').split(' ').filter(w => w.length > 2 && !STOP.has(w)));
 export function whyDecoys(q: Question, explain: string, pool: string[]): string[] {
+  // best: wrong reasons written for this very question
+  if (q.type !== 'write' && q.why?.length === 2 && q.why.every(w => w && w !== explain)) return [...q.why];
   const qtext = q.q + ' ' + (q.type === 'mcq' ? q.options.join(' ') + ' ' + (q.code ?? '') : q.type === 'order' ? q.lines.join(' ') : '');
   const qw = words(qtext + ' ' + explain);
   const rw = words(explain);

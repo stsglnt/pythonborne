@@ -24,7 +24,7 @@ function seeded(id: string) {
 }
 
 /** keys that reveal the answer: they never leave the server */
-const PRIVATE_KEYS = ['answer', 'explain', 'solution', 'check', 'accept', 'alts', 'probe'] as const;
+const PRIVATE_KEYS = ['answer', 'explain', 'why', 'solution', 'check', 'accept', 'alts', 'probe'] as const;
 
 /** stable, answer-independent order for "put the lines in order" questions */
 const scramble = (lines: string[]) => [...lines].sort((a, b) => a.localeCompare(b));

@@ -13,7 +13,7 @@ import { join } from 'node:path';
 
 const dir = mkdtempSync(join(tmpdir(), 'pb-'));
 const ids = new Set<string>();
-let problems = 0, count = 0, altCount = 0;
+let problems = 0, count = 0, altCount = 0, whyCount = 0, choiceCount = 0;
 const fail = (m: string) => { problems++; console.error('✗ ' + m); };
 
 for (const r of regions) {
@@ -56,6 +56,11 @@ for (const r of regions) {
     ids.add(q.id);
     if (q.type === 'mcq' && (q.answer < 0 || q.answer >= q.options.length)) fail(`${q.id}: answer index out of range`);
     if (q.type === 'mcq' && new Set(q.options).size !== q.options.length) fail(`${q.id}: duplicate options`);
+    if (q.type !== 'write' && q.why) {
+      whyCount++;
+      if (q.why.length !== 2 || new Set(q.why).size !== 2 || q.why.some(w => !w.trim() || w === q.explain)) fail(`${q.id}: "why" needs two different wrong reasons, neither equal to the explanation`);
+    }
+    if (q.type !== 'write') choiceCount++;
     // the Angular path has no Python in its world
     if (pathOfRegion(r.id) === 'angular' && /\bpython\b|\bpip install\b|\bdef \w+\(|\bprint\(/i.test(JSON.stringify(q))) fail(`${q.id}: Python text on the Angular path`);
   }
@@ -93,5 +98,5 @@ for (const qs of Object.values(BRUTAL)) for (const q of qs) {
     if (out !== want) fail(`${q.id}: prints "${out}", expected "${want}"`);
   } catch (e: any) { fail(`${q.id}: snippet fails\n${e.stderr}`); }
 }
-console.log(problems ? `${problems} problem(s)` : `✓ ${count} questions, ${altCount} alternative solutions and all forge challenges OK`);
+console.log(problems ? `${problems} problem(s)` : `✓ ${count} questions, ${altCount} alternative solutions and all forge challenges OK · ${whyCount}/${choiceCount} choice questions have their own wrong reasons for the why-prompt`);
 process.exit(problems ? 1 : 0);
