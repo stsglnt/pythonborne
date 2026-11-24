@@ -100,3 +100,21 @@ export function pickEcho<T extends EchoLike>(pool: T[], used: ReadonlySet<T>, px
   }
   return null;
 }
+
+/** ids remembered with the time they were stored; old ones are forgotten after `days` */
+export type IdMemory = Record<string, number>;
+export function remember(mem: IdMemory, id: number, now: number, cap = 600): IdMemory {
+  const out: IdMemory = { ...mem, [id]: now };
+  const keys = Object.keys(out);
+  if (keys.length > cap) keys.sort((a, b) => out[a] - out[b]).slice(0, keys.length - cap).forEach(k => delete out[k]);
+  return out;
+}
+export function freshIds(mem: IdMemory, now: number, days: number): Set<number> {
+  const out = new Set<number>();
+  for (const [k, t] of Object.entries(mem)) if (now - t < days * 86_400_000) out.add(+k);
+  return out;
+}
+/** drop recordings already replayed to you */
+export function unseen<T extends EchoLike>(list: T[], seen: ReadonlySet<number>): T[] {
+  return list.filter(r => r.id == null || !seen.has(r.id));
+}

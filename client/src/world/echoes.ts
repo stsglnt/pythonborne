@@ -9,7 +9,7 @@ import { HF, HERO_ORIGIN_Y } from '../art/hero';
 import { LAYER_ORDER } from '../game/gear';
 import { isOpen } from '../ui/overlay';
 import type { CityEcho } from '../city/platformer';
-import { RUN_EVERY, WALK_EVERY, WALK_MAX, finishWalk, idleTail, othersOnly, pickEcho, sampleAt, type Pt } from '../game/echo';
+import { RUN_EVERY, WALK_EVERY, WALK_MAX, finishWalk, freshIds, idleTail, othersOnly, pickEcho, remember, sampleAt, unseen, type IdMemory, type Pt } from '../game/echo';
 
 const TS = 16;
 const MAX_ON_SCREEN = 2;
@@ -21,11 +21,26 @@ const VANISH_PX = 26;                                     // walk up to one and 
 const IDLE_CUT = 15;                                      // samples standing still (3 s) end a recording
 const LONGEST = 30_000;                                   // ms an echo stays at most
 
+const SEEN_DAYS = 60;                                     // a walk you have watched does not come back for this long
+const REFETCHES = 3;                                      // fresh fetches per visit once everything fetched was shown
+
 /** survives scene restarts (travelling between lands) */
 let lastUpload = 0;
-/** ids of recordings this browser uploaded: never replayed back to you */
-const uploaded = new Set<number>();
-const fetched = new Map<string, EchoRec[]>();
+
+// what this browser remembers between visits: recordings it uploaded (never replayed back to you)
+// and recordings it already replayed (never shown twice)
+const MINE_KEY = 'pb-echo-mine', SEEN_KEY = 'pb-echo-seen';
+function loadMem(key: string): IdMemory {
+  try { const v = JSON.parse(localStorage.getItem(key) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; }
+}
+function storeMem(key: string, mem: IdMemory) { try { localStorage.setItem(key, JSON.stringify(mem)); } catch { /* private window: memory lasts this session */ } }
+let mineMem = loadMem(MINE_KEY), seenMem = loadMem(SEEN_KEY);
+const uploaded = freshIds(mineMem, Date.now(), 365);
+function markMine(id: number) { uploaded.add(id); mineMem = remember(mineMem, id, Date.now()); storeMem(MINE_KEY, mineMem); }
+function seenIds(): Set<number> { return freshIds(seenMem, Date.now(), SEEN_DAYS); }
+export function markSeen(id: number | undefined) { if (id == null) return; seenMem = remember(seenMem, id, Date.now()); storeMem(SEEN_KEY, seenMem); }
+/** ids the server should not send again: yours and the ones already shown */
+export function skipIds(): number[] { return [...new Set([...uploaded, ...seenIds()])]; }
 
 interface Ghost { rec: EchoRec; t: number; spr: Phaser.GameObjects.Sprite; tex: string; fade: number; leaving: boolean; life: number }
 
@@ -34,8 +49,9 @@ const rnd = ([a, b]: [number, number]) => a + Math.random() * (b - a);
 export class EchoLayer {
   private ghosts: Ghost[] = [];
   private pool: EchoRec[] = [];
-  private used = new Set<EchoRec>();
   private nextAt: number;
+  private refetches = 0;
+  private fetching = false;
   private rec: Pt[] = [];
   private sinceSample = 0;
   private area: string;
@@ -45,20 +61,20 @@ export class EchoLayer {
     this.nextAt = Infinity; // nothing to replay until a fetch brings other players' recordings
     w.events.once('shutdown', () => { this.flush(); this.ghosts.forEach(g => g.spr.destroy()); this.ghosts = []; });
     if (w.observer) return;
-    const p = platform();
-    const have = fetched.get(this.area);
-    // no server (local mode): no echoes at all
-    if (have) this.setPool(have);
-    else if (p.echoes) void p.echoes(this.area, 'walk').then(list => {
-      const ok = list.filter(r => Array.isArray(r.points) && r.points.length >= 10);
-      fetched.set(this.area, ok);
-      this.setPool(ok);
-    });
+    this.fetch(FIRST_AFTER);
   }
 
-  private setPool(list: EchoRec[]) {
-    this.pool = othersOnly(list, uploaded);
-    this.nextAt = this.pool.length ? this.w.time.now + rnd(FIRST_AFTER) : Infinity;
+  /** ask the server for walks you haven't seen (no server, local mode: no echoes at all) */
+  private fetch(wait: [number, number]) {
+    const p = platform();
+    if (!p.echoes || this.fetching) return;
+    this.fetching = true;
+    void p.echoes(this.area, 'walk', skipIds()).then(list => {
+      this.fetching = false;
+      if (!this.w.sys?.isActive()) return;
+      this.pool = unseen(othersOnly(list.filter(r => Array.isArray(r.points) && r.points.length >= 10), uploaded), seenIds());
+      this.nextAt = this.pool.length ? this.w.time.now + rnd(wait) : Infinity;
+    });
   }
 
   /** hidden ways, decoys and the hidden grove: echoes never walk there, and your walks there are never recorded */
@@ -106,7 +122,7 @@ export class EchoLayer {
     const walk = finishWalk(pts);
     if (!walk || Date.now() - lastUpload < UPLOAD_GAP) return;
     lastUpload = Date.now();
-    void platform().addEcho?.(this.area, { kind: 'walk', every: WALK_EVERY, points: walk, look: echoLook(this.w) }).then(id => { if (id != null) uploaded.add(id); });
+    void platform().addEcho?.(this.area, { kind: 'walk', every: WALK_EVERY, points: walk, look: echoLook(this.w) }).then(id => { if (id != null) markMine(id); });
   }
 
   // ---------- replaying other players' walks ----------
@@ -114,11 +130,13 @@ export class EchoLayer {
     const w = this.w;
     if (!this.pool.length) { this.nextAt = Infinity; return; } // nobody else has walked this land: it stays empty
     this.nextAt = w.time.now + rnd(BETWEEN);
-    const got = pickEcho(this.pool, this.used, w.player.x, w.player.y, (x, y) => this.hiddenAt(x, y), a => Phaser.Utils.Array.Shuffle(a));
+    const got = pickEcho(this.pool, new Set(), w.player.x, w.player.y, (x, y) => this.hiddenAt(x, y), a => Phaser.Utils.Array.Shuffle(a));
     if (!got) { this.nextAt = w.time.now + 20_000; return; } // nothing nearby this time: look again soon
     const { rec, from } = got;
-    this.used.add(rec);
-    if (this.used.size >= this.pool.length) this.used.clear();
+    // every walk is shown once: it leaves the pool and is remembered, so it never comes back
+    this.pool = this.pool.filter(r => r !== rec);
+    markSeen(rec.id);
+    if (!this.pool.length && this.refetches < REFETCHES) { this.refetches++; this.fetch(BETWEEN); }
     // never meet a copy of yourself: an echo dressed exactly like you gets other clothes
     if (sameLook(rec.look, currentLook(w.s))) rec.look = strangerLook(currentLook(w.s));
     const tex = this.texture(rec.look);
@@ -182,13 +200,15 @@ export function echoLook(w: World): Record<string, unknown> {
 }
 
 /** the hidden city's hooks: other players' runs to replay, and where your own run goes when you leave */
-export function cityEchoes(w: World, area: string): { echoes?: () => Promise<CityEcho[]>; recorded?: (points: number[][]) => void } {
+export function cityEchoes(w: World, area: string): { echoes?: () => Promise<CityEcho[]>; recorded?: (points: number[][]) => void; seen?: (id?: number) => void } {
   const p = platform();
   if (w.observer || w.ghost) return {};
   return {
     echoes: p.echoes ? async () => othersOnly(await p.echoes!(area, 'run'), uploaded)
-      .filter(r => Array.isArray(r.points)).map(r => ({ hero: paleStrip(heroStrip(w, sameLook(r.look ?? {}, currentLook(w.s)) ? strangerLook(currentLook(w.s)) : r.look ?? {})), every: r.every, points: r.points })) : undefined,
-    recorded: p.kind === 'api' && p.addEcho ? points => { void p.addEcho!(area, { kind: 'run', every: RUN_EVERY, points, look: echoLook(w) }).then(id => { if (id != null) uploaded.add(id); }); } : undefined,
+      .sort((a, b) => +seenIds().has(a.id ?? -1) - +seenIds().has(b.id ?? -1)) // runs you haven't seen first
+      .filter(r => Array.isArray(r.points)).map(r => ({ id: r.id, hero: paleStrip(heroStrip(w, sameLook(r.look ?? {}, currentLook(w.s)) ? strangerLook(currentLook(w.s)) : r.look ?? {})), every: r.every, points: r.points })) : undefined,
+    recorded: p.kind === 'api' && p.addEcho ? points => { void p.addEcho!(area, { kind: 'run', every: RUN_EVERY, points, look: echoLook(w) }).then(id => { if (id != null) markMine(id); }); } : undefined,
+    seen: id => markSeen(id),
   };
 }
 

@@ -26,9 +26,11 @@ export interface CityHooks {
   echoes?: () => Promise<CityEcho[]>;
   /** your own run, handed over when you leave (positions every RUN_EVERY ms) */
   recorded?: (points: number[][]) => void;
+  /** a run was shown to you (remembered so it is not picked first next time) */
+  seen?: (id?: number) => void;
 }
 /** someone else's run: their (already pale) hero strip and positions every `every` ms */
-export interface CityEcho { hero: HTMLCanvasElement; every: number; points: number[][] }
+export interface CityEcho { id?: number; hero: HTMLCanvasElement; every: number; points: number[][] }
 export type CityResult = 'left' | 'died' | 'won' | 'roots';
 
 /** what makes one hidden city look and read differently from another; the mechanics stay the same */
@@ -150,9 +152,16 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
     type Shade = { e: CityEcho; img: HTMLCanvasElement; t: number; fade: number; away: number };
     const shades: Shade[] = [];
     let echoList: CityEcho[] = [], echoNext = 0;
+    /** the next run nobody has shown you yet in this visit (runs you have never seen come first) */
+    const nextEcho = (): CityEcho | null => {
+      if (echoNext >= echoList.length) return null;
+      const e = echoList[echoNext++];
+      h.seen?.(e.id);
+      return e;
+    };
     const addShade = () => {
-      if (!echoList.length) return;
-      const e = echoList[echoNext++ % echoList.length];
+      const e = nextEcho();
+      if (!e) return;
       const sh: Shade = { e, img: e.hero, t: 0, fade: 0, away: 0 };
       catchUp(sh);
       shades.push(sh);
@@ -184,6 +193,8 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
         const off = Math.abs(s.x - P.x) > VW * 0.75;
         sh.away = off ? sh.away + dt : 0;
         sh.fade = Math.min(1, sh.fade + dt * 1.5);
+        // a run that has ended hands over to a run you haven't watched yet; with none left, the same runner comes back
+        if (s.done) { const e = nextEcho(); if (e) { sh.e = e; sh.img = e.hero; } }
         if (s.done || sh.away > 3) catchUp(sh);
       }
     }

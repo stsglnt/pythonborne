@@ -42,8 +42,15 @@ async def test_only_newest_few_kept_and_one_per_player(as_user):
         runs = (await db.execute(select(func.count()).select_from(Echo).where(Echo.kind == "run"))).scalar()
     assert walks == 4 and runs == 2
     async with as_user("owner") as c:
-        assert len((await c.get("/v1/echoes", params={"area": "python-core"})).json()) == 1
-        assert len((await c.get("/v1/echoes", params={"area": "city:eternal", "kind": "run"})).json()) == 1
+        got = (await c.get("/v1/echoes", params={"area": "python-core"})).json()
+        assert len(got) == 2  # at most two per player in one fetch
+        assert len((await c.get("/v1/echoes", params={"area": "city:eternal", "kind": "run"})).json()) == 2
+        # walks this browser already replayed are skipped
+        skip = ",".join(str(r["id"]) for r in got)
+        rest = (await c.get("/v1/echoes", params={"area": "python-core", "skip": skip})).json()
+        assert len(rest) == 2 and not {r["id"] for r in rest} & {r["id"] for r in got}
+        skip += "," + ",".join(str(r["id"]) for r in rest)
+        assert (await c.get("/v1/echoes", params={"area": "python-core", "skip": skip})).json() == []
 
 
 async def test_bad_echoes_rejected_and_look_cleaned(as_user):
@@ -55,3 +62,14 @@ async def test_bad_echoes_rejected_and_look_cleaned(as_user):
         await c.post("/v1/me/echoes", json=walk(look={"skin": "pale", "gear": ["cape", 5], "x": "y" * 99, "n": 3}))
     async with as_user("owner") as c:
         assert (await c.get("/v1/echoes", params={"area": "python-core"})).json()[0]["look"] == {"skin": "pale", "gear": ["cape"]}
+
+
+async def test_same_email_on_another_account_is_still_you(as_user):
+    from app.auth import Claims, get_claims
+    from app.main import app
+    async with as_user("alice") as c:
+        await c.post("/v1/me/echoes", json=walk())
+    app.dependency_overrides[get_claims] = lambda: Claims(sub="u-alice-2", email="alice@example.com")
+    from httpx import ASGITransport, AsyncClient
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        assert (await c.get("/v1/echoes", params={"area": "python-core"})).json() == []

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { finishWalk, idleTail, nearIndex, othersOnly, pathLength, pickEcho, sampleAt, WALK_MIN } from './echo';
+import { finishWalk, freshIds, idleTail, nearIndex, othersOnly, pathLength, pickEcho, remember, sampleAt, unseen, WALK_MIN } from './echo';
 
 const line = (n: number, step = 5) => Array.from({ length: n }, (_, i) => [100 + i * step, 200]);
 
@@ -50,5 +50,19 @@ describe('echoes', () => {
   it('never shows a recording you uploaded yourself', () => {
     const a = { id: 1, points: line(80) }, b = { id: 2, points: line(80) }, old = { points: line(80) };
     expect(othersOnly([a, b, old], new Set([1]))).toEqual([b, old]);
+  });
+
+  it('remembers shown walks so they never come back, and forgets them after a while', () => {
+    const day = 86_400_000;
+    let mem = remember({}, 7, 0);
+    mem = remember(mem, 8, 10 * day);
+    expect([...freshIds(mem, 11 * day, 5)]).toEqual([8]);
+    expect(freshIds(mem, 11 * day, 60).size).toBe(2);
+    const list = [{ id: 7, points: [] }, { id: 8, points: [] }, { id: 9, points: [] }];
+    expect(unseen(list, freshIds(mem, 11 * day, 60)).map(r => r.id)).toEqual([9]);
+    // capped: the oldest are dropped first
+    let big = {};
+    for (let i = 0; i < 10; i++) big = remember(big, i, i, 5);
+    expect(Object.keys(big).map(Number).sort((a, b) => a - b)).toEqual([5, 6, 7, 8, 9]);
   });
 });

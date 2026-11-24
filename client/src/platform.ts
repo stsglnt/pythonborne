@@ -7,8 +7,14 @@ import type { SupabaseClient, Session } from '@supabase/supabase-js';
 export interface BoardRow { id: string; data: Record<string, unknown> }
 /** someone else's recorded footsteps: [x, y] pixel positions, one every `every` ms (see world/echoes.ts) */
 export interface EchoRec { id?: number; kind: 'walk' | 'run'; every: number; points: number[][]; look: Record<string, unknown> }
+/** one row of the owner's admin panel */
+export interface AdminPlayer { email: string; handle: string; first_seen: string | null; last_seen: string | null; save_updated: string | null }
 export interface Platform {
   kind: 'api' | 'artifact' | 'local';
+  /** the admin panel's owner, as the server decided (the server checks again on every admin call) */
+  isOwner?: boolean;
+  /** owner only: everyone who has signed in, most recently seen first; null if refused or offline */
+  adminPlayers?(): Promise<AdminPlayer[] | null>;
   userId: string | null;
   email: string | null;
   isAdmin: boolean;
@@ -23,7 +29,7 @@ export interface Platform {
   /** embers earned as a phantom that this save hasn't received yet (handed out once) */
   claimCoop?(): Promise<number>;
   /** a few random recordings of this area by other players (api only; never your own) */
-  echoes?(area: string, kind: 'walk' | 'run'): Promise<EchoRec[]>;
+  echoes?(area: string, kind: 'walk' | 'run', skip?: number[]): Promise<EchoRec[]>;
   /** upload one of your own recordings (api only; fire and forget); resolves to the new recording's id */
   addEcho?(area: string, rec: EchoRec): Promise<number | null>;
 }
@@ -65,7 +71,7 @@ async function apiPlatform(session: Session): Promise<Platform> {
     const r = await fetch(API_URL + path, { ...init, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}`, ...(init.headers ?? {}) } });
     return r;
   };
-  let me: { player: { id: string; email: string; is_admin: boolean } } | null = null;
+  let me: { player: { id: string; email: string; is_admin: boolean }; is_owner?: boolean } | null = null;
   try {
     // the free server sleeps when idle; the first request can take up to a minute to wake it
     const r = await call('/v1/me');
@@ -76,6 +82,10 @@ async function apiPlatform(session: Session): Promise<Platform> {
     userId: me?.player.id ?? session.user.id,
     email: me?.player.email ?? session.user.email ?? null,
     isAdmin: !!me?.player.is_admin,
+    isOwner: me?.is_owner === true,
+    async adminPlayers() {
+      try { const r = await call('/v1/admin/players'); return r.ok ? ((await r.json()) as AdminPlayer[]) : null; } catch { return null; }
+    },
     async loadSave() {
       try {
         const r = await call('/v1/me/save');
@@ -105,9 +115,10 @@ async function apiPlatform(session: Session): Promise<Platform> {
     async claimCoop() {
       try { const r = await call('/v1/me/coop/claim', { method: 'POST' }); return r.ok ? (await r.json()).embers ?? 0 : 0; } catch { return 0; }
     },
-    async echoes(area, kind) {
+    async echoes(area, kind, skip = []) {
       try {
-        const r = await call(`/v1/echoes?area=${encodeURIComponent(area)}&kind=${kind}`);
+        const sk = skip.length ? `&skip=${skip.slice(-300).join(',')}` : '';
+        const r = await call(`/v1/echoes?area=${encodeURIComponent(area)}&kind=${kind}${sk}`);
         return r.ok ? ((await r.json()) as EchoRec[]) : [];
       } catch { return []; }
     },
