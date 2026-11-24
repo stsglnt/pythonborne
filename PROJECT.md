@@ -1,7 +1,7 @@
 # Pythonborne: project brief for a new AI session
 
 Read this first, then `AGENTS.md` (the rules) and `DEPLOY.md` (getting the code, deploying, dashboards). Together they replace the long original chat.
-Last updated: 2026-11-23. Source of truth for anything detailed is the code and `README.md`.
+Last updated: 2026-11-24. Source of truth for anything detailed is the code and `README.md`.
 
 ## What it is
 
@@ -85,6 +85,7 @@ uvicorn app.main:app --reload   # local API; DEV_AUTH=1 allows dev tokens on the
 | Hearthwood | second, cosy game: 4 forest realms, animal heroes, gentler rules, Skills Map (`content/forest/`, `docs/hearthwood.md`) | done |
 | Echoes | other players' recorded walks drift past as faint ghosts; a ghost runs beside you in the hidden cities (`world/echoes.ts`, `/v1/echoes`). Only real players' echoes, never invented ones (spec 002) | done |
 | Hearthwood helping | no fighting in Hearthwood: help sessions with task scenes, energy, slips, stars, the Burrow, cosy encounters and co-op words (spec 003) | done |
+| Hidden ways and admin (spec 004) | trials lead to the next land only (no spirit fights, no saving, treasure at the end), Rootway = quick travel between walked lands, echoes never repeat, why-prompt uses wrong reasons written per question (`why` field, being filled in), owner-only admin panel (players and last sign-in) | done |
 | **3** | **rules move to the server: port `rules.ts` to Python with mirrored pytest, `POST /claims`, `POST /fights` + server-checked answers, `RemoteGameService`, optional "import my local save"** | **next big step, not started** |
 | 4 | production polish: rate limits, GitHub Actions running tests before deploy, optional Sentry, publish the Google consent screen (Stan does that click) | later |
 

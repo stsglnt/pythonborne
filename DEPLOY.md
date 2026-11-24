@@ -75,7 +75,8 @@ Where things live:
 | Google provider (client ID/secret) | Supabase → Authentication → Sign In / Providers → Google |
 | Google OAuth client, consent screen, test users | Google Cloud → Google Auth Platform (Clients, Audience). The authorized redirect URI is `https://zlrtvhfbeuoskwksoqks.supabase.co/auth/v1/callback`. The consent screen is in **Testing**, so only listed test users can sign in until Stan publishes it. |
 | Database tables / data | Supabase → Table Editor or SQL Editor (read freely; ask before writing). Schema changes go through Alembic, never by hand. |
-| Admin accounts | Render env `ADMIN_EMAILS` (comma-separated). Not set yet: confirm the address with Stan first. |
+| Admin accounts | Render env `ADMIN_EMAILS` (comma-separated) for observer mode and the one-shot button. Not set yet: confirm the address with Stan first. |
+| Admin panel (players, last sign-in) | Only for `OWNER_EMAIL` (optional Render env; defaults to `stsglnt@gmail.com` in `server/app/config.py`), signed in with Google. Nothing to set. |
 
 ## 6. Database changes
 

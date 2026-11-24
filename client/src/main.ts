@@ -1,3 +1,4 @@
+import { mountAdminButton, openAdmin } from './ui/admin';
 import Phaser from 'phaser';
 import { loadCharacters } from './game/look';
 import { World } from './world/World';
@@ -44,6 +45,8 @@ async function boot() {
   admin.on = p.isAdmin;
   game.registry.set('admin', admin.on);
   game.scene.add('world', World, true);
+  mountAdminButton();
+  if (import.meta.env.DEV) (window as any).__admin = { mountAdminButton, openAdmin };
   game.events.once(Phaser.Core.Events.POST_RENDER, () => bootDone());
   // save position periodically and when leaving
   setInterval(() => saveState(state), 15000);

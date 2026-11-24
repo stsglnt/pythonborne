@@ -3,7 +3,8 @@ import json
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..auth import current_player
+from ..auth import Claims, current_player, get_claims, is_owner
+from ..config import Settings, get_settings
 from ..db import get_session
 from ..models import Event, Player, Save
 from ..schemas import MeOut, PlayerOut, SaveIn, SaveOut
@@ -13,9 +14,11 @@ MAX_SAVE_BYTES = 512_000
 
 
 @router.get("", response_model=MeOut)
-async def me(player: Player = Depends(current_player), session: AsyncSession = Depends(get_session)) -> MeOut:
+async def me(player: Player = Depends(current_player), session: AsyncSession = Depends(get_session),
+             claims: Claims = Depends(get_claims), settings: Settings = Depends(get_settings)) -> MeOut:
     has_save = await session.get(Save, player.id) is not None
-    return MeOut(player=PlayerOut(id=player.id, email=player.email, handle=player.handle, is_admin=player.is_admin), has_save=has_save)
+    return MeOut(player=PlayerOut(id=player.id, email=player.email, handle=player.handle, is_admin=player.is_admin), has_save=has_save,
+                 is_owner=is_owner(claims, settings))
 
 
 @router.get("/save", response_model=SaveOut)

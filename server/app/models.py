@@ -21,6 +21,8 @@ class Player(Base):
     handle: Mapped[str] = mapped_column(String(32), default="")
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # last time the game talked to the server as this player (refreshed at most every few minutes)
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Save(Base):

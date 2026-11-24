@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import get_settings
-from .routers import coop, echoes, leaderboard, me
+from .routers import admin, coop, echoes, leaderboard, me
 
 settings = get_settings()
 app = FastAPI(title="Pythonborne API", version="0.2.0")
@@ -16,6 +16,7 @@ app.include_router(me.router)
 app.include_router(leaderboard.router)
 app.include_router(coop.router)
 app.include_router(echoes.router)
+app.include_router(admin.router)
 
 
 @app.get("/health")

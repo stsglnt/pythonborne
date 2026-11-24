@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -13,6 +14,16 @@ class PlayerOut(BaseModel):
 class MeOut(BaseModel):
     player: PlayerOut
     has_save: bool
+    # true only for the admin panel's owner (the server checks again on every admin call)
+    is_owner: bool = False
+
+
+class AdminPlayerOut(BaseModel):
+    email: str
+    handle: str
+    first_seen: datetime | None
+    last_seen: datetime | None
+    save_updated: datetime | None
 
 
 class SaveIn(BaseModel):

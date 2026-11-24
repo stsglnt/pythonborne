@@ -41,12 +41,22 @@ Short recorded walks, replayed as faint ghosts in other players' worlds. They ne
 | Method and path | Body / query | Returns |
 |---|---|---|
 | `POST /v1/me/echoes` | `{ area, kind: "walk" \| "run", every, points: [[x, y], …], look }` | `201 { ok, id }` (the client keeps the id and never replays that recording to you) |
-| `GET /v1/echoes` | `?area=<region id or city:eternal / city:oldward>&kind=walk\|run&n=6` | `[{ id, kind, every, points, look }]` |
+| `GET /v1/echoes` | `?area=<region id or city:eternal / city:oldward>&kind=walk\|run&n=6&skip=<ids already shown, comma-separated>` | `[{ id, kind, every, points, look }]` |
 
 - `points` are pixel positions, one every `every` ms (map walks: 200 ms, at most 40 s; platformer runs: 125 ms, whole run). 10 to 8000 points, at most 80 KB.
 - `look` is the walker's outfit (`currentLook` plus visible gear ids). Never a name or id.
 - The server keeps each player's newest 4 walks and 2 runs per area and drops anything older than 30 days.
-- `GET` returns random recordings by other players, at most one per player, never your own.
+- `GET` returns random recordings by other players, at most two per player, never your own (not this account, and not another account with the same email). `skip` lists recordings this browser already replayed or uploaded (it remembers them for 60 days), so the same walk is never shown twice.
+
+## Admin (owner only)
+
+| Method and path | Returns |
+|---|---|
+| `GET /v1/admin/players` | `[{ email, handle, first_seen, last_seen, save_updated }]`, most recently seen first |
+
+- Only the owner gets an answer: the token's email must equal `OWNER_EMAIL` (default `stsglnt@gmail.com`) and the token must say the user signed in with Google (`app_metadata.providers`). Everyone else, `ADMIN_EMAILS` included, gets a 404.
+- `GET /v1/me` also returns `is_owner` so the game knows whether to show the Admin button. The server checks again on every admin call.
+- `last_seen` is `players.last_seen_at`: refreshed on any signed-in call, at most every 5 minutes. For players from before it existed it falls back to their last save, then to their first sign-in.
 
 ## How the server trusts claims
 
