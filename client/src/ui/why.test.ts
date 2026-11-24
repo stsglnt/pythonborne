@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { whyDecoys } from './battle';
-import { ago } from './admin';
+import { ago, adminTable } from './admin';
 import type { McqQuestion } from '../content/types';
 
 const q: McqQuestion = { id: 't1', type: 'mcq', q: 'What does `...` evaluate to?', options: ['Ellipsis', 'None'], answer: 0, explain: 'It is the Ellipsis singleton.' };
@@ -25,5 +25,10 @@ describe('admin panel', () => {
     expect(ago('2026-11-24T09:00:00', now)).toBe('3 h ago'); // naive times are UTC (SQLite)
     expect(ago('2026-11-23T10:00:00+00:00', now)).toBe('yesterday');
     expect(ago('2026-11-10T12:00:00Z', now)).toBe('14 days ago');
+  });
+  it('shows a guest as just "Guest" with a time', () => {
+    const html = adminTable([{ guest: true, email: '', handle: '', first_seen: '2026-11-24T10:00:00Z', last_seen: '2026-11-24T11:00:00Z', save_updated: null }]);
+    expect(html).toContain('Guest');
+    expect(html).not.toContain('(no email)');
   });
 });

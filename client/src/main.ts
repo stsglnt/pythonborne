@@ -6,7 +6,7 @@ import { initOverlay } from './ui/overlay';
 import { loadState, saveState } from './game/state';
 import { setActivePath } from './content';
 import { admin } from './game/admin';
-import { apiMode, currentSession, signInWithGoogle, initPlatform } from './platform';
+import { apiMode, currentSession, signInWithGoogle, initPlatform, startGuestPings } from './platform';
 import { dialog } from './ui/overlay';
 import { bootStatus, bootPause, bootDone } from './ui/boot';
 
@@ -46,6 +46,7 @@ async function boot() {
   game.registry.set('admin', admin.on);
   game.scene.add('world', World, true);
   mountAdminButton();
+  startGuestPings();
   if (import.meta.env.DEV) (window as any).__admin = { mountAdminButton, openAdmin };
   game.events.once(Phaser.Core.Events.POST_RENDER, () => bootDone());
   // save position periodically and when leaving

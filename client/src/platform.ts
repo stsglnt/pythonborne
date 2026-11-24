@@ -8,7 +8,7 @@ export interface BoardRow { id: string; data: Record<string, unknown> }
 /** someone else's recorded footsteps: [x, y] pixel positions, one every `every` ms (see world/echoes.ts) */
 export interface EchoRec { id?: number; kind: 'walk' | 'run'; every: number; points: number[][]; look: Record<string, unknown> }
 /** one row of the owner's admin panel */
-export interface AdminPlayer { email: string; handle: string; first_seen: string | null; last_seen: string | null; save_updated: string | null }
+export interface AdminPlayer { guest?: boolean; email: string; handle: string; first_seen: string | null; last_seen: string | null; save_updated: string | null }
 export interface Platform {
   kind: 'api' | 'artifact' | 'local';
   /** the admin panel's owner, as the server decided (the server checks again on every admin call) */
@@ -175,3 +175,20 @@ export async function initPlatform(session: Session | null): Promise<Platform> {
   return current;
 }
 export const platform = () => current;
+
+/**
+ * Playing the deployed game without signing in: tell the server "a guest is playing" now and then, so the owner's
+ * admin panel can list guest visits. Only a random id this browser keeps is sent: no name, no save, no position.
+ */
+export function startGuestPings() {
+  if (!API_URL || current.kind !== 'local') return;
+  let id = '';
+  try { id = localStorage.getItem('pb-guest-id') ?? ''; } catch { /* private window */ }
+  if (!/^[0-9a-f-]{36}$/.test(id)) {
+    id = crypto.randomUUID?.() ?? 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => ((Math.random() * 16) | (c === 'y' ? 8 : 0)).toString(16).slice(-1));
+    try { localStorage.setItem('pb-guest-id', id); } catch { /* the id then lasts this visit */ }
+  }
+  const ping = () => { if (!document.hidden) void fetch(API_URL + '/v1/guests/ping', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {}); };
+  ping();
+  window.setInterval(ping, 5 * 60_000);
+}

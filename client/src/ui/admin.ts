@@ -35,17 +35,19 @@ const when = (iso: string | null) => {
 };
 
 export function adminTable(rows: AdminPlayer[]): string {
-  return `<div class="admin-wrap"><table class="admin-table"><thead><tr><th>Email</th><th>Last signed in</th><th class="adm-opt">First seen</th><th class="adm-opt">Name on board</th></tr></thead><tbody>
-    ${rows.map(r => `<tr><td>${esc(r.email || '(no email)')}</td><td>${esc(ago(r.last_seen))}<br><small>${esc(when(r.last_seen))}</small></td>
+  return `<div class="admin-wrap"><table class="admin-table"><thead><tr><th>Email</th><th>Last seen</th><th class="adm-opt">First seen</th><th class="adm-opt">Name on board</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td>${r.guest ? '<span class="muted">Guest</span>' : esc(r.email || '(no email)')}</td><td>${esc(ago(r.last_seen))}<br><small>${esc(when(r.last_seen))}</small></td>
       <td class="adm-opt"><small>${esc(when(r.first_seen))}</small></td><td class="adm-opt">${r.handle ? esc(r.handle) : '<small>—</small>'}</td></tr>`).join('')}
   </tbody></table></div>`;
 }
 
+const count = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
+
 export async function openAdmin(load: () => Promise<AdminPlayer[] | null> = () => platform().adminPlayers?.() ?? Promise.resolve(null)) {
   const rows = await load();
   const body = rows
-    ? `<div class="subtitle">${rows.length} ${rows.length === 1 ? 'player has' : 'players have'} signed in · most recent first</div>${adminTable(rows)}
-       <p class="meta">Last signed in = the last time their game talked to the server (refreshed every few minutes while they play). Players who signed out to play locally are not counted.</p>`
+    ? `<div class="subtitle">${count(rows.filter(r => !r.guest).length, 'signed-in player')} · ${count(rows.filter(r => r.guest).length, 'guest')} · most recent first</div>${adminTable(rows)}
+       <p class="meta">Last seen = the last time their game talked to the server (refreshed every few minutes while they play). A guest is someone playing without signing in: one row per browser, no name, forgotten after 90 days.</p>`
     : '<p>The server refused or could not be reached. (The free server may be waking up: try again in a minute.)</p>';
   await dialog(`<div class="title">Admin</div>${body}`, [{ label: 'Close', value: 'ok', primary: true, key: 'Esc' }]);
 }

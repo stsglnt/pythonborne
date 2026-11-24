@@ -18,7 +18,14 @@ class MeOut(BaseModel):
     is_owner: bool = False
 
 
+class GuestPing(BaseModel):
+    # a random id the guest's browser made up (a UUID); nothing else is sent
+    id: str = Field(pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
 class AdminPlayerOut(BaseModel):
+    # true for someone who played without signing in (email and handle are then empty)
+    guest: bool = False
     email: str
     handle: str
     first_seen: datetime | None

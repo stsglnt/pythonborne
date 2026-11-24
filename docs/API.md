@@ -52,10 +52,12 @@ Short recorded walks, replayed as faint ghosts in other players' worlds. They ne
 
 | Method and path | Returns |
 |---|---|
-| `GET /v1/admin/players` | `[{ email, handle, first_seen, last_seen, save_updated }]`, most recently seen first |
+| `GET /v1/admin/players` | `[{ guest, email, handle, first_seen, last_seen, save_updated }]`, signed-in players and guests together, most recently seen first |
+| `POST /v1/guests/ping` | no sign-in; body `{ id }` (a random UUID the guest's browser keeps). `204`. Only the deployed game sends it, when played without signing in: at start and every 5 minutes while the tab is visible |
 
 - Only the owner gets an answer: the token's email must equal `OWNER_EMAIL` (default `stsglnt@gmail.com`) and the token must say the user signed in with Google (`app_metadata.providers`). Everyone else, `ADMIN_EMAILS` included, gets a 404.
 - `GET /v1/me` also returns `is_owner` so the game knows whether to show the Admin button. The server checks again on every admin call.
+- Guests (`guest: true`, empty email and handle) come from `guest_visits` (migration 0005): one row per browser, only the id and times, never a name or IP. Rows unseen for 90 days are pruned, and the table is capped at 20,000 rows.
 - `last_seen` is `players.last_seen_at`: refreshed on any signed-in call, at most every 5 minutes. For players from before it existed it falls back to their last save, then to their first sign-in.
 
 ## How the server trusts claims
