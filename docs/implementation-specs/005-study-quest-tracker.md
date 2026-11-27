@@ -1,6 +1,6 @@
 # 005: Study Quest tracker at /tracker
 
-Status: **building** (page, storage and game button built 2026-11-27; reminders and question batches in progress)
+Status: **done** (2026-11-27). 677 questions, every Python topic has 20+.
 
 ## Goal
 

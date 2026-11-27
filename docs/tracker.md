@@ -40,6 +40,8 @@ Ported from the old page, unchanged except for the states:
 
 ## Questions
 
+677 questions over 28 topics (20+ each). About half are reused from the game's Python Core and Deep Python
+questions (they keep a `from: "pb:<id>"` link); the rest were written for the tracker from the topic's references.
 Up to 8 per attempt. Per user: unseen first, then those missed last time, then those seen longest ago; answers shuffled.
 Each question has a stable id `<topic>-NN` (never change or reuse it) and `options[0]` is correct. A question with
 `run: true` (or a string of extra code) is executed by `npm run check` (`scripts/check-tracker.ts`): the last
