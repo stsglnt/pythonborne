@@ -1,3 +1,4 @@
+import { openTracker } from './studyLink';
 import { regions, regionById } from '../content';
 import { game } from '../game/service';
 import { MINIGAMES, MEDALS, MEDAL_COLORS, pathGames } from '../minigames';
@@ -70,6 +71,7 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
             <button class="btn" data-go="journal">Shrines, wanderers &amp; amulets</button>
             <button class="btn" data-go="board">Leaderboard <small>(${s.leaderboard?.on ? 'you are on it' : 'optional'})</small></button>
             <button class="btn" data-go="paths">${cosy() ? 'Switch game: Pythonborne <small>(dark and hard · your Hearthwood progress waits here)</small>' : 'Switch path or game <small>(Python · Angular · Neon · or the cosy Hearthwood)</small>'}</button>
+            <button class="btn" data-go="study" style="border-color:#f2c14e">📜 Study Quest tracker <small>(topics, quizzes and reviews · your game is saved first)</small></button>
             <button class="btn" data-go="help">How to play</button>
             <button class="btn" data-go="reset">Start over…</button>
             `}
@@ -97,6 +99,7 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
         else if (g === 'ember') ember();
         else if (g === 'save') saveView();
         else if (g === 'help') help(body, main);
+        else if (g === 'study') void openTracker(b);
         else if (g === 'reset') reset();
       });
     }

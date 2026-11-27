@@ -9,9 +9,11 @@ import { admin } from './game/admin';
 import { apiMode, currentSession, signInWithGoogle, initPlatform, startGuestPings } from './platform';
 import { dialog } from './ui/overlay';
 import { bootStatus, bootPause, bootDone } from './ui/boot';
+import { mountStudyButton, openTracker, trackerSaveFrom } from './ui/studyLink';
 
 async function boot() {
   initOverlay();
+  mountStudyButton(); // the Study Quest tracker, for everyone, from the very first screen
   let session = null;
   if (apiMode) {
     bootStatus('Checking your sign-in');
@@ -20,7 +22,8 @@ async function boot() {
       bootPause();
       const go = await dialog(`<div class="title" style="text-align:center">Pythonborne</div>
         <p style="line-height:1.6;text-align:center">Sign in to keep your progress on any device and to appear on the leaderboard if you want to.</p>`,
-        [{ label: 'Sign in with Google', value: 'google', primary: true, key: 'Enter' }, { label: 'Play without signing in (this browser only)', value: 'local' }]);
+        [{ label: 'Sign in with Google', value: 'google', primary: true, key: 'Enter' }, { label: 'Play without signing in (this browser only)', value: 'local' }, { label: '📜 Study Quest tracker', value: 'study' }]);
+      if (go === 'study') { await openTracker(); return; }
       if (go === 'google') { bootStatus('Off to Google sign-in'); await signInWithGoogle(); return; }
     }
   }
@@ -30,6 +33,7 @@ async function boot() {
   if (session) bootStatus('Fetching your save', true);
   const [{ state, cloud }] = await Promise.all([loadState(), loadCharacters()]);
   setActivePath(state.path ?? 'python');
+  trackerSaveFrom(() => state);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',

@@ -3,10 +3,10 @@
 // (verified Google sign-in, exact email) before it sends a single row. Nothing here changes any data.
 import { platform, type AdminPlayer } from '../platform';
 import { dialog, esc, isOpen } from './overlay';
+import { cornerBar } from './studyLink';
 
 const STYLE = `
-#adminbtn { position:fixed; left:14px; bottom:14px; z-index:5; padding:6px 12px; background:rgba(20,16,26,.85); border-color:#c070ff; color:#e0b0ff; font-size:13px; }
-#adminbtn.hide { display:none; }
+#adminbtn { border-color:#c070ff; color:#e0b0ff; }
 .admin-table { width:100%; border-collapse:collapse; font-size:13px; }
 .admin-table th, .admin-table td { text-align:left; padding:5px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
 .admin-table th { color:var(--gold, #e8c170); font-weight:600; position:sticky; top:0; background:#15131c; }
@@ -52,7 +52,7 @@ export async function openAdmin(load: () => Promise<AdminPlayer[] | null> = () =
   await dialog(`<div class="title">Admin</div>${body}`, [{ label: 'Close', value: 'ok', primary: true, key: 'Esc' }]);
 }
 
-/** the button in the bottom-left corner, for the owner only */
+/** the button in the bottom-left corner bar, for the owner only */
 export function mountAdminButton(force = false) {
   if (!force && !platform().isOwner) return;
   if (document.getElementById('adminbtn')) return;
@@ -60,7 +60,6 @@ export function mountAdminButton(force = false) {
   const b = document.createElement('button');
   b.id = 'adminbtn'; b.className = 'btn'; b.textContent = '⚙ Admin'; b.title = 'Players and last sign-in (owner only)';
   b.onclick = () => { if (!isOpen()) void openAdmin(); };
-  document.body.appendChild(b);
-  // out of the way while a fight, dialog or mini-game is open
-  window.setInterval(() => b.classList.toggle('hide', isOpen()), 400);
+  // next to the Study Quest button; the bar hides itself while a fight, dialog or mini-game is open
+  cornerBar().appendChild(b);
 }

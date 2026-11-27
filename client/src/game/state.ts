@@ -354,6 +354,17 @@ export function saveState(s: SaveState, immediate = false) {
   if (immediate) push(); else saveTimer = window.setTimeout(push, 1500);
 }
 
+/** save now and wait for the cloud copy (up to `maxMs`), e.g. before leaving the page for the Study Quest tracker */
+export async function flushSave(s: SaveState, maxMs = 8000): Promise<void> {
+  if (saving.off) return;
+  s.updatedAt = Date.now();
+  const json = JSON.stringify(s);
+  try { localStorage.setItem(KEY, json); } catch { /* storage unavailable */ }
+  if (!cloudOn) return;
+  window.clearTimeout(saveTimer);
+  await Promise.race([platform().writeSave(json, s.updatedAt), new Promise(r => window.setTimeout(r, maxMs))]);
+}
+
 export function exportSave(s: SaveState): string {
   return btoa(unescape(encodeURIComponent(JSON.stringify(s))));
 }

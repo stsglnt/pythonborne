@@ -2,7 +2,7 @@
 // The page itself is always fetched fresh first (network-first), so a new deploy reaches
 // installed players on their next start; the saved copy is only used when the network fails.
 // API calls, sign-in and everything on other hosts go straight to the network (except fonts).
-const CACHE = 'pythonborne-v1';
+const CACHE = 'pythonborne-v2';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png', '/icons/favicon-32.png'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -23,15 +23,17 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // the game page: network first, saved copy if offline
+  // a page (the game at /, the Study Quest tracker at /tracker/): network first, its own saved copy if offline.
+  // Each page is saved under its own key, so opening the tracker never replaces the saved game.
   if (req.mode === 'navigate' && url.origin === self.location.origin) {
+    const key = url.pathname.startsWith('/tracker') ? '/tracker/' : '/';
     event.respondWith(
       fetch(req)
         .then(res => {
-          if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put('/', copy)); }
+          if (res.ok && !res.redirected) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key, copy)); }
           return res;
         })
-        .catch(() => caches.match('/').then(r => r || Response.error())),
+        .catch(() => caches.match(key).then(r => r || Response.error())),
     );
     return;
   }

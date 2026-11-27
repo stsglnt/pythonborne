@@ -1,3 +1,4 @@
+import { studyButtonHtml, wireStudyButtons } from '../ui/studyLink';
 import { makeGlidecar } from '../art/bosses-ai';
 import { makeGoose, FOREST_FACES } from '../art/bosses-forest';
 import { HELP, HELP_OTHER, NAP_LINE, COME_BACK_LINE, starText, type HelpSpec } from '../content/forest/helping';
@@ -2260,7 +2261,8 @@ export class World extends Phaser.Scene {
               <div class="meta" style="margin-top:10px;color:#5e7a2e">${tag('hearthwood')}</div></div>
           </button>
         </div>
-        ${mode === 'switch' ? '<div class="row" style="margin-top:14px"><button class="btn stay"><span class="kbd">Esc</span>Stay here</button></div>' : ''}</div>`);
+        <div class="row" style="margin-top:14px;justify-content:${mode === 'switch' ? 'space-between' : 'center'}">${mode === 'switch' ? '<button class="btn stay"><span class="kbd">Esc</span>Stay here</button>' : ''}${studyButtonHtml()}</div></div>`);
+      wireStudyButtons(el);
       const done = (v: 'pythonborne' | 'hearthwood' | null) => { window.removeEventListener('keydown', onKey, true); closeLayer(el); resolve(v); };
       const onKey = (e: KeyboardEvent) => {
         if (e.key === '1') { e.preventDefault(); done('pythonborne'); }
