@@ -11,7 +11,7 @@ Core loop: walk a map, fight **camps** (quizzes), temper your weapon at **forges
 
 - **Live game:** https://pythonborne.pages.dev (Cloudflare Pages)
 - **API:** https://pythonborne-api.onrender.com (Render, free plan, sleeps after 15 min idle, ~50 s wake)
-- **Repo:** github.com/stsglnt/pythonborne (private). **Working branch: `phase-2`** (both hosts deploy from it on every push). `main` is still the old claude.ai artifact snapshot; merging into `main` is Stan's call.
+- **Repo:** github.com/stsglnt/pythonborne (private). **Working branch: `main`** (the default branch; both hosts deploy from it on every push; finished work is merged here). `phase-2` was the working branch until 2026-11-27 and is no longer deployed.
 - An older version was published as a claude.ai artifact. Code that talks to `claude.use(...)` is that legacy path.
 
 ## Three Pythonborne paths and the Hearthwood game (separate worlds, separate saves in one save file)
@@ -50,11 +50,11 @@ server/   FastAPI + SQLAlchemy 2 (async) + Alembic + Supabase auth (JWT verified
 docs/     API.md (contract), STATE.md (who owns which SaveState field), implementation-specs/ (versioned build specs), INFRASTRUCTURE.md
 ```
 
-Hosting: GitHub push to `phase-2` → Cloudflare Pages builds `client/` (Node 22, bakes in `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) and Render builds `server/` (Python 3.12, `alembic upgrade head`, then uvicorn). Supabase project (Frankfurt) holds Postgres (via the session pooler) and Google sign-in. Postgres has RLS on with no policies, so only the server can touch tables, except `tracker_progress` (the Study Quest page writes a user's own rows through Supabase; see `docs/tracker.md`). Render env: `DATABASE_URL`, `SUPABASE_URL`, `CORS_ORIGINS`, `PYTHON_VERSION`, `ADMIN_EMAILS`, `CRON_SECRET`, `VAPID_PRIVATE_KEY`. Stan set the accounts up himself; secrets are never pasted into chat.
+Hosting: GitHub push to `main` → Cloudflare Pages builds `client/` (Node 22, bakes in `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) and Render builds `server/` (Python 3.12, `alembic upgrade head`, then uvicorn). Supabase project (Frankfurt) holds Postgres (via the session pooler) and Google sign-in. Postgres has RLS on with no policies, so only the server can touch tables, except `tracker_progress` (the Study Quest page writes a user's own rows through Supabase; see `docs/tracker.md`). Render env: `DATABASE_URL`, `SUPABASE_URL`, `CORS_ORIGINS`, `PYTHON_VERSION`, `ADMIN_EMAILS`, `CRON_SECRET`, `VAPID_PRIVATE_KEY`. Stan set the accounts up himself; secrets are never pasted into chat.
 
 ## Deploy
 
-Pushing to `phase-2` deploys both the game and the API. Full steps, dashboards, env vars, checks and troubleshooting: `DEPLOY.md`.
+Pushing to `main` deploys both the game and the API. Full steps, dashboards, env vars, checks and troubleshooting: `DEPLOY.md`.
 
 ## Run and check
 

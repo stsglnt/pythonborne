@@ -16,7 +16,7 @@ There are five services, and each does one job:
 
 ```mermaid
 flowchart LR
-    Dev([You / Claude<br/>git push]) --> GH[(GitHub<br/>stsglnt/pythonborne<br/>branch phase-2)]
+    Dev([You / Claude<br/>git push]) --> GH[(GitHub<br/>stsglnt/pythonborne<br/>branch main)]
 
     GH -- webhook: new commit --> CFB[Cloudflare build machine<br/>npm ci && npm run build]
     GH -- webhook: new commit --> RB[Render build machine<br/>pip install -r requirements.txt]
@@ -47,10 +47,10 @@ sequenceDiagram
     participant CF as Cloudflare Pages
     participant R as Render
 
-    Dev->>GH: git push origin phase-2
+    Dev->>GH: git push origin main
     par Webhooks are sent within seconds
-        GH-->>CF: POST "push to phase-2, commit 569a678"
-        GH-->>R: POST "push to phase-2, commit 569a678"
+        GH-->>CF: POST "push to main, commit 569a678"
+        GH-->>R: POST "push to main, commit 569a678"
     end
 
     Note over CF: starts a temporary Linux build container
@@ -211,4 +211,4 @@ flowchart TB
 | Site URL, Redirect URLs | Supabase → Authentication → URL Configuration | where Google sign-in may return to |
 | Google client ID and secret | Supabase → Authentication → Sign In / Providers → Google | the Google login exchange |
 | Authorized redirect URI (`…supabase.co/auth/v1/callback`) | Google Cloud → Google Auth Platform → Clients | Google only returns users there |
-| Which branch deploys | Cloudflare: Settings → Builds; Render: Settings → Build & Deploy | currently `phase-2` on both |
+| Which branch deploys | Cloudflare: Settings → Builds; Render: Settings → Build & Deploy | currently `main` on both (since 2026-11-27) |

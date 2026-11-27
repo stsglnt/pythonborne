@@ -7,7 +7,7 @@ See `docs/INFRASTRUCTURE.md` for the "why", with diagrams. Read `AGENTS.md` firs
 
 | Service | What it does for us | Name / address | Dashboard |
 |---|---|---|---|
-| GitHub | source code | `stsglnt/pythonborne` (private), working branch **`phase-2`** | https://github.com/stsglnt/pythonborne |
+| GitHub | source code | `stsglnt/pythonborne` (private), working branch **`main`** (GitHub's default branch) | https://github.com/stsglnt/pythonborne |
 | Cloudflare Pages | serves the game (`client/dist/index.html`, plus the PWA files `manifest.webmanifest`, `sw.js`, `icons/` from `client/public/`) | project `pythonborne` → https://pythonborne.pages.dev | https://dash.cloudflare.com → Workers & Pages |
 | Render | runs the FastAPI server | web service `pythonborne-api` (free plan, Frankfurt) → https://pythonborne-api.onrender.com | https://dashboard.render.com |
 | Supabase | Postgres database + Google sign-in | project `zlrtvhfbeuoskwksoqks` (Frankfurt) → https://zlrtvhfbeuoskwksoqks.supabase.co | https://supabase.com/dashboard/project/zlrtvhfbeuoskwksoqks |
@@ -17,19 +17,19 @@ All accounts belong to Stan (Google account stsglnt@gmail.com). The AI never cre
 
 ## 2. Getting the code
 
-**Local folder (Stan's Mac):** `~/MyProjects/pythonborne` is a git checkout of `phase-2` with `origin` = `https://github.com/stsglnt/pythonborne.git`. Stan's own GitHub login on the Mac is used for `git pull` / `git push`.
+**Local folder (Stan's Mac):** `~/MyProjects/pythonborne` is a git checkout of `main` with `origin` = `https://github.com/stsglnt/pythonborne.git`. Stan's own GitHub login on the Mac is used for `git pull` / `git push`.
 
 **AI session in Claude (cloud workspace):**
 1. Attach the repo to the session (Claude's `add_repo` tool with owner `stsglnt`, repo `pythonborne`, access **push**). Don't pre-check it with curl; it's private and will look like a 404.
-2. Clone exactly as the tool says (into `/home/claude/pythonborne`), then `git checkout phase-2`. For full history: `git fetch --depth=200 origin phase-2`.
+2. Clone exactly as the tool says (into `/home/claude/pythonborne`), on `main`. For full history: `git fetch --depth=200 origin main`.
 3. Set the author once: `git config user.name "Stanislav Galiant"` and `git config user.email "stsglnt@users.noreply.github.com"`.
 4. Install: `cd client && npm ci`; `cd server && pip install -r requirements-dev.txt --break-system-packages`.
 
 **AI session working on the Mac folder:** if the Claude desktop app has `~/MyProjects/pythonborne` connected, edit there and let Stan push, or work in a cloud clone and push from it. Keep the two in step: after pushing from the cloud, Stan runs `git pull` locally (or the AI does, if it has a shell on the Mac).
 
-## 3. Deploying = pushing to `phase-2`
+## 3. Deploying = pushing to `main`
 
-There is no manual deploy step. A push to `phase-2` triggers both hosts through their GitHub Apps (webhooks):
+There is no manual deploy step. A push to `main` triggers both hosts through their GitHub Apps (webhooks):
 
 | Host | Root dir | Build command | Start / output | Env vars |
 |---|---|---|---|---|
@@ -39,10 +39,10 @@ There is no manual deploy step. A push to `phase-2` triggers both hosts through 
 Steps:
 1. Run every check in `AGENTS.md` ("Before every commit"). All must pass.
 2. Commit with a plain message (no AI attribution lines, ever).
-3. Push: `git push origin phase-2` (from a shallow cloud clone use `git -c push.negotiate=true push origin phase-2`).
+3. Push: `git push origin main` (from a shallow cloud clone use `git -c push.negotiate=true push origin main`).
 4. Verify (section 4). Cloudflare is usually live in 1–2 minutes; Render takes 2–5 minutes.
 
-Don't push half-done work: every push changes the live game for all players. For risky work use a feature branch and merge into `phase-2` when ready. Merging into `main` is Stan's decision.
+Don't push half-done work: every push changes the live game for all players. For risky work use a feature branch and merge into `main` when ready. Pushes to other branches get Cloudflare preview deployments only; Render deploys `main` only. GitHub scheduled workflows (the Study reminders job) also run only from `main`, the default branch.
 
 ## 4. Checking a deploy
 

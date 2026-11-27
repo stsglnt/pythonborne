@@ -15,7 +15,7 @@ Read `PROJECT.md` first for what the game is, and `DEPLOY.md` before pushing or 
 
 - **Never add AI attribution to commits:** no `Co-Authored-By` lines, no `Claude-Session` lines, no mention of Claude or any AI in commit messages or PR text. History was rewritten once to remove these; keep it clean. After committing, check: `git log --all --format=%B | grep -ci "co-authored-by\|claude-session"` must print 0.
 - Commit as the repo's configured author (Stanislav Galiant <stsglnt@users.noreply.github.com>).
-- Work on `phase-2`. Pushing to `phase-2` redeploys the live game and API, so only push when every check below passes. Don't merge into `main` or rewrite pushed history without asking.
+- `main` is the working branch: all finished work is merged into `main`, and pushing to `main` redeploys the live game and API, so only push when every check below passes. Use a feature branch for bigger or risky work and merge it into `main` when done. Don't rewrite pushed history without asking. (`phase-2` was the working branch until 2026-11-27; it is kept but no longer deployed.)
 - Commit messages: a plain one-line summary of what players get (e.g. "Angular path: own gear, looks and boss art ..."), optional bullet body. Logical commits, not one per file.
 - For big parallel work (e.g. content review), use a separate clone/worktree branch and merge, so two agents never edit the same checkout.
 
