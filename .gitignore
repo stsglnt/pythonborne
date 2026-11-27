@@ -2,3 +2,6 @@ node_modules
 dist
 .DS_Store
 .venv/
+
+# personal data that must never be committed (e.g. the Study Quest import)
+*.local.json

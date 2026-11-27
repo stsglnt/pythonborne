@@ -1,0 +1,11 @@
+[
+  {"id": "control-flow-01", "q": "What does this print?", "code": "for x in [1, 2]:\n    if x == 3:\n        print(\"found\")\n        break\nelse:\n    print(\"done\")", "options": ["done", "nothing", "found", "found, then done"], "explain": "No break happens, so the loop else runs.", "run": true},
+  {"id": "control-flow-02", "q": "When does a while loop’s else block run?", "options": ["When the loop ends without break", "Only when the loop body never runs", "Only after break", "After every iteration"], "explain": "It is skipped only if the loop is left early (break, return, exception)."},
+  {"id": "control-flow-03", "q": "What does pass do?", "options": ["Nothing; it is a placeholder", "Skips to the next iteration", "Exits the loop", "Returns None from the function"], "explain": "continue skips; pass does nothing."},
+  {"id": "control-flow-04", "q": "What does this print?", "code": "for i in range(4):\n    if i == 1:\n        continue\n    print(i, end=\" \")", "options": ["0 2 3", "0 1 2 3", "0", "0 2"], "explain": "continue skips printing 1 only.", "run": true},
+  {"id": "control-flow-05", "q": "What is list(range(5, 0, -2))?", "options": ["[5, 3, 1]", "[5, 3, 1, -1]", "[4, 2, 0]", "[]"], "explain": "Stop (0) is excluded.", "run": "print(list(range(5, 0, -2)))"},
+  {"id": "control-flow-06", "q": "What is the value of  0 or \"\" or \"hi\" ?", "options": ["\"hi\"", "True", "0", "\"\""], "explain": "or returns the first truthy operand, or the last one."},
+  {"id": "control-flow-07", "q": "What is the value of  5 and [] ?", "options": ["[]", "False", "5", "True"], "explain": "and returns the first falsy operand, or the last one.", "run": "print(5 and [])"},
+  {"id": "control-flow-08", "q": "x = 7. What is  \"even\" if x % 2 == 0 else \"odd\" ?", "options": ["\"odd\"", "\"even\"", "False", "SyntaxError"], "explain": "Conditional expression."},
+  {"id": "control-flow-09", "q": "In nested loops, what does break exit?", "options": ["Only the innermost loop", "All loops", "The enclosing function", "Only the outermost loop"], "explain": "break affects the nearest enclosing loop."}
+]

@@ -1,0 +1,39 @@
+{
+  "subjects": [
+    {
+      "id": "python",
+      "name": "Python",
+      "levels": ["Core", "Specialist", "Expert"],
+      "topics": [
+        { "id": "zen", "level": "Core", "name": "The Zen of Python", "sub": [], "links": ["https://peps.python.org/pep-0020/"] },
+        { "id": "interpreter", "level": "Core", "name": "Using Python Interpreter", "sub": [], "links": ["https://docs.python.org/3/tutorial/interpreter.html", "https://docs.python.org/3/tutorial/appendix.html#interactive-mode"] },
+        { "id": "control-flow", "level": "Core", "name": "Control Flow: Loops, Conditions", "sub": [], "links": ["https://docs.python.org/3/tutorial/controlflow.html"] },
+        { "id": "data-structures", "level": "Core", "name": "Data Structures", "sub": ["Lists", "The del statement", "Tuples and Sequences", "Sets", "Dictionaries", "Comparing Sequences and Other Types"], "links": ["https://docs.python.org/3/tutorial/datastructures.html"] },
+        { "id": "type-hierarchy-stdlib", "level": "Core", "name": "Type Hierarchy & Standard Library Tour", "sub": ["The standard type hierarchy", "Operating System Interface", "File Wildcards", "Command Line Arguments", "Error Output Redirection and Program Termination", "String Pattern Matching", "Mathematics", "Internet Access", "Dates and Times", "Basic Performance Measurement", "Batteries Included philosophy"], "links": ["https://docs.python.org/3/tutorial/stdlib.html", "https://docs.python.org/3/reference/datamodel.html#the-standard-type-hierarchy"] },
+        { "id": "modules-classes", "level": "Core", "name": "Modules, Functions, Classes", "sub": [], "links": ["https://docs.python.org/3/tutorial/modules.html", "https://docs.python.org/3/tutorial/classes.html"] },
+        { "id": "magic-methods", "level": "Core", "name": "Magic Methods", "sub": [], "links": ["https://www.python-course.eu/python3_magic_methods.php", "https://docs.python.org/3/reference/datamodel.html#special-method-names"] },
+        { "id": "exceptions", "level": "Core", "name": "Exceptions and Exception Handling", "sub": [], "links": ["https://docs.python.org/3/tutorial/errors.html"] },
+        { "id": "files-io", "level": "Core", "name": "Files and I/O", "sub": [], "links": ["https://docs.python.org/3/tutorial/inputoutput.html"] },
+        { "id": "comprehensions", "level": "Core", "name": "Comprehension Techniques", "sub": [], "links": ["http://python-3-patterns-idioms-test.readthedocs.io/en/latest/Comprehensions.html", "https://docs.python.org/3/tutorial/datastructures.html#list-comprehensions"] },
+        { "id": "os-services", "level": "Core", "name": "Generic Operating System Services", "sub": ["system", "io", "os"], "links": ["https://docs.python.org/3/library/allos.html"] },
+        { "id": "context-managers", "level": "Core", "name": "Context Manager Usage", "sub": [], "links": ["https://jeffknupp.com/blog/2016/03/07/python-with-context-managers/"] },
+        { "id": "custom-context-manager", "level": "Specialist", "name": "Custom Context Manager", "sub": [], "links": ["https://jeffknupp.com/blog/2016/03/07/python-with-context-managers/"] },
+        { "id": "persistence", "level": "Specialist", "name": "Data Persistence", "sub": [], "links": ["https://docs.python.org/3/library/persistence.html"] },
+        { "id": "introspection", "level": "Specialist", "name": "Object Introspection & Runtime Type Checks", "sub": [], "links": ["https://docs.python.org/3/library/inspect.html"] },
+        { "id": "import-system", "level": "Specialist", "name": "The Import System", "sub": ["importlib", "Packages", "Searching", "Loading", "etc."], "links": ["https://docs.python.org/3/reference/import.html"] },
+        { "id": "debugging-pdb", "level": "Specialist", "name": "Debugging and Profiling: pdb", "sub": ["pdb"], "links": ["https://docs.python.org/3/library/debug.html"] },
+        { "id": "functional", "level": "Specialist", "name": "Functional Programming", "sub": ["Lambda", "Map", "Reduce", "Filter"], "links": ["https://docs.python.org/3/library/functional.html"] },
+        { "id": "argparse", "level": "Specialist", "name": "ArgParse", "sub": [], "links": ["https://docs.python.org/3/library/argparse.html"] },
+        { "id": "attribute-access-mro", "level": "Specialist", "name": "Attribute Access & MRO", "sub": ["How to overwrite attribute access"], "links": ["https://docs.python.org/3/reference/datamodel.html#customizing-attribute-access"] },
+        { "id": "decorators", "level": "Specialist", "name": "Decorators", "sub": [], "links": ["https://realpython.com/primer-on-python-decorators/"] },
+        { "id": "generators-iterators", "level": "Specialist", "name": "Generators, Iterators", "sub": [], "links": ["https://wiki.python.org/moin/Generators"] },
+        { "id": "memory-gc", "level": "Specialist", "name": "Memory Management", "sub": ["GC"], "links": ["https://docs.python.org/3/c-api/memory.html", "https://docs.python.org/3/library/gc.html"] },
+        { "id": "async", "level": "Specialist", "name": "Async", "sub": [], "links": ["https://docs.python.org/3/library/asyncio.html"] },
+        { "id": "c-integration", "level": "Expert", "name": "C/C++ Integration", "sub": [], "links": ["https://docs.python.org/3/extending/building.html"] },
+        { "id": "concurrency", "level": "Expert", "name": "Concurrency and Parallelism", "sub": ["Threading", "Multiprocessing", "Coroutines"], "links": ["https://docs.python.org/3/library/concurrency.html"] },
+        { "id": "flavors", "level": "Expert", "name": "Python Flavors", "sub": [], "links": ["https://www.python.org/download/alternatives/"] },
+        { "id": "profiling", "level": "Expert", "name": "Debugging and Profiling: tools", "sub": ["timeit", "trace", "cProfile"], "links": ["https://docs.python.org/3/library/pdb.html", "https://docs.python.org/3/library/profile.html"] }
+      ]
+    }
+  ]
+}

@@ -5,10 +5,10 @@
   "main": "index.js",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build -c vite.tracker.config.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "check": "tsx scripts/check-content.ts",
+    "check": "tsx scripts/check-content.ts && tsx scripts/check-tracker.ts",
     "export": "tsx scripts/export-content.ts",
     "test": "vitest run"
   },

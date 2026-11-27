@@ -41,7 +41,8 @@ const SUPABASE_KEY = env.VITE_SUPABASE_ANON_KEY ?? '';
 export const apiMode = !!(API_URL && SUPABASE_URL && SUPABASE_KEY);
 
 let supa: SupabaseClient | null = null;
-async function supabase(): Promise<SupabaseClient> {
+/** the one Supabase client (shared by the game and the Study Quest tracker, so both see the same sign-in) */
+export async function supabase(): Promise<SupabaseClient> {
   if (!supa) {
     const { createClient } = await import('@supabase/supabase-js');
     supa = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });

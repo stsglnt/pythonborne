@@ -1,0 +1,12 @@
+[
+  {"id": "data-structures-01", "q": "What is a after this?", "code": "a = [0, 1, 2, 3, 4]\ndel a[1:3]", "options": ["[0, 3, 4]", "[1, 2]", "[0, 1, 2, 3, 4]", "[0, 4]"], "explain": "del removes the slice [1:3].", "run": "print(a)"},
+  {"id": "data-structures-02", "q": "What does this print?", "code": "g = [[0] * 2] * 2\ng[0][0] = 1\nprint(g)", "options": ["[[1, 0], [1, 0]]", "[[1, 0], [0, 0]]", "[[1, 1], [0, 0]]", "TypeError"], "explain": "Both rows are the same list object.", "run": true},
+  {"id": "data-structures-03", "q": "Which creates a one-item tuple?", "options": ["(1,)", "(1)", "tuple(1)", "[1]"], "explain": "The comma makes the tuple."},
+  {"id": "data-structures-04", "q": "What creates an empty set?", "options": ["set()", "{}", "[]", "set[]"], "explain": "{} is an empty dict."},
+  {"id": "data-structures-05", "q": "What is {1, 2, 3} ^ {3, 4}?", "options": ["{1, 2, 4}", "{3}", "{1, 2, 3, 4}", "{1, 2}"], "explain": "^ is symmetric difference.", "run": "print({1, 2, 3} ^ {3, 4})"},
+  {"id": "data-structures-06", "q": "What does d.get(\"x\") return if the key is missing?", "options": ["None", "KeyError", "False", "0"], "explain": "get returns None unless you pass a default."},
+  {"id": "data-structures-07", "q": "What is max(scores, key=scores.get)?", "code": "scores = {\"a\": 5, \"b\": 9}", "options": ["\"b\"", "9", "(\"b\", 9)", "\"a\""], "explain": "max iterates keys and compares by value, returning the key."},
+  {"id": "data-structures-08", "q": "What is (1, 2, 3) < (1, 3)?", "options": ["True", "False", "TypeError", "None"], "explain": "Comparison is lexicographic: 2 < 3 decides.", "run": "print((1, 2, 3) < (1, 3))"},
+  {"id": "data-structures-09", "q": "What is a[:-4:-1] for a = [1, 2, 3, 4, 5, 6]?", "options": ["[6, 5, 4]", "[6, 5, 4, 3]", "[3, 2, 1]", "[]"], "explain": "Starts at the end and stops before index -4.", "run": "a = [1, 2, 3, 4, 5, 6]\nprint(a[:-4:-1])"},
+  {"id": "data-structures-10", "q": "Which can be a dictionary key?", "options": ["(1, 2)", "[1, 2]", "{1, 2}", "([1], 2)"], "explain": "Keys must be hashable, including everything inside a tuple."}
+]
