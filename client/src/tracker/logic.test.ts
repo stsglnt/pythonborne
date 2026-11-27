@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DAY, canUndo, convertOld, dueAt, info, nextTopic, pickQuestions, recordAnswers, retention, schedule, shouldImport, stateOf,
-  lessonPrompt, type Progress,
+  DAY, canUndo, dueAt, info, nextTopic, pickQuestions, recordAnswers, retention, schedule, stateOf, lessonPrompt, type Progress,
 } from './logic';
 import { QUESTIONS, allTopics } from './data';
 import type { Question } from './data';
@@ -132,37 +131,5 @@ describe('next quest and lesson prompt', () => {
     const text = lessonPrompt(t, studied());
     expect(text).toContain('How to teach me');
     expect(text).not.toMatch(/tracker|database|claude\.ai|collection/i);
-  });
-});
-
-describe('import from the old tracker', () => {
-  const ids = ['zen', 'interpreter', 'control-flow', 'modules-classes', 'exceptions'];
-  const start = {
-    zen: { studied: null, state: null },
-    interpreter: { studied: '2026-06-29', state: 'ready' },
-    'control-flow': { studied: '2026-06-29', state: 'ready' },
-    'modules-classes': { studied: '2026-06-29', state: 'progress' },
-  };
-  const backup = {
-    zen: { halfLife: 14, history: [{ at: '2026-11-27T09:54:17.456Z', score: 0.875 }], lastAttemptAt: '2026-11-27T09:54:17.456Z', lastScore: 0.875, refill: 100, reviewedAt: '2026-11-27T09:54:17.456Z', reviews: 1, state: 'done', studiedAt: '2026-11-27T09:50:00Z' },
-    'control-flow': { state: 'ready', studiedAt: '2026-07-01T10:00:00Z', lastScore: 0.5, lastAttemptAt: '2026-07-01T11:00:00Z', history: [{ at: '2026-07-01T11:00:00Z', score: 0.5 }] },
-  };
-
-  it('done -> passed with history, ready -> studied, progress or nothing -> no row; backup wins', () => {
-    const rows = Object.fromEntries(convertOld(start, backup, ids).map(r => [r.topicId, r]));
-    expect(Object.keys(rows).sort()).toEqual(['control-flow', 'interpreter', 'zen']);
-    expect(stateOf(rows.zen)).toBe('passed');
-    expect(rows.zen).toMatchObject({ halfLife: 14, refill: 100, reviews: 1, attempts: 1, studiedAt: '2026-11-27T09:50:00.000Z' });
-    expect(rows.zen.dueAt).toBe(dueAt('2026-11-27T09:54:17.456Z', 14, 100));
-    expect(stateOf(rows.interpreter)).toBe('studied');
-    expect(rows['control-flow']).toMatchObject({ studiedAt: '2026-07-01T10:00:00.000Z', lastScore: 0.5, attempts: 1 });
-  });
-
-  it('running it twice changes nothing and never overwrites newer progress', () => {
-    const [zen] = convertOld(start, backup, ['zen']);
-    expect(shouldImport(undefined, zen)).toBe(true);
-    expect(shouldImport(zen, zen)).toBe(false);
-    const newer = schedule(zen, 1, new Date('2026-12-20T12:00:00Z'));
-    expect(shouldImport(newer, zen)).toBe(false);
   });
 });

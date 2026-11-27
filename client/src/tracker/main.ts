@@ -3,8 +3,7 @@
 import { apiMode, currentSession, signInWithGoogle, supabase } from '../platform';
 import { SUBJECTS, QUESTIONS, allTopics, type Question, type Topic } from './data';
 import {
-  N, PASS, canUndo, convertOld, info, lessonPrompt, nextTopic, pickQuestions, recordAnswers, schedule, shouldImport, shuffle, stateOf,
-  type OldProgress, type OldStart, type Progress,
+  N, PASS, canUndo, info, lessonPrompt, nextTopic, pickQuestions, recordAnswers, schedule, shuffle, stateOf, type Progress,
 } from './logic';
 import { cloudStore, localStore, type Store } from './store';
 
@@ -74,7 +73,7 @@ function render() {
     }
     h += '</section>';
   }
-  h += `<section class="box"><h3 style="margin-top:0">RULES</h3><div>Mark a topic studied when you have learned it, then score ${PASS * 100}%+ in its quiz to mark it done (up to ${N} questions a try). Retention is a review-timing estimate, not a memory measurement. It halves every 14 days after the first pass. A pass on a later day doubles that time. A failed review refills the bar only to your score and halves that time. Your progress here is separate from the game: no embers, no leaderboard.</div><div style="margin-top:10px"><button data-a="backup">COPY BACKUP</button></div></section>`;
+  h += `<section class="box"><h3 style="margin-top:0">RULES</h3><div>Mark a topic studied when you have learned it, then score ${PASS * 100}%+ in its quiz to mark it done (up to ${N} questions a try). Retention is a review-timing estimate, not a memory measurement. It halves every 14 days after the first pass. A pass on a later day doubles that time. A failed review refills the bar only to your score and halves that time. Your progress here is separate from the game: no embers, no leaderboard.</div></section>`;
   $('#app').innerHTML = h;
   document.querySelectorAll<HTMLDetailsElement>('details[data-d]').forEach(d => d.ontoggle = () => d.open ? openSet.add(d.dataset.d!) : openSet.delete(d.dataset.d!));
 }
@@ -142,30 +141,6 @@ async function undoStudied(id: string) {
 
 function flash(text: string) { const m = $('#msg'); m.hidden = false; m.textContent = text; }
 
-// ---------- one-time import of the old claude.ai tracker (hidden: /tracker/?import) ----------
-function showImport() {
-  showDialog(`<h3 style="margin-top:0">IMPORT OLD PROGRESS</h3>
-    <p>Paste the import JSON: <code>{"start": {…}, "backup": {…}}</code>. It goes into the account you are signed in with. Topics that already have newer progress here are left alone, so running it twice is safe.</p>
-    <textarea id="imp" spellcheck="false"></textarea><p id="impmsg" class="dim"></p>
-    <div class="row between"><button data-a="close">CLOSE</button><button class="go" data-a="doimport">IMPORT</button></div>`);
-}
-
-async function doImport() {
-  const out = document.getElementById('impmsg')!;
-  let data: { start?: Record<string, OldStart>; backup?: Record<string, OldProgress> };
-  try { data = JSON.parse(($('#imp') as unknown as HTMLTextAreaElement).value); } catch { out.textContent = 'That is not valid JSON.'; return; }
-  if (!store) { out.textContent = 'The save file is unavailable.'; return; }
-  const rows = convertOld(data.start ?? {}, data.backup ?? {}, allTopics().map(t => t.id));
-  let wrote = 0, skipped = 0, failed = 0;
-  try { prog = await store.load(); } catch { out.textContent = 'Could not read your current progress, so nothing was imported.'; return; }
-  for (const r of rows) {
-    if (!shouldImport(prog[r.topicId], r)) { skipped++; continue; }
-    if (await persist(r)) wrote++; else failed++;
-  }
-  out.textContent = `Imported ${wrote} topic(s), left ${skipped} unchanged${failed ? `, ${failed} FAILED` : ''}.`;
-  render();
-}
-
 // ---------- events ----------
 document.addEventListener('click', e => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]');
@@ -184,9 +159,7 @@ document.addEventListener('click', e => {
   if (a === 'studied') void markStudied(id);
   if (a === 'undo') void undoStudied(id);
   if (a === 'prompt') { const t = topicById(id); void copy(lessonPrompt(t, prog[id]), 'LESSON PROMPT', 'Copied. Paste it into a new AI chat. Nothing changed here.'); }
-  if (a === 'backup') void copy(JSON.stringify(prog, null, 1), 'BACKUP', 'Copied your progress as JSON.');
   if (a === 'close') { Q = null; $<HTMLDialogElement>('#dlg').close(); }
-  if (a === 'doimport') void doImport();
   if (a === 'pick' && Q && Q.pick === null) {
     Q.pick = +b.dataset.k!;
     const it = Q.items[Q.n], right = it.opts[Q.pick] === it.q.options[0];
@@ -221,7 +194,6 @@ async function start() {
     loaded = true;
     m.hidden = true;
     render();
-    if (new URLSearchParams(location.search).has('import')) showImport();
   } catch (e) {
     console.error(e);
     loaded = false;

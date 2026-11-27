@@ -9,7 +9,7 @@ It is **separate from the game**: no embers, no leaderboard, nothing in the game
 | What | Where |
 |---|---|
 | Page | `client/tracker/index.html` (look and styles), `client/src/tracker/main.ts` (UI) |
-| Rules | `client/src/tracker/logic.ts` (states, `schedule()`, `info()`, `dueAt()`, question picking, import), tests in `logic.test.ts` |
+| Rules | `client/src/tracker/logic.ts` (states, `schedule()`, `info()`, `dueAt()`, question picking), tests in `logic.test.ts` |
 | Storage | `client/src/tracker/store.ts`: Supabase table `tracker_progress` when signed in; localStorage in local dev without Supabase settings |
 | Shared content | `client/src/tracker/data/topics.json` and `data/questions/<topic id>.json` (same for everyone, no user data) |
 | Database | `server/alembic/versions/0006_tracker_progress.py` (table + RLS policies); RLS test `server/tests/test_tracker_rls.py` |
@@ -53,10 +53,3 @@ where `user_id = auth.uid()`; `anon` has no rights at all. Every other table kee
 
 The table lives in its own schema, `study` (migration 0007). Supabase → Integrations → Data API must be **enabled**
 with **only `study`** in its exposed schemas, so the game's tables in `public` are never reachable from the browser.
-
-## One-time import from the old artifact
-
-Open `/tracker/?import` while signed in and paste `{"start": {...}, "backup": {...}}` (old DATA starting values and
-the old COPY BACKUP output). done → passed with history; ready → studied; progress → not studied. A topic is written
-only if it has no row yet or the import is newer, so running it twice changes nothing. Personal import files are
-named `*.local.json` and are git-ignored.

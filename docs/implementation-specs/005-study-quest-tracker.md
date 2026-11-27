@@ -1,6 +1,6 @@
 # 005: Study Quest tracker at /tracker
 
-Status: **building** (page, storage, import and game button built 2026-11-27; question batches in progress)
+Status: **building** (page, storage and game button built 2026-11-27; reminders and question batches in progress)
 
 ## Goal
 
@@ -19,7 +19,7 @@ progress in Supabase instead of the artifact's `window.claude` database. How it 
 - Study Quest button for every player: bottom-left corner (Admin sits next to it), the sign-in screen, the game
   picker and the menu. The game is saved (local and cloud) before leaving.
 - Service worker keeps the game and the tracker in separate cache entries.
-- Import of Stan's old progress through `/tracker/?import`; personal data never committed.
+- No import of the old artifact progress (Stan starts fresh, 2026-11-27); COPY BACKUP removed.
 
 ## Still to do
 
