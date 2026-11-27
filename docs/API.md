@@ -136,3 +136,8 @@ their half), `shadow` / `shadow_wait` / `shadow_result` / `shadow_done`, `struck
 
 Local testing: start the server with `DEV_AUTH=1` and open the game with `?coopdev=dev:<id>:<email>`. Never set
 `DEV_AUTH` on Render.
+
+## Study Quest tracker (not part of this API)
+
+The `/tracker` page does not call the FastAPI server. It reads and writes the `tracker_progress` table directly through
+Supabase with the player's own sign-in, protected by row-level security (migration 0006). See `docs/tracker.md`.

@@ -15,3 +15,4 @@ Rules:
 | 002 | [Fix: no invented echoes](002-fix-no-invented-echoes.md) | done (2026-11-23) | |
 | 003 | [Hearthwood: helping instead of fighting](003-hearthwood-helping.md) | done (2026-11-23) | "As built" at the end lists where the build differs |
 | 004 | [Hidden ways lead on, echoes, why-prompt, admin panel](004-hidden-ways-echoes-admin.md) | done (2026-11-24) | every choice question has its own `why` wrong reasons (2413/2413) |
+| 005 | [Study Quest tracker at /tracker](005-study-quest-tracker.md) | building | page, storage, import and button built; question batches in progress |

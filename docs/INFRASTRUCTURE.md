@@ -197,6 +197,7 @@ flowchart TB
 
 - **The pooler, not the direct address:** Render can't reach Supabase's direct database address, so the API connects through the **session pooler** (`aws-1-eu-central-1.pooler.supabase.com`).
 - **Row Level Security on, with no policies:** Supabase's own public REST API, which anyone holding the publishable key could call, can't read or write our tables. Only the server, which connects as the database owner, can.
+- **One exception, `tracker_progress`:** the Study Quest page (`/tracker`) reads and writes it straight through Supabase. Its policies let a signed-in player see and change only their own rows; signed-out visitors get nothing. See `docs/tracker.md`.
 - **Safe in the browser:** the **publishable key** and the **project URL** are designed to be public. The **database password** exists only in Render's `DATABASE_URL`. The **Google client secret** exists only in Supabase.
 
 ---

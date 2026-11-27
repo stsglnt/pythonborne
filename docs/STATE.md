@@ -48,6 +48,8 @@ Every field of `SaveState` (`client/src/game/state.ts`) is either **server-owned
 
 ## Notes
 
+- The Study Quest tracker (`/tracker`) keeps nothing in `SaveState`. Its progress is the Supabase table `tracker_progress`, owned by the player and written by the browser under RLS (`docs/tracker.md`).
+
 1. **Fights.** HP during a fight, damage and enemy HP live in the battle screen. In phase 3 the server deals out the questions, checks each answer and decides the fight's outcome, so a client can't simply report "I won".
 2. **Still written outside `game`.** These fields are bookkeeping around rewards. Each one becomes a server endpoint in phase 3. Moving them into `rules.ts` is the first step of that phase.
 

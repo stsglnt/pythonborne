@@ -20,12 +20,16 @@ All game rules that change progress or the economy go through `game` (`client/sr
 cd client
 npm install
 npm run dev        # http://localhost:5173
-npm run build      # dist/index.html, one self-contained file
+npm run build      # dist/index.html (the game) and dist/tracker/index.html (Study Quest), each one self-contained file
 npm run check      # validate content (needs python3)
 npm run test       # rule tests (vitest)
 npm run export     # regenerate ../server/content/public and ../server/content/private
 npm run typecheck
 ```
+
+## Study Quest tracker (/tracker)
+
+A separate study page: Python topics with links, MARK STUDIED, a quiz per topic and a retention bar for reviews. Open it with the 📜 Study Quest button (bottom-left, the sign-in screen, the game picker or the menu); the game is saved first. Same Google sign-in as the game. It never changes game progress or the leaderboard. Details: `docs/tracker.md`.
 
 ## Install as an app (PWA)
 
@@ -35,6 +39,7 @@ The live site can be installed like an app. Chrome or Edge on a computer: the in
 - The page is always fetched fresh first, so a new deploy reaches installed players on their next start. The saved copy is used only when the network fails. Sign-in, saves and the API always use the network.
 - Icons are pixel art drawn in code: `npx tsx scripts/make-icons.ts` writes `client/public/icons/`.
 - `npm run build` copies `public/` next to `dist/index.html`; the game itself is still one file.
+- The game (`/`) and the Study Quest page (`/tracker/`) are cached separately, so opening one never replaces the other's offline copy.
 - The service worker is registered only in production builds (the live site, or `npm run preview` on localhost), never in `npm run dev`.
 
 ## How the game works

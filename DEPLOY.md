@@ -33,7 +33,7 @@ There is no manual deploy step. A push to `phase-2` triggers both hosts through 
 
 | Host | Root dir | Build command | Start / output | Env vars |
 |---|---|---|---|---|
-| Cloudflare Pages | `client/` | `npm ci && npm run build` | publishes `dist/` | `NODE_VERSION=22`, `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (baked in at build time) |
+| Cloudflare Pages | `client/` | `npm ci && npm run build` (builds the game, then the Study Quest page into `dist/tracker/index.html`, served at `/tracker`) | publishes `dist/` | `NODE_VERSION=22`, `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (baked in at build time) |
 | Render | `server/` | `pip install -r requirements.txt` | `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT` | `PYTHON_VERSION=3.12.8`, `DATABASE_URL`, `SUPABASE_URL`, `CORS_ORIGINS`, `ADMIN_EMAILS` (read at startup) |
 
 Steps:
@@ -71,7 +71,7 @@ Where things live:
 |---|---|
 | Frontend env vars / deploy branch / rollback | Cloudflare → Workers & Pages → pythonborne → Settings (Variables, Builds) / Deployments → "Rollback" on an older one. Changing a `VITE_` var needs a new build (Retry deployment or push). |
 | API env vars / deploy branch / restart / rollback | Render → pythonborne-api → Environment / Settings → Build & Deploy / Manual Deploy / Events → "Rollback". Env changes restart the service. |
-| Who can sign in, redirect URLs | Supabase → Authentication → URL Configuration (Site URL `https://pythonborne.pages.dev`; redirect URLs include the live site and `http://localhost:5173`) |
+| Who can sign in, redirect URLs | Supabase → Authentication → URL Configuration (Site URL `https://pythonborne.pages.dev`; redirect URLs include the live site, `https://pythonborne.pages.dev/tracker/`, `http://localhost:5173` and `http://localhost:5173/tracker/`) |
 | Google provider (client ID/secret) | Supabase → Authentication → Sign In / Providers → Google |
 | Google OAuth client, consent screen, test users | Google Cloud → Google Auth Platform (Clients, Audience). The authorized redirect URI is `https://zlrtvhfbeuoskwksoqks.supabase.co/auth/v1/callback`. The consent screen is in **Testing**, so only listed test users can sign in until Stan publishes it. |
 | Database tables / data | Supabase → Table Editor or SQL Editor (read freely; ask before writing). Schema changes go through Alembic, never by hand. |
@@ -83,7 +83,7 @@ Where things live:
 1. Change `server/app/models.py`.
 2. Add a new migration in `server/alembic/versions/` (next number, e.g. `0003_<name>.py`; `alembic revision -m "..."` from `server/`, then write the upgrade/downgrade by hand or with `--autogenerate` against a local DB).
 3. Test locally (SQLite by default: `python -m pytest -q`), then push. Render runs `alembic upgrade head` on start.
-4. Never edit or delete a migration that has already been deployed. Postgres runs with Row Level Security on and no policies; keep it that way (only the server, connecting as owner, touches tables).
+4. Never edit or delete a migration that has already been deployed. Postgres runs with Row Level Security on and no policies; keep it that way (only the server, connecting as owner, touches tables). **One exception:** `tracker_progress` (migration 0006) has RLS policies so the Study Quest page can read and write a signed-in user's own rows straight through Supabase (`docs/tracker.md`). Don't add policies to any other table.
 
 The server reaches Postgres through Supabase's **session pooler** (`aws-1-eu-central-1.pooler.supabase.com:5432`), not the direct address.
 
