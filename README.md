@@ -282,6 +282,10 @@ A few camps in every region (every 4th camp from the third, `content/index.ts`) 
 
 Every region hides a small grove walled in by trees. One of those trees can be cut with the sword, and it looks exactly like the others (the Lantern of Coverage makes it glitter). The grove is covered by canopy until you cut your way in. Inside: 8 chests of facts and tips, and in the Cradle of Syntax an optional boss, **Pyrrhax, the Hidden Wyrm**: 8 expert-level Python gotchas (mutable defaults, late binding, `finally` overriding `return`, banker's rounding…). Beat it for Ashwing, a dragon you can fly. Groves are generated in `placeGrove()` in `src/world/map.ts`.
 
+## Where to today? (every start)
+
+Every time the game is opened, the game picker comes first: Pythonborne or Hearthwood (then the Python, Angular or Neon path), or the Study Quest tracker. The one played last is marked **Last played** with its level and land; Enter carries on with it. Choosing it just continues; choosing another switches, keeping every save. Badges: the Python and Angular paths are marked **Skills matrix** (their topics follow a real developer skills matrix); the Neon Path and Hearthwood are marked **Experimental** (a question may now and then miss the mark). It shows once per page load (`World.startPick`).
+
 ## The opening
 
 A new game starts with a short cinematic (`src/ui/cinematic.ts`): five painted scenes with words that appear line by line (the two kingdoms of the Web, the Thinking Engines awakening, frontend artisans called to backend duties, the nine lands, waking by the fire), then the title. Each scene moves on by itself; a tap or Enter goes to the next one sooner.

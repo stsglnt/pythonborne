@@ -179,6 +179,15 @@ function codeReadsFor(pool: Question[], exclude: Question[]): import('../content
   return [...own, ...py];
 }
 
+/** the "Where to today?" picker shows once per page load (scene restarts after a path switch don't ask again) */
+let startPicked = false;
+// small badges on the game and path cards
+const PILL = 'display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600;letter-spacing:.02em;margin-right:4px;';
+const MATRIX_PILL = PILL + 'background:rgba(111,200,120,.16);color:#8fdc98;border:1px solid rgba(111,200,120,.5);';
+const EXPERIMENTAL_PILL = PILL + 'background:rgba(240,170,70,.14);color:#f0b45a;border:1px solid rgba(240,170,70,.5);';
+const EXPERIMENTAL_PILL_LIGHT = PILL + 'background:#fbe9c8;color:#8a5a14;border:1px solid #e2b866;';
+const LAST_PILL = PILL + 'background:#e8c170;color:#1a1208;';
+
 export class World extends Phaser.Scene {
   s!: SaveState;
   cloud = false;
@@ -368,7 +377,8 @@ export class World extends Phaser.Scene {
 
     if (this.ghost) { /* the co-op layer shows "<host>'s world" */ }
     else if (this.observer) this.areaTitle('Observer', this.region.name);
-    else if (!this.s.seenIntro) this.intro();
+    else if (!this.s.seenIntro) { startPicked = true; this.intro(); }
+    else if (!startPicked && !data?.pathOpening && !data?.coopReturn) { startPicked = true; this.time.delayedCall(250, () => this.startPick()); }
     else if (data?.pathOpening && (this.s.path ?? 'python') === 'angular') this.time.delayedCall(300, () => this.guard(() => this.angularOpening()));
     else if (data?.pathOpening && this.s.path === 'forest') this.time.delayedCall(300, () => this.guard(() => this.forestOpening()));
     else if (data?.pathOpening && this.s.path === 'llm') this.time.delayedCall(300, () => this.guard(() => this.llmOpening()));
@@ -2220,26 +2230,47 @@ export class World extends Phaser.Scene {
    * The game picker: Pythonborne (the dark, hard souls-like with its three paths) or Hearthwood (the
    * cosy forest). Two games in one engine, each with its own saves. At a new game and from any fire.
    */
-  async choosePath(mode: 'new' | 'switch' = 'new'): Promise<PathId | null> {
+  /** every time the game is opened: choose what to play (or open the Study Quest tracker); the last one played is marked */
+  startPick() {
+    this.guard(async () => {
+      startPicked = true;
+      const cur = (this.s.path ?? 'python') as PathId;
+      const to = await this.choosePath('start');
+      if (to && to !== cur) this.walkPath(to, !this.s.paths?.[to]);
+    });
+  }
+
+  /** "Level 4 · The Starlit Athenaeum" for a path you have played, or '' */
+  pathProgress(id: string): string {
+    const st = (id === (this.s.path ?? 'python') ? this.s : this.s.paths?.[id]) as { level?: number; region?: string; seenIntro?: boolean } | undefined;
+    if (!st) return '';
+    const land = PATHS[id as PathId]?.find(r => r.id === st.region)?.name;
+    return [st.level ? `Level ${st.level}` : '', land ?? ''].filter(Boolean).join(' · ');
+  }
+
+  async choosePath(mode: 'new' | 'switch' | 'start' = 'new'): Promise<PathId | null> {
     const cur = (this.s.path ?? 'python') as PathId;
     for (;;) {
       const game = await this.chooseGame(mode);
       if (!game) return null;
       if (game === 'hearthwood') return mode === 'switch' && cur === 'forest' ? null : 'forest';
+      // (in 'start' mode the chosen game may be the one you were already playing: that just carries on)
       const p = await this.choosePythonbornePath(mode);
       if (p) return p;
       // Esc on the path list goes back to the game picker
     }
   }
 
-  chooseGame(mode: 'new' | 'switch'): Promise<'pythonborne' | 'hearthwood' | null> {
+  chooseGame(mode: 'new' | 'switch' | 'start'): Promise<'pythonborne' | 'hearthwood' | null> {
     return new Promise(resolve => {
       const cur = gameOf(this.s.path ?? 'python');
       const asleep = (g: string) => g === 'hearthwood' ? !!this.s.paths?.forest : ['python', 'angular', 'llm'].some(p => p !== (this.s.path ?? 'python') && this.s.paths?.[p]);
-      const tag = (g: 'pythonborne' | 'hearthwood') => mode === 'new' ? 'Begin' : g === cur ? (g === 'pythonborne' ? 'Choose another path' : 'You are here') : asleep(g) ? 'Resume where you left it' : 'Begin fresh';
+      const tag = (g: 'pythonborne' | 'hearthwood') => mode === 'new' ? 'Begin'
+        : mode === 'start' ? (g === cur ? `<span style="${LAST_PILL}">▶ Last played</span>${this.pathProgress(this.s.path ?? 'python') ? ' ' + esc(this.pathProgress(this.s.path ?? 'python')) : ''}` : asleep(g) ? 'Resume where you left it' : 'Begin fresh')
+        : g === cur ? (g === 'pythonborne' ? 'Choose another path' : 'You are here') : asleep(g) ? 'Resume where you left it' : 'Begin fresh';
       const el = layer(`<div class="panel game-pick" style="width:min(900px,96vw)">
-        <div class="title" style="text-align:center">${mode === 'new' ? 'Which tale will you walk?' : 'Visit the other tale'}</div>
-        <div class="subtitle" style="text-align:center">Two games, one journey of learning. Each keeps its own progress, and you can cross between them from the menu (Esc) or at any fire.</div>
+        <div class="title" style="text-align:center">${mode === 'new' ? 'Which tale will you walk?' : mode === 'start' ? 'Where to today?' : 'Visit the other tale'}</div>
+        <div class="subtitle" style="text-align:center">${mode === 'start' ? 'Pick up where you left off, try another tale, or open the Study Quest tracker. Each game keeps its own progress.' : 'Two games, one journey of learning. Each keeps its own progress, and you can cross between them from the menu (Esc) or at any fire.'}</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:10px">
           <button class="btn" data-g="pythonborne" style="text-align:left;white-space:normal;padding:0;overflow:hidden;background:#0e0b12;border-color:#5a4630;color:#e8e2d4">
             <div style="height:120px;background:radial-gradient(circle at 70% 30%, #e8c170 0 10px, rgba(232,193,112,.25) 11px 26px, transparent 27px), linear-gradient(#140c10, #3a1a14 70%, #6a2a18);position:relative">
@@ -2248,6 +2279,7 @@ export class World extends Phaser.Scene {
               <div style="font-family:Cinzel,Georgia,serif;font-size:24px;color:#e8c170;letter-spacing:.08em"><span class="kbd">1</span>PYTHONBORNE</div>
               <div class="meta" style="color:#9a93a8;margin:4px 0 8px">Dark, hard and unforgiving</div>
               <div style="font-size:13px;line-height:1.55;color:#e8e2d4">A souls-like of fog, bosses and dropped embers. Three paths: Python full-stack, Angular full-stack, and the Neon Path of AI engineering. You are meant to fall, and to rise better.</div>
+              <div style="margin-top:8px;font-size:12px;line-height:1.5"><span style="${MATRIX_PILL}">✓ Skills matrix</span> Python and Angular paths <span style="${EXPERIMENTAL_PILL}">⚗ Experimental</span> Neon Path</div>
               <div class="meta" style="margin-top:10px;color:#e8c170">${tag('pythonborne')}</div></div>
           </button>
           <button class="btn" data-g="hearthwood" style="text-align:left;white-space:normal;padding:0;overflow:hidden;background:#fcf8ee;border-color:#cdbb94;color:#3a2e24;border-radius:14px">
@@ -2258,6 +2290,7 @@ export class World extends Phaser.Scene {
               <div style="font-family:'Patrick Hand',Georgia,serif;font-size:30px;color:#4e6a26"><span class="kbd">2</span>Hearthwood</div>
               <div class="meta" style="color:#806e5a;margin:4px 0 8px">A cosy forest tale, gentle and light</div>
               <div style="font-size:13px;line-height:1.55">Walk as a little forest animal through four realms and become a software engineer: Python, React and Angular, databases and queues, Docker and Kubernetes, LLMs and AI tools. Help muddled creatures, befriend grumps, play shrine games, and find notes on code and on life. Nobody gets hurt here.</div>
+              <div style="margin-top:8px;font-size:12px;line-height:1.5"><span style="${EXPERIMENTAL_PILL_LIGHT}">⚗ Experimental</span> a question may now and then miss the mark</div>
               <div class="meta" style="margin-top:10px;color:#5e7a2e">${tag('hearthwood')}</div></div>
           </button>
         </div>
@@ -2268,6 +2301,7 @@ export class World extends Phaser.Scene {
         if (e.key === '1') { e.preventDefault(); done('pythonborne'); }
         else if (e.key === '2') { e.preventDefault(); done('hearthwood'); }
         else if (e.key === 'Escape' && mode === 'switch') { e.preventDefault(); done(null); }
+        else if (e.key === 'Enter' && mode === 'start') { e.preventDefault(); done(cur); }
       };
       window.addEventListener('keydown', onKey, true);
       el.querySelectorAll<HTMLButtonElement>('[data-g]').forEach(b => b.onclick = () => done(b.dataset.g as 'pythonborne' | 'hearthwood'));
@@ -2276,27 +2310,34 @@ export class World extends Phaser.Scene {
   }
 
   /** Pythonborne's path picker (Python, Angular, Neon) */
-  choosePythonbornePath(mode: 'new' | 'switch' = 'new'): Promise<PathId | null> {
+  choosePythonbornePath(mode: 'new' | 'switch' | 'start' = 'new'): Promise<PathId | null> {
     return new Promise(resolve => {
       const cur = this.s.path ?? 'python';
       const asleep = (id: string) => !!this.s.paths?.[id];
       const paths = [
         { id: 'python', name: 'The Python Path', sub: 'Full-stack, from an Angular developer\'s side of the road', text: 'Python from the first line to specialist depth, then FastAPI, SQL and NoSQL, testing, design, Docker and the cloud. Nine lands, one stack.', ready: true },
         { id: 'angular', name: 'The Angular Path', sub: 'Full-stack, from a Pythonista\'s side of the road', text: 'JavaScript to the bone, TypeScript, HTML and CSS, Angular, signals and RxJS, the network, testing and architecture. Eight lands of a lamplit, gothic city.', ready: true },
-        { id: 'llm', name: 'The Neon Path', sub: 'Becoming an AI engineer', text: 'How LLMs think and lie, prompting and coding with AI, context and retrieval, tools, agents and evals, then the machine itself and running it in production. Three districts of a rain-soaked neon city.', ready: true },
+        { id: 'llm', name: 'The Neon Path', experimental: true, sub: 'Becoming an AI engineer', text: 'How LLMs think and lie, prompting and coding with AI, context and retrieval, tools, agents and evals, then the machine itself and running it in production. Three districts of a rain-soaked neon city.', ready: true },
       ];
-      const state = (id: string) => mode === 'new' ? 'Begin' : id === cur ? 'You walk this path' : asleep(id) ? 'Resume where you left it' : 'Begin fresh';
+      const state = (id: string) => mode === 'new' ? 'Begin'
+        : mode === 'start' ? (id === cur ? `<span style="${LAST_PILL}">▶ Last played</span>` : asleep(id) ? 'Resume where you left it' : 'Begin fresh')
+        : id === cur ? 'You walk this path' : asleep(id) ? 'Resume where you left it' : 'Begin fresh';
+      const badge = (p: { experimental?: boolean }) => p.experimental
+        ? `<span style="${EXPERIMENTAL_PILL}">⚗ Experimental</span> <span class="meta">a question may now and then miss the mark</span>`
+        : `<span style="${MATRIX_PILL}">✓ Skills matrix</span> <span class="meta">topics follow a real developer skills matrix</span>`;
       const el = layer(`<div class="panel" style="width:min(860px,95vw)">
-        <div class="title">${mode === 'new' ? 'Choose your path' : 'Walk another path'}</div>
+        <div class="title">${mode === 'new' ? 'Choose your path' : mode === 'start' ? 'Which path today?' : 'Walk another path'}</div>
         <div class="subtitle">${mode === 'new' ? 'Every path is a full world of lands and enemies.' : 'Each path keeps its own progress: level, embers, gear and lands. Nothing carries over; only your looks travel with you.'} You can switch paths later at any campfire.</div>
         <div class="paths" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:14px">
           ${paths.map((p, i) => {
             const on = p.ready && !(mode === 'switch' && p.id === cur);
+            const progress = mode !== 'new' ? this.pathProgress(p.id) : '';
             return `<button class="btn path-card ${on ? 'primary' : ''}" data-p="${p.id}" ${on ? '' : 'disabled'} style="display:block;text-align:left;padding:14px;white-space:normal;line-height:1.5;${p.ready ? '' : 'opacity:.5'}">
             <div style="font-size:17px">${on ? `<span class="kbd">${i + 1}</span>` : ''}${esc(p.name)}</div>
             <div class="meta" style="margin:4px 0 8px">${esc(p.sub)}</div>
             <div style="font-size:13px">${esc(p.text)}</div>
-            <div class="meta" style="margin-top:10px">${p.ready ? `<span class="gold">${state(p.id)}</span>` : 'Coming soon'}</div>
+            <div style="margin-top:8px;font-size:12px;line-height:1.5">${badge(p)}</div>
+            <div class="meta" style="margin-top:10px">${p.ready ? `<span class="gold">${state(p.id)}</span>${progress ? ` · ${esc(progress)}` : ''}` : 'Coming soon'}</div>
           </button>`; }).join('')}
         </div>
         <div class="row" style="margin-top:14px"><button class="btn stay"><span class="kbd">Esc</span>Back</button></div></div>`);
@@ -2306,6 +2347,7 @@ export class World extends Phaser.Scene {
         if (paths[i]?.ready && !(mode === 'switch' && paths[i].id === cur)) { e.preventDefault(); done(paths[i].id as PathId); }
         else if (e.key === 'Escape') { e.preventDefault(); done(null); }
         else if (e.key === 'Enter' && mode === 'new') { e.preventDefault(); done('python'); }
+        else if (e.key === 'Enter' && mode === 'start' && cur !== 'forest') { e.preventDefault(); done(cur as PathId); }
       };
       window.addEventListener('keydown', onKey, true);
       el.querySelectorAll<HTMLButtonElement>('[data-p]').forEach(b => b.onclick = () => { if (!b.disabled) done(b.dataset.p as PathId); });
