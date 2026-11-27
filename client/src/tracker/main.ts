@@ -32,7 +32,8 @@ try { const v = JSON.parse(localStorage.getItem('sq-tab') || 'null'); if (TABS[v
 function renderNav() {
   const btn = (a: string, k: number, label: string, on: boolean) => `<button data-a="${a}" data-k="${k}" aria-pressed="${on}">${esc(label)}</button>`;
   const subs = TABS[tab][1];
-  $('#nav').innerHTML = `<div class="tabs">${TABS.map((t, k) => btn('tab', k, t[0].toUpperCase(), k === tab)).join('')}</div>${subs.length > 1 ? `<div class="tabs sub">${subs.map((n, k) => btn('sub', k, n, k === subTab)).join('')}</div>` : ''}`;
+  // sub-categories sit in an indented box hanging off the main tab bar, labelled with their main tab
+  $('#nav').innerHTML = `<div class="tabs main">${TABS.map((t, k) => btn('tab', k, t[0].toUpperCase(), k === tab)).join('')}</div>${subs.length > 1 ? `<div class="tabs sub" role="group" aria-label="${esc(TABS[tab][0])} sub-categories"><span class="subof">${esc(TABS[tab][0].toUpperCase())} ›</span>${subs.map((n, k) => btn('sub', k, n, k === subTab)).join('')}</div>` : ''}`;
 }
 
 // ---------- list ----------
