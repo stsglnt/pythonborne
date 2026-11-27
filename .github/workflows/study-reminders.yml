@@ -1,0 +1,22 @@
+# Study Quest review reminders: once an hour, ask the API to send the day's pushes (server/app/routers/reminders.py).
+# The API itself decides who gets one (once a day, from 9:00 local time, only when a topic is due).
+# Needs the repository secret CRON_SECRET (same value as CRON_SECRET on Render).
+name: Study reminders
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch: {}
+permissions: {}
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the reminder endpoint (the free server may need a minute to wake up)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "CRON_SECRET is not set yet: nothing to do"; exit 0; fi
+          curl -fsS --retry 3 --retry-delay 20 --max-time 120 -X POST \
+            -H "X-Cron-Secret: $CRON_SECRET" \
+            https://pythonborne-api.onrender.com/v1/internal/reminders
