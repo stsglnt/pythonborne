@@ -1,4 +1,4 @@
-"""Row-level security of study.tracker_progress (migrations 0006 and 0007), checked against a real Postgres.
+"""Row-level security of study.tracker_progress (migrations 0006-0008), checked against a real Postgres.
 
 Skipped unless TRACKER_PG_URL points at a Postgres you may create databases on, e.g.
     TRACKER_PG_URL=postgresql://localhost/postgres python -m pytest -q tests/test_tracker_rls.py
@@ -44,7 +44,7 @@ async def conns():
     import importlib.util
     path = os.path.join(os.path.dirname(__file__), "..", "alembic", "versions", "0006_tracker_progress.py")
     sql = []
-    for name in ("0006_tracker_progress", "0007_tracker_own_schema"):
+    for name in ("0006_tracker_progress", "0007_tracker_own_schema", "0008_study_push_subscriptions"):
         spec = importlib.util.spec_from_file_location(name, path.replace("0006_tracker_progress", name))
         m = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(m)
@@ -108,3 +108,16 @@ async def test_signed_out_visitors_get_nothing(conns):
         await anon.fetch("SELECT * FROM study.tracker_progress")
     with pytest.raises(asyncpg.InsufficientPrivilegeError):
         await anon.execute("INSERT INTO study.tracker_progress (user_id, topic_id) VALUES ($1, 'x')", A)
+
+
+async def test_push_subscriptions_are_private_too(conns):
+    owner, a, b, anon = conns
+    await a.execute("INSERT INTO study.push_subscriptions (endpoint, p256dh, auth, tz) VALUES ('https://push.example/a', 'k', 'x', 'Europe/Kyiv')")
+    assert len(await a.fetch("SELECT 1 FROM study.push_subscriptions")) == 1
+    assert len(await b.fetch("SELECT 1 FROM study.push_subscriptions")) == 0
+    with pytest.raises(asyncpg.InsufficientPrivilegeError):
+        await b.execute("INSERT INTO study.push_subscriptions (user_id, endpoint, p256dh, auth) VALUES ($1, 'https://push.example/b', 'k', 'x')", A)
+    assert await b.execute("DELETE FROM study.push_subscriptions") == "DELETE 0"
+    with pytest.raises(asyncpg.InsufficientPrivilegeError):
+        await anon.fetch("SELECT * FROM study.push_subscriptions")
+    assert len(await owner.fetch("SELECT 1 FROM study.push_subscriptions")) == 1

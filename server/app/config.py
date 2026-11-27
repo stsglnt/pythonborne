@@ -21,6 +21,12 @@ class Settings(BaseSettings):
     owner_email: str = "stsglnt@gmail.com"
     # local testing only: lets the co-op socket accept "dev:<id>:<email>" instead of a real token. Never set in production.
     dev_auth: bool = False
+    # Study Quest reminders (app/routers/reminders.py). The scheduled job must send this secret in X-Cron-Secret.
+    cron_secret: str = ""
+    # web push signing key (VAPID private key, base64url). Its public half is in client/src/tracker/push.ts.
+    vapid_private_key: str = ""
+    # who sends the pushes, as push services require (an https URL or mailto:)
+    vapid_subject: str = "https://pythonborne.pages.dev"
 
     @property
     def async_database_url(self) -> str:

@@ -53,3 +53,21 @@ self.addEventListener('fetch', event => {
     );
   }
 });
+
+// Study Quest review reminders (sent by the server's reminder job; see server/app/routers/reminders.py)
+self.addEventListener('push', event => {
+  let msg = { title: 'Study Quest', body: 'A topic is ready for review.', url: '/tracker/' };
+  try { msg = { ...msg, ...event.data.json() }; } catch { /* plain or empty push */ }
+  event.waitUntil(self.registration.showNotification(msg.title, {
+    body: msg.body, icon: '/icons/icon-192.png', badge: '/icons/favicon-32.png', tag: 'study-review', data: { url: msg.url },
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || '/tracker/', self.location.origin).href;
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const open = list.find(c => c.url.startsWith(url));
+    return open ? open.focus() : self.clients.openWindow(url);
+  }));
+});

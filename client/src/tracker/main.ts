@@ -6,6 +6,8 @@ import {
   N, PASS, canUndo, info, lessonPrompt, nextTopic, pickQuestions, recordAnswers, schedule, shuffle, stateOf, type Progress,
 } from './logic';
 import { cloudStore, localStore, type Store } from './store';
+import { REMIND_HOUR, disableReminders, enableReminders, remindersOn } from './push';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -13,6 +15,9 @@ const topicById = (id: string) => allTopics().find(t => t.id === id)!;
 const hasQuiz = (id: string) => (QUESTIONS[id]?.length ?? 0) > 0;
 
 let store: Store | null = null;
+/** signed in: the Supabase client and user id (for reminders) */
+let sbc: SupabaseClient | null = null;
+let uid = '';
 let prog: Record<string, Progress> = {};
 let loaded = false;
 /** topics with a save in flight (ignore double clicks on the same topic) */
@@ -73,7 +78,7 @@ function render() {
     }
     h += '</section>';
   }
-  h += `<section class="box"><h3 style="margin-top:0">RULES</h3><div>Mark a topic studied when you have learned it, then score ${PASS * 100}%+ in its quiz to mark it done (up to ${N} questions a try). Retention is a review-timing estimate, not a memory measurement. It halves every 14 days after the first pass. A pass on a later day doubles that time. A failed review refills the bar only to your score and halves that time. Your progress here is separate from the game: no embers, no leaderboard.</div></section>`;
+  h += `<section class="box"><h3 style="margin-top:0">RULES</h3><div>Mark a topic studied when you have learned it, then score ${PASS * 100}%+ in its quiz to mark it done (up to ${N} questions a try). Retention is a review-timing estimate, not a memory measurement. It halves every 14 days after the first pass. A pass on a later day doubles that time. A failed review refills the bar only to your score and halves that time. Your progress here is separate from the game: no embers, no leaderboard. Turn on REMINDERS (top) for one notification a day, from ${REMIND_HOUR}:00 your time, when a topic is due for review.</div></section>`;
   $('#app').innerHTML = h;
   document.querySelectorAll<HTMLDetailsElement>('details[data-d]').forEach(d => d.ontoggle = () => d.open ? openSet.add(d.dataset.d!) : openSet.delete(d.dataset.d!));
 }
@@ -141,6 +146,25 @@ async function undoStudied(id: string) {
 
 function flash(text: string) { const m = $('#msg'); m.hidden = false; m.textContent = text; }
 
+// ---------- reminders ----------
+async function renderBell() {
+  const el = $('#bell');
+  if (!sbc) { el.innerHTML = ''; return; }
+  const on = await remindersOn(sbc).catch(() => false);
+  el.innerHTML = `<button data-a="bell" data-on="${on}" title="One notification a day, from ${REMIND_HOUR}:00 your time, when a topic is due for review">${on ? '🔔 REMINDERS ON' : '🔕 REMINDERS OFF'}</button>`;
+}
+
+async function toggleBell(b: HTMLElement) {
+  if (!sbc) return;
+  b.setAttribute('disabled', '');
+  if (b.dataset.on === 'true') await disableReminders(sbc).catch(e => console.error(e));
+  else {
+    const problem = await enableReminders(sbc, uid).catch(e => { console.error(e); return 'Could not turn reminders on here.'; });
+    if (problem) showDialog(`<h3 style="margin-top:0">REMINDERS</h3><p>${esc(problem)}</p><button data-a="close">CLOSE</button>`);
+  }
+  await renderBell();
+}
+
 // ---------- events ----------
 document.addEventListener('click', e => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]');
@@ -152,6 +176,7 @@ document.addEventListener('click', e => {
     render(); $(`#nav [data-a="${a}"][data-k="${b.dataset.k}"]`)?.focus(); return;
   }
   if (a === 'game') { location.href = '/'; return; }
+  if (a === 'bell') { void toggleBell(b); return; }
   if (a === 'signin') { void signInWithGoogle(); return; }
   if (a === 'signout') { void supabase().then(sb => sb.auth.signOut()).then(() => location.reload()); return; }
   if ((a === 'quiz' || a === 'studied' || a === 'undo') && !loaded) { $('#msg').scrollIntoView(); return; }
@@ -185,7 +210,8 @@ async function start() {
       }
       $('#who').textContent = session.user.email ?? '';
       $('#topbtns').innerHTML = '<button data-a="signout">SIGN OUT</button>';
-      store = cloudStore(await supabase(), session.user.id);
+      sbc = await supabase(); uid = session.user.id;
+      store = cloudStore(sbc, uid);
     } else {
       store = localStore();
       $('#who').textContent = 'local mode: this browser only';
@@ -194,6 +220,7 @@ async function start() {
     loaded = true;
     m.hidden = true;
     render();
+    void renderBell();
   } catch (e) {
     console.error(e);
     loaded = false;

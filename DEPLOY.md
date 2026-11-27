@@ -34,7 +34,7 @@ There is no manual deploy step. A push to `phase-2` triggers both hosts through 
 | Host | Root dir | Build command | Start / output | Env vars |
 |---|---|---|---|---|
 | Cloudflare Pages | `client/` | `npm ci && npm run build` (builds the game, then the Study Quest page into `dist/tracker/index.html`, served at `/tracker`) | publishes `dist/` | `NODE_VERSION=22`, `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (baked in at build time) |
-| Render | `server/` | `pip install -r requirements.txt` | `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT` | `PYTHON_VERSION=3.12.8`, `DATABASE_URL`, `SUPABASE_URL`, `CORS_ORIGINS`, `ADMIN_EMAILS` (read at startup) |
+| Render | `server/` | `pip install -r requirements.txt` | `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT` | `PYTHON_VERSION=3.12.8`, `DATABASE_URL`, `SUPABASE_URL`, `CORS_ORIGINS`, `ADMIN_EMAILS`, `CRON_SECRET`, `VAPID_PRIVATE_KEY` (Study Quest reminders) (read at startup) |
 
 Steps:
 1. Run every check in `AGENTS.md` ("Before every commit"). All must pass.
@@ -76,6 +76,7 @@ Where things live:
 | Google OAuth client, consent screen, test users | Google Cloud → Google Auth Platform (Clients, Audience). The authorized redirect URI is `https://zlrtvhfbeuoskwksoqks.supabase.co/auth/v1/callback`. The consent screen is in **Testing**, so only listed test users can sign in until Stan publishes it. |
 | Data API (used only by the Study Quest page) | Supabase → Integrations → Data API: enabled, exposed schemas = `study` only (not `public`). |
 | Database tables / data | Supabase → Table Editor or SQL Editor (read freely; ask before writing). Schema changes go through Alembic, never by hand. |
+| Study Quest reminders | Render env `CRON_SECRET` + `VAPID_PRIVATE_KEY`; GitHub → repo Settings → Secrets and variables → Actions → `CRON_SECRET` (same value). The hourly job is GitHub → Actions → "Study reminders" (can be run by hand there). See `docs/tracker.md`. |
 | Admin accounts | Render env `ADMIN_EMAILS` (comma-separated) for observer mode and the one-shot button. Not set yet: confirm the address with Stan first. |
 | Admin panel (players, last sign-in) | Only for `OWNER_EMAIL` (optional Render env; defaults to `stsglnt@gmail.com` in `server/app/config.py`), signed in with Google. Nothing to set. |
 

@@ -50,7 +50,7 @@ server/   FastAPI + SQLAlchemy 2 (async) + Alembic + Supabase auth (JWT verified
 docs/     API.md (contract), STATE.md (who owns which SaveState field), implementation-specs/ (versioned build specs), INFRASTRUCTURE.md
 ```
 
-Hosting: GitHub push to `phase-2` → Cloudflare Pages builds `client/` (Node 22, bakes in `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) and Render builds `server/` (Python 3.12, `alembic upgrade head`, then uvicorn). Supabase project (Frankfurt) holds Postgres (via the session pooler) and Google sign-in. Postgres has RLS on with no policies, so only the server can touch tables, except `tracker_progress` (the Study Quest page writes a user's own rows through Supabase; see `docs/tracker.md`). Render env: `DATABASE_URL`, `SUPABASE_URL`, `CORS_ORIGINS`, `PYTHON_VERSION`, `ADMIN_EMAILS`. Stan set the accounts up himself; secrets are never pasted into chat.
+Hosting: GitHub push to `phase-2` → Cloudflare Pages builds `client/` (Node 22, bakes in `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) and Render builds `server/` (Python 3.12, `alembic upgrade head`, then uvicorn). Supabase project (Frankfurt) holds Postgres (via the session pooler) and Google sign-in. Postgres has RLS on with no policies, so only the server can touch tables, except `tracker_progress` (the Study Quest page writes a user's own rows through Supabase; see `docs/tracker.md`). Render env: `DATABASE_URL`, `SUPABASE_URL`, `CORS_ORIGINS`, `PYTHON_VERSION`, `ADMIN_EMAILS`, `CRON_SECRET`, `VAPID_PRIVATE_KEY`. Stan set the accounts up himself; secrets are never pasted into chat.
 
 ## Deploy
 
@@ -87,7 +87,7 @@ uvicorn app.main:app --reload   # local API; DEV_AUTH=1 allows dev tokens on the
 | Echoes | other players' recorded walks drift past as faint ghosts; a ghost runs beside you in the hidden cities (`world/echoes.ts`, `/v1/echoes`). Only real players' echoes, never invented ones (spec 002) | done |
 | Hearthwood helping | no fighting in Hearthwood: help sessions with task scenes, energy, slips, stars, the Burrow, cosy encounters and co-op words (spec 003) | done |
 | Hidden ways and admin (spec 004) | trials lead to the next land only (no spirit fights, no saving, treasure at the end), Rootway = quick travel between walked lands, echoes never repeat, why-prompt uses wrong reasons written per question (`why` field, being filled in), owner-only admin panel (players and last sign-in) | done |
-| Study Quest tracker (spec 005) | separate study page at `/tracker` (topics, mark studied, quizzes, retention), progress per user in Supabase with RLS, button in the game for everyone (`docs/tracker.md`) | live; reminders and question batches in progress |
+| Study Quest tracker (spec 005) | separate study page at `/tracker` (topics, mark studied, quizzes, retention), progress per user in Supabase with RLS, button in the game for everyone and daily review reminders by web push (`docs/tracker.md`) | live; question batches in progress |
 | Installable app (PWA) | manifest, pixel-art icons, network-first service worker (`client/public/`); install from the browser or Add to Home Screen | done |
 | **3** | **rules move to the server: port `rules.ts` to Python with mirrored pytest, `POST /claims`, `POST /fights` + server-checked answers, `RemoteGameService`, optional "import my local save"** | **next big step, not started** |
 | 4 | production polish: rate limits, GitHub Actions running tests before deploy, optional Sentry, publish the Google consent screen (Stan does that click) | later |

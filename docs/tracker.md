@@ -15,6 +15,7 @@ It is **separate from the game**: no embers, no leaderboard, nothing in the game
 | Database | `server/alembic/versions/0006_tracker_progress.py` (table + RLS policies); RLS test `server/tests/test_tracker_rls.py` |
 | Build | `client/vite.tracker.config.ts` builds `dist/tracker/index.html` after the game (`npm run build` runs both) |
 | Game button | `client/src/ui/studyLink.ts`: corner button (next to Admin), sign-in screen, game picker, menu |
+| Reminders | `client/src/tracker/push.ts`, `server/app/routers/reminders.py`, migration 0008, `.github/workflows/study-reminders.yml` |
 
 The page imports no Phaser and no game code. It shares only `platform.ts` (the Supabase client), so a player
 signed into the game is signed in here too (same origin, same stored session). Signed-out visitors get the same
@@ -53,3 +54,18 @@ where `user_id = auth.uid()`; `anon` has no rights at all. Every other table kee
 
 The table lives in its own schema, `study` (migration 0007). Supabase → Integrations → Data API must be **enabled**
 with **only `study`** in its exposed schemas, so the game's tables in `public` are never reachable from the browser.
+
+## Review reminders (web push)
+
+- REMINDERS ON/OFF (top of the page, signed in only) asks for notification permission and stores this browser's push
+  subscription in `study.push_subscriptions` (RLS: own rows only), with the browser's time zone.
+  On iPhone and iPad it works only in the installed app (Add to Home Screen).
+- Every hour a GitHub Actions workflow (`.github/workflows/study-reminders.yml`) calls `POST /v1/internal/reminders`
+  with `X-Cron-Secret`. The server (`server/app/routers/reminders.py`) sends **at most one push a day**, from 9:00 local
+  time (until 21:00), only if a passed topic's `due_at` has passed. The push opens `/tracker/`.
+- Why a server endpoint: sending web push needs the VAPID private key (a secret) and a scheduler; a page can do neither.
+- Keys: the VAPID public key is in `client/src/tracker/push.ts`; the private key is `VAPID_PRIVATE_KEY` on Render.
+  `CRON_SECRET` is on Render and in the GitHub repo's Actions secrets. Subscriptions a push service reports as gone
+  (404/410) are deleted.
+- The service worker (`client/public/sw.js`) shows the notification and opens or focuses the tracker on click.
+

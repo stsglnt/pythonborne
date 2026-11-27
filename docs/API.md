@@ -137,7 +137,11 @@ their half), `shadow` / `shadow_wait` / `shadow_result` / `shadow_done`, `struck
 Local testing: start the server with `DEV_AUTH=1` and open the game with `?coopdev=dev:<id>:<email>`. Never set
 `DEV_AUTH` on Render.
 
-## Study Quest tracker (not part of this API)
+## Study Quest tracker (not part of this API, except the reminder job)
 
 The `/tracker` page does not call the FastAPI server. It reads and writes the `tracker_progress` table directly through
 Supabase with the player's own sign-in, protected by row-level security (migration 0006). See `docs/tracker.md`.
+
+`POST /v1/internal/reminders` (no user token; header `X-Cron-Secret` must equal `CRON_SECRET`, else 403): called hourly by
+GitHub Actions. Sends the day's review reminders and returns `{ok, checked, sent, dropped, failed}`, or
+`{ok: false, reason}` when `VAPID_PRIVATE_KEY` is missing.

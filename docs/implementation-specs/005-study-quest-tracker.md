@@ -21,7 +21,10 @@ progress in Supabase instead of the artifact's `window.claude` database. How it 
 - Service worker keeps the game and the tracker in separate cache entries.
 - No import of the old artifact progress (Stan starts fresh, 2026-11-27); COPY BACKUP removed.
 
+- Reminders: web push, at most one a day from 9:00 local time when a topic is due; hourly GitHub Actions job calls
+  `POST /v1/internal/reminders` (needs the VAPID secret, so it can't run in the browser).
+
 ## Still to do
 
 - Question batches for the remaining topics (report per batch).
-- Push reminders based on `due_at` (later, out of scope).
+
