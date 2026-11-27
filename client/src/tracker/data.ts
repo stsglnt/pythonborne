@@ -5,7 +5,7 @@ import topicsJson from './data/topics.json';
 export interface Topic { id: string; level: string; name: string; sub: string[]; links: string[] }
 export interface Subject { id: string; name: string; levels: string[]; topics: Topic[] }
 /** one quiz question; options[0] is the correct answer (shuffled when shown) */
-export interface Question { id: string; q: string; code?: string; options: string[]; explain: string; run?: boolean | string }
+export interface Question { id: string; q: string; code?: string; options: string[]; explain: string; run?: boolean | string; from?: string }
 
 export const SUBJECTS: Subject[] = topicsJson.subjects;
 export const allTopics = (): Topic[] => SUBJECTS.flatMap(s => s.topics);

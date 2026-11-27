@@ -1,0 +1,6 @@
+[
+  {"id": "custom-context-manager-01", "q": "With @contextmanager, where does the setup code go?", "options": ["Before the yield (cleanup after it, ideally in finally)", "After the yield", "In a separate __enter__ function", "In __init__"], "explain": "The value you yield is what as binds to.", "from": "pb:dp-ctx.c1"},
+  {"id": "custom-context-manager-02", "q": "What does __exit__ receive?", "options": ["exc_type, exc_value, traceback (all None if no exception)", "The object being managed", "Nothing", "Only the return value"], "explain": "Returning True from __exit__ suppresses the exception.", "from": "pb:dp-ctx.c2"},
+  {"id": "custom-context-manager-03", "q": "Ignore a missing file when deleting it, the tidy way:", "options": ["with contextlib.suppress(FileNotFoundError): os.remove(p)", "try: os.remove(p) except: pass", "if os.remove(p): pass", "os.remove(p, ignore=True)"], "explain": "suppress swallows only the exceptions you list.", "from": "pb:dp-ctx.c3"},
+  {"id": "custom-context-manager-04", "q": "You need to open a variable number of files safely. Use:", "options": ["contextlib.ExitStack", "A global list and atexit", "Nested with statements written by hand", "threading.Lock"], "explain": "ExitStack.enter_context() registers each manager, and all are closed in reverse order.", "from": "pb:dp-ctx.c8"}
+]

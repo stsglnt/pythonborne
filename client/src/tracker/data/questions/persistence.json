@@ -1,0 +1,4 @@
+[
+  {"id": "persistence-01", "q": "Why never pickle.load data from an untrusted source?", "options": ["Unpickling can execute arbitrary code", "It only works for ints", "It corrupts files", "It's slow"], "explain": "For data exchange use JSON. Pickle is only for data you produced yourself.", "from": "pb:dp-tools.x5"},
+  {"id": "persistence-02", "q": "Which is a persistent dict-like store in the stdlib?", "options": ["shelve", "functools.cache", "collections.ChainMap", "array"], "explain": "shelve stores pickled values by key. sqlite3 gives you a full SQL database with no server.", "from": "pb:dp-tools.x6"}
+]

@@ -1,0 +1,5 @@
+[
+  {"id": "context-managers-01", "q": "What does with open(\"f.txt\") as f: guarantee?", "options": ["The file is closed when the block exits, even on an exception", "Writes are atomic", "The file is locked", "The file exists"], "explain": "File objects are context managers. __exit__ calls close().", "from": "pb:ex8"},
+  {"id": "context-managers-02", "q": "Open two files in one statement:", "options": ["with open(\"a\") as a, open(\"b\") as b:", "with open(\"a\") and open(\"b\"):", "with open(\"a\", \"b\") as a, b:", "with [open(\"a\"), open(\"b\")]:"], "explain": "Multiple context managers can share one with. Parentheses around them are allowed since 3.10.", "from": "pb:ex13"},
+  {"id": "context-managers-03", "q": "Spot the bug.", "code": "def read_config(path):\n    f = open(path)\n    data = parse(f.read())\n    f.close()\n    return data", "options": ["If parse() raises, the file is never closed; use with open(path) as f:", "open() needs mode=\"r\"", "return must come before close()", "f.read() returns bytes"], "explain": "A with block closes the file on any exit path. Also consider encoding=\"utf-8\".", "from": "pb:h11"}
+]

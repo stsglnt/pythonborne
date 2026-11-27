@@ -1,0 +1,4 @@
+[
+  {"id": "debugging-pdb-01", "q": "Drop into the debugger at a line (3.7+):", "options": ["breakpoint()", "import debugger", "debug()", "pdb.stop()"], "explain": "It calls pdb.set_trace() by default. PYTHONBREAKPOINT=0 disables it.", "from": "pb:dp-tools.x3"},
+  {"id": "debugging-pdb-02", "q": "In pdb, which command steps INTO a function call?", "options": ["s (step)", "q (quit)", "c (continue)", "n (next)"], "explain": "n runs the next line without entering calls, p expr prints, l lists source, w shows the stack.", "from": "pb:dp-tools.x4"}
+]

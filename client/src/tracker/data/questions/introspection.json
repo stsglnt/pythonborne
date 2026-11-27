@@ -1,0 +1,5 @@
+[
+  {"id": "introspection-01", "q": "Why prefer isinstance(x, Base) over type(x) == Base?", "options": ["isinstance respects inheritance (subclasses count)", "type() is deprecated", "They are identical", "isinstance is the only one that works on ints"], "explain": "type(x) == Base is False for subclasses, which breaks polymorphism.", "from": "pb:dp-obj.o1"},
+  {"id": "introspection-02", "q": "Read an attribute by name with a fallback:", "options": ["getattr(obj, \"name\", None)", "obj[\"name\"]", "obj.get(\"name\")", "vars(obj).name"], "explain": "getattr/setattr/hasattr work with attribute names as strings.", "from": "pb:dp-obj.o2"},
+  {"id": "introspection-03", "q": "What is printed?", "code": "class A:\n    x = 1\n\na = A()\nprint(a.__dict__, \"x\" in dir(a))", "options": ["{} True", "{} False", "AttributeError", "{'x': 1} True"], "explain": "x lives on the class, not in the instance __dict__, but dir() lists class attributes too.", "run": true, "from": "pb:dp-obj.o6"}
+]

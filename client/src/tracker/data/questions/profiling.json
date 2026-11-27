@@ -1,0 +1,4 @@
+[
+  {"id": "profiling-01", "q": "Quickly compare the speed of two one-liners:", "options": ["python -m timeit \"sum(range(1000))\"", "time.sleep()", "print(time.time()) twice", "cProfile.run on each file"], "explain": "timeit runs the snippet many times and reports the best timing.", "from": "pb:dp-tools.x7"},
+  {"id": "profiling-02", "q": "Find which functions eat the time in a slow script:", "options": ["python -m cProfile -s cumtime app.py", "python -m timeit app.py", "python -O app.py", "pip profile app.py"], "explain": "cProfile reports calls and timings per function. snakeviz can visualize the output.", "from": "pb:dp-tools.x8"}
+]

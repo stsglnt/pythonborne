@@ -1,0 +1,4 @@
+[
+  {"id": "argparse-01", "q": "Add a boolean --verbose flag with argparse:", "options": ["parser.add_argument(\"--verbose\", action=\"store_true\")", "parser.add_flag(\"verbose\")", "parser.add_argument(\"verbose\", type=bool)", "sys.argv.append(\"--verbose\")"], "explain": "store_true sets args.verbose to True when the flag is present.", "from": "pb:dp-tools.x1"},
+  {"id": "argparse-02", "q": "In argparse, what makes filename positional and --limit optional?", "options": ["Names without leading dashes are positional; dashed names are options", "Both are always required", "The type argument", "The order you add them"], "explain": "type=int converts values; default= sets fallbacks.", "from": "pb:dp-tools.x2"}
+]
