@@ -51,6 +51,9 @@ Its row-level security policies allow a signed-in user (`authenticated`) to sele
 where `user_id = auth.uid()`; `anon` has no rights at all. Every other table keeps RLS on with no policies (server only).
 `user_id` references `auth.users` and is deleted with the account.
 
+The table lives in its own schema, `study` (migration 0007). Supabase → Integrations → Data API must be **enabled**
+with **only `study`** in its exposed schemas, so the game's tables in `public` are never reachable from the browser.
+
 ## One-time import from the old artifact
 
 Open `/tracker/?import` while signed in and paste `{"start": {...}, "backup": {...}}` (old DATA starting values and

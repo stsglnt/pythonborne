@@ -1,6 +1,6 @@
 // Where the tracker keeps each user's progress.
 //  - signed in (deployed site): the Supabase table tracker_progress, read and written straight from the browser.
-//    Row-level security lets a user touch only rows where user_id is their own id (migration 0006).
+//    Row-level security lets a user touch only rows where user_id is their own id (migrations 0006, 0007).
 //  - local dev without Supabase settings: this browser's localStorage, so the page can be tried offline.
 // The game's save, embers and leaderboard are never touched from here.
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -13,6 +13,8 @@ export interface Store {
   remove(topicId: string): Promise<void>;
 }
 
+// its own schema, so Supabase's Data API exposes only "study" and never the game's tables in "public" (migration 0007)
+const SCHEMA = 'study';
 const TABLE = 'tracker_progress';
 
 interface Row {
@@ -38,16 +40,16 @@ export function cloudStore(sb: SupabaseClient, userId: string): Store {
   return {
     kind: 'cloud',
     async load() {
-      const { data, error } = await sb.from(TABLE).select('*');
+      const { data, error } = await sb.schema(SCHEMA).from(TABLE).select('*');
       if (error) throw error;
       return Object.fromEntries((data as Row[]).map(r => [r.topic_id, fromRow(r)]));
     },
     async save(p) {
-      const { error } = await sb.from(TABLE).upsert(toRow(p, userId), { onConflict: 'user_id,topic_id' });
+      const { error } = await sb.schema(SCHEMA).from(TABLE).upsert(toRow(p, userId), { onConflict: 'user_id,topic_id' });
       if (error) throw error;
     },
     async remove(topicId) {
-      const { error } = await sb.from(TABLE).delete().eq('topic_id', topicId);
+      const { error } = await sb.schema(SCHEMA).from(TABLE).delete().eq('topic_id', topicId);
       if (error) throw error;
     },
   };

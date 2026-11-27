@@ -74,6 +74,7 @@ Where things live:
 | Who can sign in, redirect URLs | Supabase → Authentication → URL Configuration (Site URL `https://pythonborne.pages.dev`; redirect URLs include the live site, `https://pythonborne.pages.dev/tracker/`, `http://localhost:5173` and `http://localhost:5173/tracker/`) |
 | Google provider (client ID/secret) | Supabase → Authentication → Sign In / Providers → Google |
 | Google OAuth client, consent screen, test users | Google Cloud → Google Auth Platform (Clients, Audience). The authorized redirect URI is `https://zlrtvhfbeuoskwksoqks.supabase.co/auth/v1/callback`. The consent screen is in **Testing**, so only listed test users can sign in until Stan publishes it. |
+| Data API (used only by the Study Quest page) | Supabase → Integrations → Data API: enabled, exposed schemas = `study` only (not `public`). |
 | Database tables / data | Supabase → Table Editor or SQL Editor (read freely; ask before writing). Schema changes go through Alembic, never by hand. |
 | Admin accounts | Render env `ADMIN_EMAILS` (comma-separated) for observer mode and the one-shot button. Not set yet: confirm the address with Stan first. |
 | Admin panel (players, last sign-in) | Only for `OWNER_EMAIL` (optional Render env; defaults to `stsglnt@gmail.com` in `server/app/config.py`), signed in with Google. Nothing to set. |
@@ -83,7 +84,7 @@ Where things live:
 1. Change `server/app/models.py`.
 2. Add a new migration in `server/alembic/versions/` (next number, e.g. `0003_<name>.py`; `alembic revision -m "..."` from `server/`, then write the upgrade/downgrade by hand or with `--autogenerate` against a local DB).
 3. Test locally (SQLite by default: `python -m pytest -q`), then push. Render runs `alembic upgrade head` on start.
-4. Never edit or delete a migration that has already been deployed. Postgres runs with Row Level Security on and no policies; keep it that way (only the server, connecting as owner, touches tables). **One exception:** `tracker_progress` (migration 0006) has RLS policies so the Study Quest page can read and write a signed-in user's own rows straight through Supabase (`docs/tracker.md`). Don't add policies to any other table.
+4. Never edit or delete a migration that has already been deployed. Postgres runs with Row Level Security on and no policies; keep it that way (only the server, connecting as owner, touches tables). **One exception:** `study.tracker_progress` (migrations 0006, 0007) has RLS policies so the Study Quest page can read and write a signed-in user's own rows straight through Supabase (`docs/tracker.md`). Don't add policies to any other table.
 
 The server reaches Postgres through Supabase's **session pooler** (`aws-1-eu-central-1.pooler.supabase.com:5432`), not the direct address.
 

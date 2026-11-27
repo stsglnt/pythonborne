@@ -1,4 +1,4 @@
-"""Row-level security of tracker_progress (migration 0006), checked against a real Postgres.
+"""Row-level security of study.tracker_progress (migrations 0006 and 0007), checked against a real Postgres.
 
 Skipped unless TRACKER_PG_URL points at a Postgres you may create databases on, e.g.
     TRACKER_PG_URL=postgresql://localhost/postgres python -m pytest -q tests/test_tracker_rls.py
@@ -43,17 +43,20 @@ async def conns():
     # alembic/versions is not a package, so load the migration file by path
     import importlib.util
     path = os.path.join(os.path.dirname(__file__), "..", "alembic", "versions", "0006_tracker_progress.py")
-    spec = importlib.util.spec_from_file_location("m0006", path)
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
+    sql = []
+    for name in ("0006_tracker_progress", "0007_tracker_own_schema"):
+        spec = importlib.util.spec_from_file_location(name, path.replace("0006_tracker_progress", name))
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        sql += m.UPGRADE_SQL
 
     admin = await asyncpg.connect(URL)
     await admin.execute(f"DROP DATABASE IF EXISTS {DB}")
     await admin.execute(f"CREATE DATABASE {DB}")
     base = URL.rsplit("/", 1)[0]
     owner = await asyncpg.connect(f"{base}/{DB}")
-    for sql in SUPABASE_STANDIN + m.UPGRADE_SQL:
-        await owner.execute(sql)
+    for q in SUPABASE_STANDIN + sql:
+        await owner.execute(q)
     await owner.execute("INSERT INTO auth.users VALUES ($1), ($2)", A, B)
     a = await asyncpg.connect(f"{base}/{DB}")
     b = await asyncpg.connect(f"{base}/{DB}")
@@ -71,37 +74,37 @@ async def conns():
 async def test_each_user_sees_and_changes_only_their_own_rows(conns):
     owner, a, b, anon = conns
     # user_id defaults to the caller
-    await a.execute("INSERT INTO tracker_progress (topic_id, studied_at) VALUES ('zen', now())")
-    await b.execute("INSERT INTO tracker_progress (user_id, topic_id, studied_at) VALUES ($1, 'zen', now())", B)
-    assert [str(r["user_id"]) for r in await a.fetch("SELECT user_id FROM tracker_progress")] == [A]
-    assert [str(r["user_id"]) for r in await b.fetch("SELECT user_id FROM tracker_progress")] == [B]
+    await a.execute("INSERT INTO study.tracker_progress (topic_id, studied_at) VALUES ('zen', now())")
+    await b.execute("INSERT INTO study.tracker_progress (user_id, topic_id, studied_at) VALUES ($1, 'zen', now())", B)
+    assert [str(r["user_id"]) for r in await a.fetch("SELECT user_id FROM study.tracker_progress")] == [A]
+    assert [str(r["user_id"]) for r in await b.fetch("SELECT user_id FROM study.tracker_progress")] == [B]
 
     # A can't write a row for B
     with pytest.raises(asyncpg.InsufficientPrivilegeError):
-        await a.execute("INSERT INTO tracker_progress (user_id, topic_id) VALUES ($1, 'exceptions')", B)
+        await a.execute("INSERT INTO study.tracker_progress (user_id, topic_id) VALUES ($1, 'exceptions')", B)
     # A's update / delete of B's row touches nothing
-    assert await a.execute("UPDATE tracker_progress SET refill = 1 WHERE user_id = $1", B) == "UPDATE 0"
-    assert await a.execute("DELETE FROM tracker_progress WHERE user_id = $1", B) == "DELETE 0"
+    assert await a.execute("UPDATE study.tracker_progress SET refill = 1 WHERE user_id = $1", B) == "UPDATE 0"
+    assert await a.execute("DELETE FROM study.tracker_progress WHERE user_id = $1", B) == "DELETE 0"
     # A can't hand their row to B
     with pytest.raises(asyncpg.InsufficientPrivilegeError):
-        await a.execute("UPDATE tracker_progress SET user_id = $1 WHERE topic_id = 'zen'", B)
+        await a.execute("UPDATE study.tracker_progress SET user_id = $1 WHERE topic_id = 'zen'", B)
     # upsert over B's key is refused too
     with pytest.raises(asyncpg.InsufficientPrivilegeError):
-        await a.execute("INSERT INTO tracker_progress (user_id, topic_id) VALUES ($1, 'zen') ON CONFLICT (user_id, topic_id) DO UPDATE SET refill = 1", B)
+        await a.execute("INSERT INTO study.tracker_progress (user_id, topic_id) VALUES ($1, 'zen') ON CONFLICT (user_id, topic_id) DO UPDATE SET refill = 1", B)
 
-    rows = await owner.fetch("SELECT user_id, refill FROM tracker_progress ORDER BY user_id")
+    rows = await owner.fetch("SELECT user_id, refill FROM study.tracker_progress ORDER BY user_id")
     assert len(rows) == 2 and all(r["refill"] is None for r in rows)
 
     # A can change and delete their own row
-    assert await a.execute("UPDATE tracker_progress SET refill = 100 WHERE topic_id = 'zen'") == "UPDATE 1"
-    assert await a.execute("DELETE FROM tracker_progress WHERE topic_id = 'zen'") == "DELETE 1"
-    assert len(await b.fetch("SELECT 1 FROM tracker_progress")) == 1
+    assert await a.execute("UPDATE study.tracker_progress SET refill = 100 WHERE topic_id = 'zen'") == "UPDATE 1"
+    assert await a.execute("DELETE FROM study.tracker_progress WHERE topic_id = 'zen'") == "DELETE 1"
+    assert len(await b.fetch("SELECT 1 FROM study.tracker_progress")) == 1
 
 
 async def test_signed_out_visitors_get_nothing(conns):
     owner, a, b, anon = conns
-    await a.execute("INSERT INTO tracker_progress (topic_id) VALUES ('zen')")
+    await a.execute("INSERT INTO study.tracker_progress (topic_id) VALUES ('zen')")
     with pytest.raises(asyncpg.InsufficientPrivilegeError):
-        await anon.fetch("SELECT * FROM tracker_progress")
+        await anon.fetch("SELECT * FROM study.tracker_progress")
     with pytest.raises(asyncpg.InsufficientPrivilegeError):
-        await anon.execute("INSERT INTO tracker_progress (user_id, topic_id) VALUES ($1, 'x')", A)
+        await anon.execute("INSERT INTO study.tracker_progress (user_id, topic_id) VALUES ($1, 'x')", A)
