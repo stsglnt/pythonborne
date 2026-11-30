@@ -1,4 +1,4 @@
-import { regions, ALL_REGIONS, PATHS, type PathId } from '../content';
+import { regions, MANIFEST, PATH_IDS, type PathId } from '../content';
 
 export interface PhantomEntry { box: number; due: number; misses: number }
 
@@ -111,7 +111,7 @@ export const ENTRY_CAMPFIRE = { x: 7, y: 26 };
 export const campfireOf = (regionId: string) => (regionId === 'python-core' ? CAMPFIRE : ENTRY_CAMPFIRE);
 
 export function freshState(path: PathId = 'python'): SaveState {
-  const first = PATHS[path]?.[0]?.id ?? 'python-core';
+  const first = MANIFEST[path]?.[0]?.id ?? 'python-core';
   const fire = campfireOf(first);
   return {
     path,
@@ -148,7 +148,7 @@ export const rankTitle = (lands: number, path: string = 'python') => {
 // ---------- charms and amulets ----------
 // You start able to wear one charm and one amulet. Every great enemy (a land's main boss) you fell
 // grants one more slot, and you choose whether it holds a charm or an amulet.
-export const MAIN_BOSSES = ALL_REGIONS.flatMap(r => r.bosses.filter(b => !b.field && !b.hidden).map(b => b.id));
+export const MAIN_BOSSES = PATH_IDS.flatMap(p => MANIFEST[p].flatMap(r => r.bosses));
 const picks = (s: SaveState, k: 'charm' | 'amulet') => Object.values(s.slotPicks ?? {}).filter(v => v === k).length;
 export const charmSlots = (s: SaveState) => 1 + picks(s, 'charm');
 export const amuletSlots = (s: SaveState) => 1 + picks(s, 'amulet');

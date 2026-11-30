@@ -3,9 +3,6 @@
 // distributed systems, engineering practice, LLM systems). Convention as everywhere: option 0 is right.
 import type { Question } from './types';
 import { mc, hard } from './dsl';
-import { ANGULAR_SECRETS } from './angular/secrets';
-import { LLM_SECRETS } from './llm/secrets';
-import { FOREST_SECRETS } from './forest/secrets';
 
 export type TrialMode = 'runner' | 'flyer' | 'climber' | 'platform';
 export interface SecretPlace {
@@ -25,7 +22,8 @@ export interface SecretPlace {
 
 const Q = (p: string, list: Question[]) => list.map(q => ({ ...q, id: `${p}.${q.id}` }));
 
-export const SECRET_PLACES: SecretPlace[] = [
+/** the Python path's hidden places (each path's list is loaded with that path; the full registry is in content/index.ts) */
+export const PY_SECRETS: SecretPlace[] = [
   {
     region: 'deep-python', door: 'A door of pages', doorLine: 'Behind the shelf, a stair of books climbs into the dark.',
     trial: { mode: 'climber', name: 'The Endless Stacks', line: 'Books drift upward like leaves in a warm wind. Climb them. Do not look down.', theme: 'stacks' },
@@ -267,8 +265,3 @@ export const SECRET_PLACES: SecretPlace[] = [
     ]),
   },
 ];
-
-SECRET_PLACES.push(...ANGULAR_SECRETS, ...LLM_SECRETS, ...FOREST_SECRETS);
-
-export const secretFor = (regionId: string) => SECRET_PLACES.find(p => p.region === regionId);
-export const SECRET_BOSS_IDS = SECRET_PLACES.map(p => p.boss.id);

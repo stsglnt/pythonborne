@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "check": "tsx scripts/check-content.ts && tsx scripts/check-tracker.ts",
-    "export": "tsx scripts/export-content.ts",
+    "export": "tsx scripts/export-content.ts && tsx scripts/make-manifest.ts",
     "test": "vitest run"
   },
   "keywords": [],

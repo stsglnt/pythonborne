@@ -1,16 +1,16 @@
 // Validates content: unique question ids, answer indexes in range, and that every Forge
 // solution passes its own tests (and the starter code does not). Needs python3 on PATH.
 // Run: npm run check
-import { ALL_REGIONS as regions, pathOfRegion } from '../src/content/index.ts';
+import { ALL_REGIONS as regions, pathOfRegion, SECRET_PLACES, BRUTAL, loadAllPaths } from '../src/content/index.ts';
 import { OW_QS, OW_HARD } from '../src/content/angular/oldward.ts';
 import { LEGACY_QS, LEGACY_HARD, LEGACY_WRITES } from '../src/content/legacy.ts';
-import { SECRET_PLACES } from '../src/content/secrets.ts';
-import { BRUTAL, BRUTAL_VERIFY } from '../src/content/brutal.ts';
+import { BRUTAL_VERIFY } from '../src/content/brutal.ts';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+await loadAllPaths();
 const dir = mkdtempSync(join(tmpdir(), 'pb-'));
 const ids = new Set<string>();
 let problems = 0, count = 0, altCount = 0, whyCount = 0, choiceCount = 0;

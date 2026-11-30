@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FOREST_REGIONS } from './index';
-import { SECRET_PLACES } from '../secrets';
+import { SECRET_PLACES } from '../index';
 import { HELP, HELP_OTHER, TASK_KINDS, FIGHT_WORDS, RIGHT_LINES, BRILLIANT_LINES, SLIP_LINES, TIMEOUT_LINE, NAP_LINE, COME_BACK_LINE, HELP_ITEMS, cosyWords, TOOL_FOR } from './helping';
 import { giftFor, DECOR_BY_ID } from '../../game/decor';
 import { FOREST_FACES } from '../../art/bosses-forest';

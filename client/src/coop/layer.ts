@@ -9,7 +9,7 @@ import { LAYER_ORDER } from '../game/gear';
 import { type SaveState, saveState, saving, maxHp } from '../game/state';
 import { game } from '../game/service';
 import { platform } from '../platform';
-import { regionById } from '../content';
+import { landName, loadPath, pathOfRegion } from '../content';
 import { itemName } from '../content/keyitems';
 import { isBlocked } from '../world/map';
 import { esc, toast, banner, dialog, layer, closeLayer } from '../ui/overlay';
@@ -212,8 +212,8 @@ export class CoopLayer {
             html += `<div class="sect"><h4>Online now (${list.length})</h4><div class="list" style="max-height:240px;overflow:auto">${list.length ? list.map(p => {
               const here = p.area === this.area;
               const callable = !ses && hasMirror && p.pyre && p.status !== 'session' && p.status !== 'summoning';
-              const where = regionById(p.area)?.name ?? p.area;
-              return row(`<span><b>${esc(p.handle)}</b> <small>level ${p.level}</small> · ${esc(where)}${here ? ' <small class="coop-blue">(here)</small>' : ''} · <span class="muted">${esc(STATUS[p.status] ?? p.status)}${p.status === 'flame' && p.flame ? ` in ${esc(regionById(p.flame)?.name ?? p.flame)}` : ''}</span></span>
+              const where = landName(p.area) ?? p.area;
+              return row(`<span><b>${esc(p.handle)}</b> <small>level ${p.level}</small> · ${esc(where)}${here ? ' <small class="coop-blue">(here)</small>' : ''} · <span class="muted">${esc(STATUS[p.status] ?? p.status)}${p.status === 'flame' && p.flame ? ` in ${esc(landName(p.flame) ?? p.flame)}` : ''}</span></span>
                 ${callable ? `<button class="btn tiny" data-call="${esc(p.id)}" title="Call them into your world in ${esc(land)} (they must have reached it)">Call here</button>` : ''}`);
             }).join('') : row('<span class="muted">Nobody else is online right now.</span>')}</div>
             ${!hasMirror ? `<p class="meta">Calling someone into your world needs the ${esc(itemName('mirror'))}; being called needs the ${esc(itemName('pyre'))}.</p>` : ''}</div>`;
@@ -357,7 +357,7 @@ export class CoopLayer {
     let left = m.seconds ?? 30;
     const card = document.createElement('div');
     card.className = 'coop-card';
-    const land = regionById(m.area)?.name ?? m.area;
+    const land = landName(m.area) ?? m.area;
     card.innerHTML = `<div class="title">You are being summoned</div>
       <p><b class="gold">${esc(m.handle)}</b> (level ${m.level}) ${m.via === 'call' ? 'calls you from the online list' : 'reaches into your flame'}: come into their world and fight through <b>${esc(land)}</b>.</p>
       <p class="meta">Your own world is saved and waits for you. You earn embers for your own right answers.</p>
@@ -389,8 +389,9 @@ export class CoopLayer {
       const at = m.world?.at as { x: number; y: number } | undefined;
       if (at) guest.pos = { x: Math.round(at.x / TS - 0.5) + 1, y: Math.round(at.y / TS - 0.5) };
       this.w.registry.set('state', guest);
-      // you arrive next to your host (or at the campfire if the host didn't say where they stand)
-      this.w.scene.restart({ region: m.area, ...(at ? {} : { spawn: 'camp' }), observer: true, ghost: true });
+      // you arrive next to your host (or at the campfire if the host didn't say where they stand),
+      // once the host's path is loaded (usually it already is: every path preloads in the background)
+      void loadPath(pathOfRegion(m.area)).then(() => this.w.scene.restart({ region: m.area, ...(at ? {} : { spawn: 'camp' }), observer: true, ghost: true }));
       return;
     }
     if (m.role === 'host') void banner('PHANTOM SUMMONED', 'felled', `${m.peer.handle} has come to help`, 2200);

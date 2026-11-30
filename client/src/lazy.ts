@@ -3,6 +3,8 @@
 // the browser is idle, so by the time you walk into the Duel Pit or down the lift it is already there.
 // (A module is only ever downloaded once: calling a loader again returns the same module.)
 export const lazy = {
+  /** every path's questions (the one you play is loaded at start; see loadPath() in content/index.ts) */
+  content: () => import('./content').then(c => c.loadAllPaths()),
   city: () => import('./city/platformer'),
   trials: () => import('./secrets/trials'),
   duel: () => import('./ui/duel'),

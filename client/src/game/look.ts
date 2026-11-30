@@ -13,7 +13,7 @@ import { CHAR_SHEETS } from '../art/chars';
 import { drawClassicHero } from '../art/hero16';
 import { activePath } from '../content';
 import { MONSTER_SHEETS } from '../art/monsters';
-import { PATHS } from '../content';
+import { MANIFEST } from '../content';
 import { MINIGAMES } from '../minigames';
 
 // ---------- ready-made characters (Ninja Adventure, CC0) ----------
@@ -263,8 +263,8 @@ export function isUnlocked(s: SaveState, c: Cosmetic, _campIds?: string[]): bool
   if (!sv) return false;
   if (u.gear) return !!sv.gear?.[u.gear];
   if (u.boss) return !!sv.bosses?.[u.boss]?.defeated;
-  if (u.allCamps) return PATHS[path][0].quests.every(q => sv.quests?.[q.id]?.cleared);
-  if (u.allGold) return Object.values(sv.minis ?? {}).filter(m => m.medal >= 3).length >= MINIGAMES.filter(g => PATHS[path].some(r => r.id === g.region)).length;
+  if (u.allCamps) return MANIFEST[path][0].quests.every(q => sv.quests?.[q]?.cleared);
+  if (u.allGold) return Object.values(sv.minis ?? {}).filter(m => m.medal >= 3).length >= MINIGAMES.filter(g => MANIFEST[path].some(r => r.id === g.region)).length;
   return true;
 }
 

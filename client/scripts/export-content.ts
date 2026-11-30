@@ -5,12 +5,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ALL_REGIONS as regions, pathOfRegion } from '../src/content/index.ts';
+import { ALL_REGIONS as regions, pathOfRegion, SECRET_PLACES, BRUTAL, loadAllPaths } from '../src/content/index.ts';
 import { LEGACY_QS, LEGACY_HARD, LEGACY_WRITES } from '../src/content/legacy.ts';
 import { OW_QS, OW_HARD } from '../src/content/angular/oldward.ts';
-import { SECRET_PLACES } from '../src/content/secrets.ts';
-import { BRUTAL } from '../src/content/brutal.ts';
 import type { Question, ForgeChallenge } from '../src/content/types.ts';
+
+await loadAllPaths();
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'server', 'content');
 const answers: Record<string, unknown> = {};

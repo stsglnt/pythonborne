@@ -8,7 +8,7 @@ import type { BattleOpts } from '../ui/battle';
 import { WEAPONS, wielded, unlockedWeaponIds, pathWeapons, weaponUnlocked, weaponIcon, type WeaponArt } from '../game/weapons';
 import { drawCritterStrip, critterPortrait, CRITTERS } from '../art/critters';
 import Phaser from 'phaser';
-import { regions, questionById, regionById, regionOfQuestion, setActivePath, activePath, pathOfRegion, firstRegionId, PATHS, gameOf, cosy, type PathId } from '../content';
+import { regions, questionById, regionById, regionOfQuestion, setActivePath, activePath, pathOfRegion, firstRegionId, MANIFEST, loadPath, allPathsLoaded, gameOf, cosy, type PathId } from '../content';
 import type { Quest, Boss, Forge, Question, Region } from '../content/types';
 import * as A from '../art/sprites';
 import { toDataUrl } from '../art/pixel';
@@ -76,7 +76,8 @@ import { sheetImage, sheetPortrait, scarfColour } from '../game/look';
 import { ETERNAL_CITY, OLD_WARD } from '../city/themes';
 import { lazy } from '../lazy';
 import { OW_QS, OW_HARD, OW_WARDENS, OW_BOSS } from '../content/angular/oldward';
-import { secretFor, SECRET_PLACES, type SecretPlace } from '../content/secrets';
+import { secretFor, SECRET_PLACES } from '../content';
+import type { SecretPlace } from '../content/secrets';
 import { LEGACY_QS, LEGACY_HARD, LEGACY_WRITES, WARDENS, ELDERHORN } from '../content/legacy';
 import type { SceneKind, SpriteArt } from '../ui/arena';
 import { mountTouch, syncTouch, stick, isTouch } from '../ui/touch';
@@ -2038,7 +2039,8 @@ export class World extends Phaser.Scene {
     const due = this.observer ? [] : duePhantoms(this.s).filter(id => (regionOfQuestion(id) ?? 'python-core') === this.region.id);
     const groups = new Map<string, string[]>();
     for (const id of due) {
-      if (!questionById(id)) { delete this.s.phantoms[id]; continue; }
+      // a question that no longer exists is forgotten (only judged once every path's content is here)
+      if (!questionById(id)) { if (allPathsLoaded()) delete this.s.phantoms[id]; continue; }
       const o = this.originOf(id);
       const key = o.x + ',' + o.y;
       groups.set(key, [...(groups.get(key) ?? []), id]);
@@ -2234,7 +2236,7 @@ export class World extends Phaser.Scene {
       startPicked = true;
       const cur = (this.s.path ?? 'python') as PathId;
       const to = await this.choosePath('start');
-      if (to && to !== cur) this.walkPath(to, !this.s.paths?.[to]);
+      if (to && to !== cur) await this.walkPath(to, !this.s.paths?.[to]);
     });
   }
 
@@ -2242,7 +2244,7 @@ export class World extends Phaser.Scene {
   pathProgress(id: string): string {
     const st = (id === (this.s.path ?? 'python') ? this.s : this.s.paths?.[id]) as { level?: number; region?: string; seenIntro?: boolean } | undefined;
     if (!st) return '';
-    const land = PATHS[id as PathId]?.find(r => r.id === st.region)?.name;
+    const land = MANIFEST[id as PathId]?.find(r => r.id === st.region)?.name;
     return [st.level ? `Level ${st.level}` : '', land ?? ''].filter(Boolean).join(' · ');
   }
 
@@ -2353,9 +2355,18 @@ export class World extends Phaser.Scene {
     });
   }
 
+  /** make sure a path's content is here before walking into it (usually already preloaded in the background) */
+  async loadPathContent(p: PathId): Promise<boolean> {
+    const slow = window.setTimeout(() => toast('Gathering that world…', 4000), 250);
+    try { await loadPath(p); return true; }
+    catch { toast('Could not load that world. Check your connection and try again.', 4000); return false; }
+    finally { window.clearTimeout(slow); }
+  }
+
   /** leave this path's world (its progress goes to sleep) and wake another */
-  walkPath(to: PathId, opening = false) {
+  async walkPath(to: PathId, opening = false) {
     if (coop.session) { toast('Finish your co-op session first.'); return; }
+    if (!(await this.loadPathContent(to))) return;
     coop.extinguish(); coop.lowerMirror();
     if (!this.observer) saveState(this.s, true);
     const next = switchPath(this.s, to);
@@ -2363,7 +2374,7 @@ export class World extends Phaser.Scene {
     Object.assign(this.s, next);
     setActivePath(to);
     saveState(this.s, true);
-    this.scene.restart({ region: this.s.region ?? PATHS[to][0].id, spawn: this.s.quests && Object.keys(this.s.quests).length ? undefined : 'camp', pathOpening: opening || undefined });
+    this.scene.restart({ region: this.s.region ?? MANIFEST[to][0].id, spawn: this.s.quests && Object.keys(this.s.quests).length ? undefined : 'camp', pathOpening: opening || undefined });
   }
 
   /** the first night on the Angular path */
@@ -2426,6 +2437,7 @@ export class World extends Phaser.Scene {
       const path = await this.choosePath('new');
       if (path && path !== (this.s.path ?? 'python')) {
         // a brand-new save on another path: start it there
+        if (!(await this.loadPathContent(path))) return;
         const look = this.s.look;
         const fresh = freshState(path);
         for (const k of Object.keys(this.s)) delete (this.s as unknown as Record<string, unknown>)[k];
@@ -2489,7 +2501,7 @@ export class World extends Phaser.Scene {
     else if (a === 'menu') later(() => this.openMenu());
     else if (a === 'map') later(() => this.toggleMap());
     else if (a === 'coliseum') later(() => this.coliseum());
-    else if (a === 'paths') later(() => this.guard(async () => { const to = await this.choosePath('switch'); if (to) this.walkPath(to, !this.s.paths?.[to]); }));
+    else if (a === 'paths') later(() => this.guard(async () => { const to = await this.choosePath('switch'); if (to) await this.walkPath(to, !this.s.paths?.[to]); }));
     else if (a === 'reset' || a === 'import') this.scene.restart({ region: this.s.region ?? firstRegionId(), spawn: 'camp' });
     // after the campfire's guard has finished, so its cleanup can't clear the busy flag travel sets for the fade
     else if (a.startsWith('travel:')) later(() => this.travel(a.slice(7), 'camp'));

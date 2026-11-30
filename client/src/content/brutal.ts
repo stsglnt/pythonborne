@@ -4,8 +4,6 @@
 // Every Python snippet is run by `npm run check` and must print exactly the first option.
 import type { Question } from './types';
 import { hard } from './dsl';
-import { ANGULAR_BRUTAL } from './angular/brutal';
-import { LLM_BRUTAL } from './llm/brutal';
 
 const B = (boss: string) => (n: number) => `brutal.${boss}.${n}`;
 
@@ -19,7 +17,8 @@ const tl = B('tl-boss');
 const ds = B('ds-boss');
 const sk = B('sk-boss');
 
-export const BRUTAL: Record<string, Question[]> = {
+/** the Python path's brutal sets (each path's sets are loaded with that path; the full registry is in content/index.ts) */
+export const PY_BRUTAL: Record<string, Question[]> = {
   'pc-ouroboros': [
     { ...hard(pc(1), 'What is printed?', ['([1],)', '([],)', '([], [1])', 'Nothing: TypeError stops the program'], 'list += mutates the list in place first, then the tuple item assignment fails. The TypeError is caught, but the list already changed.', 't = ([],)\ntry:\n    t[0] += [1]\nexcept TypeError:\n    pass\nprint(t)', 'expert'), why: ['The tuple is immutable, so t[0] += [1] is rejected before anything runs and the list stays empty.', 'The += builds a new list [1] first; the failed assignment throws it away, so t keeps its original empty list.'] },
     { ...hard(pc(2), 'What is printed?', ['[[1], [1], [1]]', '[[1], [], []]', '[[1]]', 'TypeError'], '[[]] * 3 repeats the SAME inner list three times; += mutates it in place, so every slot shows the change.', 'a = [[]] * 3\na[0] += [1]\nprint(a)', 'expert'), why: ['[[]] * 3 makes three separate empty lists, so += changes only the first one.', 'a[0] += [1] rebinds a[0] to a brand-new list, so the other two slots keep the old empty list.'] },
@@ -114,4 +113,3 @@ export const BRUTAL_VERIFY: Record<string, { code: string; out: string }> = {
   [tl(7)]: { code: 'from unittest.mock import Mock\nm = Mock()\nm(1)\ntry:\n    m.assert_called_once_with(2)\nexcept AssertionError:\n    print("ok")', out: 'ok' },
 };
 
-Object.assign(BRUTAL, ANGULAR_BRUTAL, LLM_BRUTAL);

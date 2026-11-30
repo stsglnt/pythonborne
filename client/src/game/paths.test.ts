@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { freshState, switchPath } from './state';
 import { ALL_REGIONS, PATHS, regions, setActivePath, pathOfRegion, questionById, gameOf, cosy } from '../content';
 import { FOREST_MATRIX } from '../content/forest/matrix';
-import { SECRET_PLACES } from '../content/secrets';
+import { SECRET_PLACES } from '../content';
 
 afterEach(() => setActivePath('python'));
 

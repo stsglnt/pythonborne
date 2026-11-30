@@ -4,7 +4,7 @@ import { loadCharacters } from './game/look';
 import { World } from './world/World';
 import { initOverlay } from './ui/overlay';
 import { loadState, saveState } from './game/state';
-import { setActivePath } from './content';
+import { setActivePath, loadPath } from './content';
 import { admin } from './game/admin';
 import { apiMode, currentSession, signInWithGoogle, initPlatform, startGuestPings } from './platform';
 import { dialog } from './ui/overlay';
@@ -37,6 +37,8 @@ async function boot() {
   const p = await initPlatform(session);
   if (session) bootStatus('Fetching your save', true);
   const [{ state, cloud }] = await Promise.all([loadState(), loadCharacters()]);
+  bootStatus(session ? 'Fetching your save' : 'Kindling the bonfire', !!session);
+  await loadPath(state.path ?? 'python');
   setActivePath(state.path ?? 'python');
   trackerSaveFrom(() => state);
   saveNow = () => saveState(state, true);

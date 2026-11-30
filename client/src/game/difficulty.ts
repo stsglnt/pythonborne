@@ -11,7 +11,7 @@ import { LEVEL_RANK } from '../content/types';
 import { type SaveState, campfireOf, mastery, preferFresh } from './state';
 import { shuffle } from '../ui/overlay';
 import { regions } from '../content';
-import { BRUTAL } from '../content/brutal';
+import { BRUTAL } from '../content';
 
 /** 1 entry .. 3 expert; untagged questions are rated by their shape */
 function rank(q: Question): number {

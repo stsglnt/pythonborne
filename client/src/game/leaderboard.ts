@@ -1,7 +1,7 @@
 // The optional leaderboard. Anyone signed in can look at it; you only appear on it if you turn it on.
 // Each player writes one document, leaderboard/<their id>, holding what they've cleared and when they
 // began. The database rules let everyone read the collection and each person write only their own entry.
-import { PATHS, activePath, type PathId } from '../content';
+import { MANIFEST, PATH_IDS, activePath, type PathId } from '../content';
 import { type SaveState } from './state';
 import { platform } from '../platform';
 
@@ -28,7 +28,7 @@ export interface Row extends Entry { id: string; me: boolean }
 /** what is published: the active path's entry at the top level (older readers), plus one entry per path */
 export type Published = Entry & { paths: Partial<Record<PathId, Omit<Entry, 'handle'>>> };
 
-const mainBosses = (p: PathId) => PATHS[p].flatMap(r => r.bosses.filter(b => !b.field && !b.hidden).map(b => b.id));
+const mainBosses = (p: PathId) => MANIFEST[p].flatMap(r => r.bosses);
 const goldsMax = (p: PathId) => (p === 'angular' ? 16 : p === 'llm' ? 6 : p === 'forest' ? 8 : 18);
 /** the save of one path: the one being played, or the one asleep in s.paths */
 const saveOf = (s: SaveState, p: PathId): SaveState | undefined => ((s.path ?? 'python') === p ? s : (s.paths?.[p] as SaveState | undefined));
@@ -39,7 +39,7 @@ export const cleanHandle = (h: string) => h.replace(/[^\p{L}\p{N} ._\-]/gu, '').
 
 function pathEntry(s: SaveState, p: PathId): Omit<Entry, 'handle'> {
   const felled = mainBosses(p).filter(id => s.bosses?.[id]?.defeated);
-  const furthest = Math.max(-1, ...felled.map(id => PATHS[p].findIndex(r => r.bosses.some(b => b.id === id))));
+  const furthest = Math.max(-1, ...felled.map(id => MANIFEST[p].findIndex(r => r.bosses.includes(id))));
   return {
     startedAt: s.startedAt ?? Date.now(),
     lands: felled.length,
@@ -59,7 +59,7 @@ function pathEntry(s: SaveState, p: PathId): Omit<Entry, 'handle'> {
 
 export function entryFor(s: SaveState, fallbackHandle: string): Published {
   const paths: Published['paths'] = {};
-  for (const p of Object.keys(PATHS) as PathId[]) { const sv = saveOf(s, p); if (sv) paths[p] = pathEntry(sv, p); }
+  for (const p of PATH_IDS) { const sv = saveOf(s, p); if (sv) paths[p] = pathEntry(sv, p); }
   const active = (s.path ?? 'python') as PathId;
   return { handle: cleanHandle(s.leaderboard?.handle || '') || fallbackHandle, ...pathEntry(s, active), paths };
 }

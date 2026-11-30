@@ -31,6 +31,7 @@ Echoes (other players' recorded walks replayed as faint ghosts), camps (8 questi
 ```
 client/   Vite + Phaser 3 + TypeScript. Builds to dist/index.html + hashed dist/assets/*.js (Phaser and Supabase in their own files; lazy parts in src/lazy.ts).
   src/content/      all questions and content (authoring source). python-core/, angular/, llm/, one file per land.
+                    paths/<path>.ts bundles one path (loaded on demand by loadPath() in index.ts); manifest.ts (generated) lists every path's lands
   src/game/         state.ts (SaveState, formulas, persistence), rules.ts (all progress/economy rules),
                     service.ts (GameService seam: LocalGameService today), difficulty.ts, gear.ts, look.ts
   src/world/        World.ts (main Phaser scene, big file), map.ts (procedural maps), fauna.ts
