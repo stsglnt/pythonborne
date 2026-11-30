@@ -1284,7 +1284,6 @@ export class World extends Phaser.Scene {
         monsterImg: id => sheetImage('mon:' + id),
         beaten: s.legacy.wardens,
         warden: id => this.fightWarden(id),
-        boss: () => this.fightElderhorn(),
         chestOpened: !!s.legacy.chest,
         openChest: () => {
           void game.claim(s, { reason: 'legacy-chest', ref: 'eternal-city' });
@@ -1298,7 +1297,15 @@ export class World extends Phaser.Scene {
       this.player.setPosition((lf.x + 1) * TS + 8, lf.y * TS + 8);
       if (res === 'died') { await this.die({ x: lf.x + 1, y: lf.y }); return; }
       if (res === 'roots') {
-        // the root door at the end of the hidden city leads to the next land, and only there
+        // the root door at the far end of the hidden city: reaching it is the city's prize (no final fight),
+        // and it leads to the next land, and only there
+        const first = !s.bosses[C.boss.id]?.defeated;
+        await game.claim(s, { reason: 'legacy-boss', ref: C.boss.id, first });
+        saveState(s, true);
+        if (first) {
+          await banner('THE FAR END', 'felled', `${C.theme.title} crossed · +800 embers · Skip Flask III · +1 flask · ${C.reward}`, 4000);
+          toast(`New look unlocked: ${C.reward}. Press C to wear it.`, 5000);
+        }
         await this.findRoots(C.rootWhere);
         const next = this.nextLand();
         if (next) {
@@ -1307,7 +1314,6 @@ export class World extends Phaser.Scene {
           if (c === 'go') { this.travel(next.id, 'root'); return; }
         }
       }
-      if (res === 'won') await dialog(C.wonText, [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
       saveState(s, true);
     });
   }
@@ -1317,16 +1323,12 @@ export class World extends Phaser.Scene {
     if (activePath() === 'angular') return {
       theme: OLD_WARD, wardens: OW_WARDENS, boss: OW_BOSS, qs: OW_QS, hard: OW_HARD, writes: [] as typeof LEGACY_WRITES, scene: 'oldward' as SceneKind, art: 'boss-ng-ashbeast',
       chestLine: 'The scorched chest gives way: 300 embers, a Skip Flask II and a Ward. Above you, a bell rope snaps…',
-      rootWhere: 'Behind the warden\'s ledge in the Old Ward', wardenFade: 'The Hound\'s fire gutters a little.',
-      phase2: 'The Hound howls. Every scope that ever leaked flares up in its ribs.', reward: 'Halo of the Waning Moon',
-      wonText: `<div class="title">The grate above</div><p style="line-height:1.6">The Ashen Hound collapses into cinders and its fire finally goes out. The Old Ward will stay down there, burned and quiet. You can climb down again whenever you like.</p>`,
+      rootWhere: 'At the far end of the Old Ward', wardenFade: 'The embers around you settle a little.', reward: 'Halo of the Waning Moon',
     };
     return {
       theme: ETERNAL_CITY, wardens: WARDENS, boss: ELDERHORN, qs: LEGACY_QS, hard: LEGACY_HARD, writes: LEGACY_WRITES, scene: 'eternal' as SceneKind, art: 'boss-spirit-stag',
       chestLine: 'The chest creaks open: 300 embers, a Skip Flask II and a Ward. Above you, something unlatches…',
-      rootWhere: 'Behind the warden\'s ledge', wardenFade: 'Elderhorn\'s light dims a little.',
-      phase2: 'Elderhorn rears. Its antlers blaze with every script that was never ported.', reward: 'Ancestral Antlers',
-      wonText: `<div class="title">The lift rises</div><p style="line-height:1.6">Elderhorn's light fades into the false stars. The city will stay down there, unported and unafraid. You can ride down again whenever you like.</p>`,
+      rootWhere: 'At the far end of the Eternal City', wardenFade: 'The false stars burn a little brighter.', reward: 'Ancestral Antlers',
     };
   }
 
@@ -1344,37 +1346,6 @@ export class World extends Phaser.Scene {
       this.s.legacy.wardens[id] = true; saveState(this.s, true);
       await banner('WARDEN FELLED', 'felled', `${w.name} fades. ${C.wardenFade}`, 3000);
       await this.grantAmulet('veil');
-      return 'win';
-    }
-    return res.outcome === 'lose' ? 'lose' : 'fled';
-  }
-
-  async fightElderhorn(): Promise<string> {
-    const s = this.s, C = this.city(), E = C.boss;
-    const choice = await dialog(`<div class="title">${esc(E.name)}</div><div class="subtitle">${esc(E.title)}</div><p style="line-height:1.6">${esc(E.intro)}</p>
-      <p class="meta">Phase II starts at half health. Abandoning counts as death.</p>`,
-      [{ label: 'Pass through the fog', value: 'fight', primary: true, key: 'Enter' }, { label: 'Turn back', value: 'leave', key: 'Esc' }]);
-    if (choice !== 'fight') return 'fled';
-    // hidden: every warden you felled softens the spirit
-    const k = Object.values(s.legacy.wardens).filter(Boolean).length;
-    const easy = k >= 2, hardMode = k === 0;
-    const pool = shuffle(C.qs);
-    const phase2 = easy ? shuffle(C.hard).slice(0, 3) : hardMode ? shuffle([...C.writes, ...shuffle(C.hard).slice(0, C.writes.length ? 5 : 8)]) : shuffle(C.hard);
-    const dmg = bossDamage(s, regions[0].id);
-    const rec = s.bosses[E.id] ?? { defeated: false, attempts: 0 };
-    rec.attempts++; s.bosses[E.id] = rec;
-    const res = await runBattle({
-      kind: 'boss', name: E.name, subtitle: E.title, scene: C.scene, foeArt: this.art(C.art, 48), heroArt: this.heroArt(),
-      questions: pool, phase2, phase2Text: C.phase2,
-      codeReads: codeReadsFor(C.hard, [...pool, ...phase2]),
-      enemyHp: hardMode ? E.hp + 40 : E.hp, dmgPerCorrect: dmg, enemyHit: Math.round(E.hit * (easy ? 0.7 : hardMode ? 1.1 : 1)), embersPerCorrect: 20, state: s, coopTag: 'spirit',
-    });
-    if (res.outcome === 'win') {
-      const first = !rec.defeated;
-      await game.claim(s, { reason: 'legacy-boss', ref: E.id, first });
-      saveState(s, true);
-      await banner('GREAT SPIRIT FELLED', 'felled', first ? `${E.name} · +800 embers · Skip Flask III · +1 flask · ${C.reward}` : E.name, 4000);
-      if (first) toast(`New look unlocked: ${C.reward}. Press C to wear it.`, 5000);
       return 'win';
     }
     return res.outcome === 'lose' ? 'lose' : 'fled';

@@ -90,7 +90,7 @@ export async function removeEntry(): Promise<boolean> {
 }
 
 /**
- * Ranking: more lands cleared first; then more feats (the hidden wyrm, Elderhorn, gold shrine medals);
+ * Ranking: more lands cleared first; then more feats (the hidden wyrm, crossing the hidden city, gold shrine medals);
  * then pace, the time from starting to felling your latest great enemy (faster ranks higher);
  * players who haven't felled one yet are ordered by who started earlier.
  */

@@ -215,13 +215,13 @@ Region content lives in `src/content/<region>.ts` (built with the small DSL in `
 
 One ordinary-looking tree deep in the Cradle's forest edge sheds faint blue sparks and can be cut with the sword (`placeLift()` in `src/world/map.ts`, sparks in `liftHint()` in `World.ts`). Behind it waits a lift: ride it down through the shaft until the cavern opens onto a ruined city under a false starry sky (`playDescent()` in `src/city/platformer.ts`).
 
-Down there it's a side-scrolling rooftop run of about 2–3 minutes (`src/city/level.ts`, an ASCII map): jump gaps and ledges, stomp or dodge skull and bat spirits, avoid spirit flames, light 5 spirit lanterns (checkpoints). Arrows/WASD + Space, E to interact; on phones there are on-screen buttons.
+Down there it's a side-scrolling rooftop run of about 2–3 minutes (`src/city/level.ts`, an ASCII map): jump gaps and ledges, stomp or dodge skull and bat spirits, avoid spirit flames, pass 5 spirit lanterns (only lights, not checkpoints). **No saving:** you have 5 lives, a hit or a fall puts you back on the last safe ground, and losing all 5 starts the run over from the beginning (so does leaving). Arrows/WASD + Space, E to interact; on phones there are on-screen buttons.
 
 - **Two optional wardens** sit up on side ledges (the Warden of the Old Print and the Warden of Floored Division): quiz fights about porting Python 2 to 3 (`src/content/legacy.ts`).
-- **Elderhorn, Spirit of the First Interpreter**, a great stag of light, waits behind the fog at the end. Hidden scaling: both wardens felled = 3 hard questions in phase II and a softer hit; one = normal; none = phase II includes write-it-yourself porting tasks, more HP and harder hits.
+- **No final boss.** The **root door** waits at the far end: stepping through it leads to the next land (the Rootway). To open the next land this way you have to finish the run; there is no quiz on the way except the optional wardens.
 - **The old chest and the unseen hammer** (`T` in the level, just past the fourth lantern): the chest gives 300 embers, a Skip Flask II and a Ward (once per save). Nothing hangs over it that you can see, but lingering beside it (opened or not) wakes a hammer far behind the roofs: grit sifts down and the view rumbles for about half a second, then the hammer comes out of the dark toward you, passes through the chest and slams into the screen (shake, flash, cracked glass). Step back at once and it misses; stay and it throws you off the roof. It strikes once per life: dying or riding down again resets it.
 - The backdrop has a two-tier aqueduct (with a broken stretch) and a temple citadel with Greek columns on a sheer cliff, drawn once offscreen (`makeAqueduct()`, `makeCastle()`).
-- First win: 800 embers, a Skip Flask III, +1 flask and the **Ancestral Antlers** headpiece. Losing a fight down there counts as a death at the lift.
+- Reaching the root door the first time: 800 embers, a Skip Flask III, +1 flask and the **Ancestral Antlers** headpiece. Losing a warden fight counts as a death at the lift; falling or being hit never does.
 
 ## Shrines (18 mini-games)
 
@@ -320,7 +320,7 @@ Your own walks are recorded the same way (short stretches, at most one upload ev
 
 ## Leaderboard (optional)
 
-At the campfire, **Leaderboard** shows how far other wanderers have come: lands cleared (and the furthest one), feats (🐉 the hidden wyrm, 🦌 Elderhorn, 🥇 gold shrine medals) and the date they started, with no time-played figures. Anyone signed in can look at it; you appear on it only if you tick *Show my progress on the leaderboard*, and you can pick the name shown (default `Wanderer-XXXX`). Unticking removes your entry.
+At the campfire, **Leaderboard** shows how far other wanderers have come: lands cleared (and the furthest one), feats (🐉 the hidden wyrm, 🦌 crossing the hidden city, 🥇 gold shrine medals) and the date they started, with no time-played figures. Anyone signed in can look at it; you appear on it only if you tick *Show my progress on the leaderboard*, and you can pick the name shown (default `Wanderer-XXXX`). Unticking removes your entry.
 
 Ranking (`rank()` in `src/game/leaderboard.ts`): more lands cleared first; then more feats; then pace, i.e. the days from starting to felling your latest great enemy (faster first); players who haven't felled one yet are ordered by who started earlier. Each player writes one document, `leaderboard/<their id>`; the database rules (declared on the artifact) let everyone read that collection and each person write only their own entry; rows read back are validated before showing. Entries refresh when you rest or fell a great enemy. Note: the platform only lets people inside the owner's organization write data, so visitors from outside who open the public link can view the board but not join it (their progress stays in their browser).
 

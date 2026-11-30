@@ -143,7 +143,7 @@ const HEAD16: OldItem[] = [
   { id: 'py-hat', name: 'Pythonista Hat', desc: 'Blue and gold. Proof you speak Python.',
     overlay: { ...capShape, pal: { k: '#151018', b: '#3a6ea8', B: '#5a90c8', y: '#f0c840' } },
     unlock: { gear: 'py-hat', hint: 'Fell Ouroboros' } },
-  { id: 'antlers', name: 'Ancestral Antlers', desc: 'Shed by Elderhorn in the Eternal City. They glow faintly in the dark.',
+  { id: 'antlers', name: 'Ancestral Antlers', desc: 'Tangled in the root door at the far end of the Eternal City. They glow faintly in the dark.',
     overlay: {
       down: ['..k..........k..', '.kwk..k..k..kwk.', '..kwkkwkkwkkwk..', '...kwwk..kwwk...'],
       up: ['..k..........k..', '.kwk..k..k..kwk.', '..kwkkwkkwkkwk..', '...kwwk..kwwk...'],
@@ -215,7 +215,7 @@ const HEAD16: OldItem[] = [
       pal: { k: '#151018', y: '#b08a3a', o: '#ffb040' },
     },
     unlock: { allCamps: true, hint: 'Clear all 9 camps of the Lamplit Ward' } },
-  { id: 'ng-halo', name: 'Halo of the Waning Moon', desc: 'Left behind when the beast beneath the Ward was put to rest. It dims when you are wrong.', path: 'angular',
+  { id: 'ng-halo', name: 'Halo of the Waning Moon', desc: 'Hung on the root door at the far end of the Old Ward. It dims when you are wrong.', path: 'angular',
     overlay: {
       down: ['.....mmmmmm.....', '....m......m....', '.....mmmmmm.....'],
       up: ['.....mmmmmm.....', '....m......m....', '.....mmmmmm.....'],

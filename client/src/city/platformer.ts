@@ -1,5 +1,7 @@
 // The Eternal City of Legacy: a side-scrolling rooftop run under a false night sky.
-// Runs in its own overlay; World supplies callbacks for the warden fights and the boss.
+// Runs in its own overlay; World supplies callbacks for the (optional) warden fights.
+// No saving: 5 lives, a hit puts you back on the last safe ground, and losing them all starts the run
+// over from the beginning. The root door at the far end is the way on to the next land.
 import { layer, closeLayer, esc, toast } from '../ui/overlay';
 import { HF } from '../art/hero';
 import { LEVEL, OLD_WARD_LEVEL } from './level';
@@ -16,8 +18,6 @@ export interface CityHooks {
   beaten: Record<string, boolean>;
   /** fight a warden; resolves 'win' | 'lose' | 'fled' */
   warden: (id: string) => Promise<string>;
-  /** the final fight; resolves 'win' | 'lose' | 'fled' */
-  boss: () => Promise<string>;
   /** the old chest under the hammer: already opened on an earlier visit? */
   chestOpened: boolean;
   /** grant the chest's loot; returns a short line describing it */
@@ -31,7 +31,9 @@ export interface CityHooks {
 }
 /** someone else's run: their (already pale) hero strip and positions every `every` ms */
 export interface CityEcho { id?: number; hero: HTMLCanvasElement; every: number; points: number[][] }
-export type CityResult = 'left' | 'died' | 'won' | 'roots';
+/** 'died' only when a warden fight is lost; falling or being hit never kills you outside */
+export type CityResult = 'left' | 'died' | 'roots';
+export const CITY_LIVES = 5;
 
 /** what makes one hidden city look and read differently from another; the mechanics stay the same */
 export interface CityTheme {
@@ -49,10 +51,10 @@ export interface CityTheme {
   enemies: { s: string; b: string };
   mote: string;
   backdrop: 'eternal' | 'oldward';
-  /** the trap over the chest, the lamp posts, the fog gate and the chest's glint */
+  /** the trap over the chest, the lamp posts and the chest's glint */
   trap: { kind: 'hammer' | 'bell'; chain: string; body: string; top: string; band: string; glow: string; crack: string };
-  post: string; unlit: string; fog: string; glint: string;
-  lines: { fall: string; lantern: string; hammer: string; scatter: string; burn: string; drag: string; leave: string; chest: string };
+  post: string; unlit: string; glint: string;
+  lines: { fall: string; hammer: string; scatter: string; burn: string; drag: string; leave: string; chest: string };
 }
 export const ETERNAL_CITY: CityTheme = {
   title: 'The Eternal City of Legacy', subtitle: 'Code that was never ported still lives down here, under a sky that is not a sky.',
@@ -62,9 +64,9 @@ export const ETERNAL_CITY: CityTheme = {
   roof: { top: '#3a4466', body: '#1a2038', edge: '#5a6a98', stud: '#2a3252', window: '150,190,255' },
   ledge: { top: '#4a5684', edge: '#7a8ac0', leg: '#2a3252' },
   lantern: '#9ad8ff', flame: ['#2a6ad0', '#6ab0f0', '#d8f0ff'], enemies: { s: 'SkullBlue', b: 'BlueBat' }, mote: '#bfe4ff', backdrop: 'eternal',
-  trap: { kind: 'hammer', chain: '#5a5a70', body: '#2a2a38', top: '#4a4a62', band: '#6a6a88', glow: '154,216,255', crack: '220,235,255' }, post: '#2a3252', unlit: '#3a4a6a', fog: '#cfe8ff', glint: '#9ad8ff',
-  lines: { fall: 'You fell into the dark between the roofs.', lantern: 'A spirit lantern flickers to life.', hammer: 'The hammer of backward compatibility sends you flying.',
-    scatter: 'The spirit scatters.', burn: 'The spirit flame burns you.', drag: 'A spirit drags you back.', leave: 'Press Leave again to ride the lift back up. Your lanterns will go dark.', chest: 'Open the old chest' },
+  trap: { kind: 'hammer', chain: '#5a5a70', body: '#2a2a38', top: '#4a4a62', band: '#6a6a88', glow: '154,216,255', crack: '220,235,255' }, post: '#2a3252', unlit: '#3a4a6a', glint: '#9ad8ff',
+  lines: { fall: 'You fell into the dark between the roofs.', hammer: 'The hammer of backward compatibility sends you flying.',
+    scatter: 'The spirit scatters.', burn: 'The spirit flame burns you.', drag: 'A spirit drags you back.', leave: 'Press Leave again to ride the lift back up. Next time you start from the beginning.', chest: 'Open the old chest' },
 };
 /** the Old Ward under the Lamplit Ward: its own burned roofs under a blood moon */
 export const OLD_WARD: CityTheme = {
@@ -75,9 +77,9 @@ export const OLD_WARD: CityTheme = {
   roof: { top: '#4a3230', body: '#22161a', edge: '#7a5048', stud: '#341e20', window: '255,150,60' },
   ledge: { top: '#5a3a30', edge: '#a0684a', leg: '#341e20' },
   lantern: '#ffb050', flame: ['#a02a10', '#ff7a20', '#ffe080'], enemies: { s: 'Skull', b: 'YellowsBat' }, mote: '#ffa050', backdrop: 'oldward',
-  trap: { kind: 'bell', chain: '#4a3028', body: '#5a3a1e', top: '#a87a3a', band: '#d8a858', glow: '255,140,60', crack: '255,210,170' }, post: '#2a1a16', unlit: '#4a2a22', fog: '#f0c8b0', glint: '#ffb050',
-  lines: { fall: 'You fell into the embers between the roofs.', lantern: 'An old street lamp sputters back to life.', hammer: 'The bell of the burned church knocks you clean off the roof.',
-    scatter: 'The ash scatters.', burn: 'The fire takes you.', drag: 'A cinder-thing drags you back.', leave: 'Press Leave again to climb back up the grate. Your lamps will go out.', chest: 'Open the scorched chest' },
+  trap: { kind: 'bell', chain: '#4a3028', body: '#5a3a1e', top: '#a87a3a', band: '#d8a858', glow: '255,140,60', crack: '255,210,170' }, post: '#2a1a16', unlit: '#4a2a22', glint: '#ffb050',
+  lines: { fall: 'You fell into the embers between the roofs.', hammer: 'The bell of the burned church knocks you clean off the roof.',
+    scatter: 'The ash scatters.', burn: 'The fire takes you.', drag: 'A cinder-thing drags you back.', leave: 'Press Leave again to climb back up the grate. Next time you start from the beginning.', chest: 'Open the scorched chest' },
 };
 
 type Ent = { kind: 's' | 'b' | 'f'; x: number; y: number; vx: number; x0: number; t: number; dead: boolean };
@@ -108,7 +110,6 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
     const lanterns: { x: number; y: number; lit: boolean }[] = [];
     const ents: Ent[] = [];
     const wardens: { id: string; x: number; y: number }[] = [];
-    let gate = { x: 0, y: 0 };
     let chest = null as { x: number; y: number; open: boolean } | null;
     let root = null as { x: number; y: number } | null;
     LEVEL.forEach((row, cy) => [...row].forEach((c, cx) => {
@@ -118,7 +119,6 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
       else if (c === 's' || c === 'b' || c === 'f') ents.push({ kind: c, x: x + 8, y: y + TS, vx: c === 's' ? 28 : 0, x0: x + 8, t: Math.random() * 6, dead: false });
       else if (c === 'W') wardens.push({ id: th.wardens.W, x: x + 8, y: y + TS });
       else if (c === 'V') wardens.push({ id: th.wardens.V, x: x + 8, y: y + TS });
-      else if (c === 'G') gate = { x: x + 8, y: y + TS };
       else if (c === 'T') chest = { x: x + 8, y: y + TS, open: h.chestOpened };
       else if (c === 'R') root = { x: x + 8, y: y + TS };
     }));
@@ -139,7 +139,9 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
 
     // ---------- player ----------
     const P = { x: start.x, y: start.y, vx: 0, vy: 0, w: 10, h: 14, ground: false, face: 1, coyote: 0, buffer: 0, inv: 0, kb: 0, kbvx: 0 };
-    let check = { ...start };
+    /** the last safe ground: where a hit puts you back (never a save: losing every life starts the run over) */
+    let safe = { ...start }, safeT = 0;
+    let lives = CITY_LIVES;
     const keys = new Set<string>();
     let paused = false, done = false, camX = 0, t = 0, fade = 1, deaths = 0;
     const startTime = performance.now();
@@ -220,10 +222,17 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
 
     function respawn(msg: string) {
       deaths++;
-      toast(msg, 1600);
-      P.x = check.x; P.y = check.y; P.vx = P.vy = 0; P.inv = 1.2; P.kb = 0; fade = 0.6;
-      for (const e of ents) if (e.kind !== 'f') { e.dead = false; e.x = e.x0; }
+      lives--;
+      P.vx = P.vy = 0; P.inv = 1.2; P.kb = 0; fade = 0.6;
       if (hammer) { hammer.state = 'latched'; hammer.ang = REST; hammer.vel = 0; hammer.smashed = false; }
+      if (lives <= 0) {
+        // out of lives: the whole run starts over
+        toast(`${msg} No lives left: back to the beginning.`, 2600);
+        lives = CITY_LIVES; safe = { ...start }; fade = 1;
+        for (const e of ents) if (e.kind !== 'f') { e.dead = false; e.x = e.x0; }
+        for (const l of lanterns) l.lit = false;
+      } else toast(`${msg} ${lives} ${lives === 1 ? 'life' : 'lives'} left.`, 1600);
+      P.x = safe.x; P.y = safe.y;
     }
 
     async function fight(fn: () => Promise<string>): Promise<string> {
@@ -285,9 +294,15 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
       }
       P.y = ny;
       if (P.y > rows * TS + 40) respawn(th.lines.fall);
-      // lanterns
-      for (const l of lanterns) if (!l.lit && Math.abs(P.x - l.x) < 14 && Math.abs(P.y - l.y) < 20) { l.lit = true; check = { x: l.x, y: l.y }; toast(th.lines.lantern, 1500); }
-      for (const l of lanterns) if (l.lit && l.x > check.x - 1 && Math.abs(P.x - l.x) < 14) check = { x: l.x, y: l.y };
+      // lanterns are only lights now
+      for (const l of lanterns) if (!l.lit && Math.abs(P.x - l.x) < 14 && Math.abs(P.y - l.y) < 20) l.lit = true;
+      // remember the last safe ground: standing still on solid footing for a moment, away from spirits and the chest
+      if (P.ground && P.kb <= 0 && P.inv <= 0) {
+        safeT += dt;
+        const clear = ents.every(e => e.dead || Math.abs(e.x - P.x) > 48) && !(chest && Math.abs(chest.x - P.x) < 40);
+        const footing = solid(Math.floor((P.x - 6) / TS), Math.floor(P.y / TS)) && solid(Math.floor((P.x + 6) / TS), Math.floor(P.y / TS));
+        if (safeT > 0.25 && clear && footing) safe = { x: P.x, y: P.y };
+      } else safeT = 0;
       // enemies
       for (const e of ents) {
         if (e.dead) continue;
@@ -328,22 +343,18 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
           if (!hm.smashed && hm.vel > 0 && hp.s > 5) { hm.smashed = true; impact = 1; const sp = headScreen(); impactX = sp.x; impactY = sp.y; }
         }
       }
-      // fog gate
-      if (Math.abs(P.x - gate.x) < 10 && Math.abs(P.y - gate.y) < 30) {
-        P.x = gate.x - 14;
-        void fight(() => h.boss()).then(r => { if (r === 'win') finish('won'); else if (r === 'lose') finish('died'); });
-      }
       camX = Math.max(0, Math.min(cols * TS - VW, P.x - VW * 0.4));
       // prompt
       const w = wardens.find(w => !h.beaten[w.id] && near(w.x, w.y, 26));
       const ch = chest && !chest.open && near(chest.x, chest.y, 20);
       const rt = root && near(root.x, root.y, 18);
       promptEl.style.display = w || ch || rt ? 'block' : 'none';
-      if (rt) promptEl.innerHTML = '<span class="kbd">E</span>Step into the roots';
+      if (rt) promptEl.innerHTML = '<span class="kbd">E</span>Step through the root door';
       else if (w) promptEl.innerHTML = `<span class="kbd">E</span>Challenge the ${esc(th.wardens.names[w.id] ?? 'Warden')}`;
       else if (ch) promptEl.innerHTML = `<span class="kbd">E</span>${esc(th.lines.chest)}`;
       const beaten = wardens.filter(w => h.beaten[w.id]).length;
-      info.textContent = `Lanterns ${lanterns.filter(l => l.lit).length}/${lanterns.length} · Wardens ${beaten}/2`;
+      const far = root ? Math.min(100, Math.floor(Math.max(0, P.x - start.x) / Math.max(1, root.x - start.x) * 100)) : 0;
+      info.textContent = `${'♥'.repeat(Math.max(0, lives))}${'♡'.repeat(Math.max(0, CITY_LIVES - lives))} · ${far}% · Wardens ${beaten}/2`;
     }
 
     // ---------- drawing ----------
@@ -444,8 +455,6 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
         if (img) g.drawImage(img, 0, (Math.floor(t * 4) % 4) * 16, 16, 16, x - 16, w.y - 32 + Math.sin(t * 2) * 2, 32, 32);
         g.globalAlpha = 1;
       }
-      // fog gate
-      { const x = gate.x - camX; for (let k = 0; k < 10; k++) { g.globalAlpha = 0.15 + 0.1 * Math.sin(t * 2 + k); g.fillStyle = th.fog; g.fillRect(x - 6 + Math.sin(t + k) * 3, gate.y - 48 + k * 5, 12, 6); } g.globalAlpha = 1; }
       // enemies
       for (const e of ents) {
         if (e.dead) continue;
@@ -598,8 +607,9 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
     }
 
     // a small handle for automated tests
-    (window as any).__city = { P, wardens, gate, lanterns, chest, hammer, use, warp(x: number, y: number) { P.x = x; P.y = y; P.vx = P.vy = 0; } };
+    (window as any).__city = { P, wardens, root, lanterns, lives: () => lives, chest, hammer, use, warp(x: number, y: number) { P.x = x; P.y = y; P.vx = P.vy = 0; } };
     requestAnimationFrame(() => { resize(); last = performance.now(); raf = requestAnimationFrame(step); });
+    toast(`${CITY_LIVES} lives · no saving: lose them all and you start over. The roots wait at the far end.`, 4200);
   });
 }
 
