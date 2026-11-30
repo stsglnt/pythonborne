@@ -1,5 +1,6 @@
 import type { Forge, ForgeChallenge } from '../content/types';
 import { game } from '../game/service';
+import { codeEditor, completionOpen } from './code';
 import { type SaveState, saveState } from '../game/state';
 import { activePath } from '../content';
 import { layer, closeLayer, esc, richText, highlight, toast } from './overlay';
@@ -87,7 +88,7 @@ export function openForge(forge: Forge, s: SaveState): Promise<void> {
     const body = el.querySelector('.forge-body') as HTMLElement;
     const close = () => { window.removeEventListener('keydown', onKey, true); closeLayer(el); resolve(); };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.preventDefault(); if (body.dataset.view === 'list') close(); else list(); }
+      if (e.key === 'Escape') { if (completionOpen()) return; e.preventDefault(); if (body.dataset.view === 'list') close(); else list(); }
     };
     window.addEventListener('keydown', onKey, true);
     const js = forge.challenges.every(c => c.lang === 'js');
@@ -149,6 +150,7 @@ export function openForge(forge: Forge, s: SaveState): Promise<void> {
         e.stopPropagation();
       });
       ta.addEventListener('input', () => { try { localStorage.setItem(draftKey, ta.value); } catch { /* no storage */ } });
+      codeEditor(ta, { lang: c.lang === 'js' ? 'js' : 'py', onSubmit: () => void run(), minHeight: 260 });
       (body.querySelector('.back') as HTMLButtonElement).onclick = list;
       const hintBtn = body.querySelector('.hint') as HTMLButtonElement;
       hintBtn.disabled = s.items.scroll <= 0;

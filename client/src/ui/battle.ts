@@ -1,6 +1,7 @@
 import { type Question, type McqQuestion, type OrderQuestion, type WriteQuestion, LEVEL_RANK } from '../content/types';
 import { game } from '../game/service';
 import { grade } from './grader';
+import { codeEditor, isTyping, completionOpen } from './code';
 import { type SaveState, maxHp, recordWrong, phantomCorrect, markAsked, freshFirst, wears, hasAmulet, wornAmulets } from '../game/state';
 import { amuletMods } from '../content/amulets';
 import { cosy } from '../content';
@@ -437,6 +438,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
           else if (e.key === 'Tab') { e.preventDefault(); const a = ta.selectionStart; ta.setRangeText('    ', a, ta.selectionEnd, 'end'); }
         });
         ($('.submitWrite') as HTMLButtonElement).onclick = () => answerWrite();
+        if (q.mode !== 'text') codeEditor(ta, { lang: q.mode, onSubmit: () => void answerWrite(), minHeight: 180 });
         if (fresh) setTimeout(() => ta.focus(), 50);
       } else if (q.type === 'mcq') {
         qbox.querySelectorAll<HTMLButtonElement>('.opt').forEach(b => b.onclick = () => answerMcq(+b.dataset.oi!));
@@ -878,6 +880,8 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
 
     function onKey(e: KeyboardEvent) {
       const k = e.key.toLowerCase();
+      // typing code: letters and digits are code, not hotkeys (Escape still flees, unless it closes the completion list)
+      if (isTyping(e) && !answered && (k !== 'escape' || completionOpen())) return;
       if (grading) return;
       if (towerOpen) { if (k === 'enter' || k === ' ' || k === 'escape') { e.preventDefault(); closeTower(); } return; }
       if (reading && !reading.done) {

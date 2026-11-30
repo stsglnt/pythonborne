@@ -2,15 +2,19 @@
 // time it is used. Once the world is running, preloadOnIdle() fetches them one by one in the background while
 // the browser is idle, so by the time you walk into the Duel Pit or down the lift it is already there.
 // (A module is only ever downloaded once: calling a loader again returns the same module.)
+import { loadAllPaths } from './content';
+
 export const lazy = {
   /** every path's questions (the one you play is loaded at start; see loadPath() in content/index.ts) */
-  content: () => import('./content').then(c => c.loadAllPaths()),
+  content: () => loadAllPaths(),
   city: () => import('./city/platformer'),
   trials: () => import('./secrets/trials'),
   duel: () => import('./ui/duel'),
   coliseum: () => import('./ui/coliseum'),
   cinematic: () => import('./ui/cinematic'),
   burrow: () => import('./ui/burrow'),
+  /** the code editor (CodeMirror) used by forges, write-it-yourself questions and co-op code quests */
+  editor: () => import('./ui/editor'),
 };
 
 let started = false;

@@ -134,6 +134,23 @@ details.prompt-box textarea { margin-top:8px; min-height:220px; font-size:12px; 
 #biomeTint.b11 { opacity:1; background: radial-gradient(ellipse at center, rgba(255,240,200,.05) 30%, rgba(60,50,80,.40)); }
 textarea.write { display:block; width:100%; box-sizing:border-box; margin-top:8px; font:13px/1.55 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; background:#0d0b12; color:#e8e0f0; border:1px solid var(--line); padding:10px 12px; resize:vertical; tab-size:4; -webkit-user-select:text; user-select:text; }
 textarea.write:focus { outline:1px solid var(--gold); }
+/* the code editor (CodeMirror, ui/editor.ts) that replaces code textareas */
+.code-editor { --cm-bg:#0a0910; margin-top:8px; border:1px solid var(--line); background:var(--cm-bg); color:#e0dcef; -webkit-user-select:text; user-select:text; text-align:left; }
+.code-editor .cm-editor { max-height:60vh; font:13.5px/1.55 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; }
+.code-editor .cm-content, .code-editor .cm-gutter { min-height:var(--cm-min, 160px); }
+.code-editor .cm-editor.cm-focused { outline:1px solid var(--gold); }
+.code-editor .cm-scroller { font-family:inherit; overflow:auto; }
+.code-editor .cm-content { caret-color:var(--gold); padding:8px 0; }
+.code-editor .cm-cursor { border-left:2px solid var(--gold); }
+.code-editor .cm-gutters { background:var(--cm-bg); border-right:1px solid var(--line); color:#4e4862; }
+.code-editor .cm-activeLine { background:rgba(255,255,255,.035); }
+.code-editor .cm-activeLineGutter { background:transparent; color:#9a90b8; }
+.code-editor .cm-selectionBackground, .code-editor .cm-focused .cm-selectionBackground { background:rgba(232,193,112,.22) !important; }
+.code-editor .cm-matchingBracket { background:rgba(232,193,112,.18); outline:1px solid rgba(232,193,112,.4); }
+.code-editor .cm-editor[contenteditable=false], .code-editor .cm-content[contenteditable=false] { opacity:.85; }
+.code-editor, body { --cm-tip-bg:#15121c; --cm-tip-fg:#e0dcef; --cm-tip-sel:rgba(232,193,112,.25); }
+body.path-forest .code-editor { --cm-bg:#2e2a26; background:#2e2a26; border-color:#cdbb94; border-radius:8px; color:#f2e8d4; }
+body.path-forest { --cm-tip-bg:#3a342e; --cm-tip-fg:#f2e8d4; --cm-tip-sel:rgba(205,187,148,.35); }
 
 /* ── the Angular path: a gothic, blood-and-brass skin (body.path-angular) ── */
 body.path-angular { --gold:#d8b878; --gold-d:#8a2a2a; --red:#a01e22; --panel:rgba(14,8,10,.94); --line:#4a2a2c; --text:#ece4d6; --muted:#a0948e; }

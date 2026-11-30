@@ -4,6 +4,7 @@
 // and elimination charges), code (host writes and runs code, phantom watches), revive (phantom saves the host).
 import { coop, type Msg } from '../coop/client';
 import { game } from '../game/service';
+import { codeEditor, isTyping } from './code';
 import { type SaveState, recordWrong, phantomCorrect } from '../game/state';
 import { questionById } from '../content';
 import type { WriteQuestion } from '../content/types';
@@ -304,6 +305,8 @@ export function runCoopBattle(o: CoopBattleOpts, enc?: Msg): Promise<CoopBattleR
         else if (e.key === 'Tab') { e.preventDefault(); const a = ta.selectionStart; ta.setRangeText('    ', a, ta.selectionEnd, 'end'); push(); }
       });
       box.querySelector<HTMLButtonElement>('.runCode')?.addEventListener('click', () => void runCode());
+      const mode = ph?.write?.mode ?? 'py';
+      if (mode !== 'text') codeEditor(ta, { lang: mode, onSubmit: () => void runCode(), minHeight: 180 });
     }
     async function runCode() {
       const ta = el?.querySelector<HTMLTextAreaElement>('textarea.write');
@@ -351,8 +354,7 @@ export function runCoopBattle(o: CoopBattleOpts, enc?: Msg): Promise<CoopBattleR
 
     const onKey = (e: KeyboardEvent) => {
       if (!el) return;
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (isTyping(e)) return;
       if (/^[1-6]$/.test(e.key)) { e.preventDefault(); if (shadow) pickShadow(+e.key - 1); else pick(+e.key - 1); }
       else if (e.key === 'Enter') { e.preventDefault(); ready(); }
       else if (e.key.toLowerCase() === 'x') { e.preventDefault(); useCharge(); }
