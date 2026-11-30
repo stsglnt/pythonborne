@@ -10,6 +10,11 @@ import { apiMode, currentSession, signInWithGoogle, initPlatform, startGuestPing
 import { dialog } from './ui/overlay';
 import { bootStatus, bootPause, bootDone } from './ui/boot';
 import { mountStudyButton, openTracker, trackerSaveFrom } from './ui/studyLink';
+import { MINIGAMES } from './minigames';
+import { preloadOnIdle } from './lazy';
+
+/** saves the game right before a reload (set once the save is loaded) */
+let saveNow = () => {};
 
 async function boot() {
   initOverlay();
@@ -34,6 +39,7 @@ async function boot() {
   const [{ state, cloud }] = await Promise.all([loadState(), loadCharacters()]);
   setActivePath(state.path ?? 'python');
   trackerSaveFrom(() => state);
+  saveNow = () => saveState(state, true);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
@@ -52,12 +58,24 @@ async function boot() {
   mountAdminButton();
   startGuestPings();
   if (import.meta.env.DEV) (window as any).__admin = { mountAdminButton, openAdmin };
-  game.events.once(Phaser.Core.Events.POST_RENDER, () => bootDone());
+  game.events.once(Phaser.Core.Events.POST_RENDER, () => { bootDone(); preloadOnIdle(); });
   // save position periodically and when leaving
   setInterval(() => saveState(state), 15000);
   window.addEventListener('beforeunload', () => saveState(state, true));
-  (window as any).__pb = { game, state, minis: (await import('./minigames')).MINIGAMES };
+  (window as any).__pb = { game, state, minis: MINIGAMES };
 }
+
+// A deploy replaced the game's files while this page was open: a part loaded on demand (src/lazy.ts) is no
+// longer on the server. Save and reload quietly to pick up the new version (at most once a minute, so a
+// real network problem never turns into a reload loop).
+window.addEventListener('vite:preloadError', e => {
+  const last = Number(sessionStorage.getItem('pb-stale-reload') ?? 0);
+  if (Date.now() - last < 60_000) return; // let the error surface instead
+  e.preventDefault();
+  sessionStorage.setItem('pb-stale-reload', String(Date.now()));
+  try { saveNow(); } catch { /* reload anyway */ }
+  location.reload();
+});
 
 // installable app (PWA): the service worker lives in public/sw.js; only on the real site or `vite preview`
 if (import.meta.env.PROD && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

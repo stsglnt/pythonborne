@@ -71,7 +71,7 @@ sequenceDiagram
     Note over R: unlike Cloudflare, this process keeps running
 ```
 
-**Who does the "building" on Cloudflare?** Cloudflare only provides the temporary machine. The actual builder is **Vite**, the same tool you run locally with `npm run build`. Its config is `client/vite.config.ts`. The `vite-plugin-singlefile` plugin packs all the JavaScript and assets into one `index.html`.
+**Who does the "building" on Cloudflare?** Cloudflare only provides the temporary machine. The actual builder is **Vite**, the same tool you run locally with `npm run build`. Its config is `client/vite.config.ts`. It writes `index.html` plus the game's scripts as hashed files in `assets/` (a new name whenever a file's content changes, so browsers can cache them for a year; see `client/public/_headers`). Phaser and Supabase are separate files, and rarely used parts load on demand (`client/src/lazy.ts`).
 
 **Why changing a `VITE_…` variable needs a rebuild:** Vite copies those values into the JavaScript while it builds, so the built file has them written into it. For Render's variables (like `DATABASE_URL`), a restart is enough, because Python reads them when the server starts.
 

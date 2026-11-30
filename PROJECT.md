@@ -29,7 +29,7 @@ Echoes (other players' recorded walks replayed as faint ghosts), camps (8 questi
 ## Architecture
 
 ```
-client/   Vite + Phaser 3 + TypeScript. Builds to ONE self-contained dist/index.html (vite-plugin-singlefile).
+client/   Vite + Phaser 3 + TypeScript. Builds to dist/index.html + hashed dist/assets/*.js (Phaser and Supabase in their own files; lazy parts in src/lazy.ts).
   src/content/      all questions and content (authoring source). python-core/, angular/, llm/, one file per land.
   src/game/         state.ts (SaveState, formulas, persistence), rules.ts (all progress/economy rules),
                     service.ts (GameService seam: LocalGameService today), difficulty.ts, gear.ts, look.ts

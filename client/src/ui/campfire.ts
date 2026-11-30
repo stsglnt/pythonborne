@@ -13,7 +13,7 @@ import { weaponName } from './forge';
 
 import { AMULETS } from '../content/amulets';
 import { publishEntry } from '../game/leaderboard';
-import { renderBoard } from './coliseum';
+import { lazy } from '../lazy';
 import { accessoryImg } from '../art/accessories';
 export type CampfireAction = 'leave' | 'reset' | 'import' | 'omen' | 'coop' | 'menu' | 'map' | 'coliseum' | 'paths' | `travel:${string}`;
 
@@ -128,7 +128,7 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
 
     function board() {
       body.dataset.view = 'board';
-      renderBoard(body, s, main);
+      void lazy.coliseum().then(m => { if (body.dataset.view === 'board') m.renderBoard(body, s, main); });
     }
 
     function journal() {

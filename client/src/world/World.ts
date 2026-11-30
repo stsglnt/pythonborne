@@ -2,7 +2,6 @@ import { studyButtonHtml, wireStudyButtons } from '../ui/studyLink';
 import { makeGlidecar } from '../art/bosses-ai';
 import { makeGoose, FOREST_FACES } from '../art/bosses-forest';
 import { HELP, HELP_OTHER, NAP_LINE, COME_BACK_LINE, starText, type HelpSpec } from '../content/forest/helping';
-import { openBurrow } from '../ui/burrow';
 import { makeBurrowDoor, makeNote, makeShyChest, makeTeapot, decorIcon, decorName, makeHeartBadge, makeFlowerRing, makeStarRow, makeMuddle } from '../art/decor';
 import { DECOR_BY_ID } from '../game/decor';
 import type { BattleOpts } from '../ui/battle';
@@ -72,13 +71,11 @@ import { NPCS, CHARMS, charmById, type Npc } from '../content/npcs';
 import { amuletById, AMULETS, CAMP_AMULETS, BOSS_AMULETS } from '../content/amulets';
 import { accessoryImg } from '../art/accessories';
 import { publishEntry, fetchBoard } from '../game/leaderboard';
-import { openColiseum } from '../ui/coliseum';
-import { openDuelPit, type Ghost } from '../ui/duel';
-import { playOpening, playFinale } from '../ui/cinematic';
+import type { Ghost } from '../ui/duel';
 import { sheetImage, sheetPortrait, scarfColour } from '../game/look';
-import { runCity, playDescent, ETERNAL_CITY, OLD_WARD } from '../city/platformer';
+import { ETERNAL_CITY, OLD_WARD } from '../city/themes';
+import { lazy } from '../lazy';
 import { OW_QS, OW_HARD, OW_WARDENS, OW_BOSS } from '../content/angular/oldward';
-import { runTrial } from '../secrets/trials';
 import { secretFor, SECRET_PLACES, type SecretPlace } from '../content/secrets';
 import { LEGACY_QS, LEGACY_HARD, LEGACY_WRITES, WARDENS, ELDERHORN } from '../content/legacy';
 import type { SceneKind, SpriteArt } from '../ui/arena';
@@ -1276,6 +1273,7 @@ export class World extends Phaser.Scene {
       const s = this.s, C = this.city();
       if (this.riding) this.toggleRide();
       if (this.flying) this.toggleFly();
+      const { runCity, playDescent } = await lazy.city();
       await playDescent(this.canvases['hero'], C.theme);
       this.hostBusy(true, `${C.theme.title} (its wardens will pull you in)`);
       const res = await runCity({
@@ -1437,7 +1435,7 @@ export class World extends Phaser.Scene {
       [{ label: H ? 'Hop in' : 'Go down', value: 'trial', primary: true, key: 'Enter' }, { label: 'Leave', value: 'leave', key: 'Esc' }]);
     if (go !== 'trial') return;
     this.hostBusy(true, sp.trial.name);
-    const out = await runTrial(sp, this.canvases['hero'], { treasure: !crossed, door: !!next });
+    const out = await (await lazy.trials()).runTrial(sp, this.canvases['hero'], { treasure: !crossed, door: !!next });
     this.hostBusy(false);
     if (out.coins) await game.claim(s, { reason: 'trial-pickups', ref: sp.region, coins: out.coins });
     if (out.result !== 'won') {
@@ -2437,7 +2435,7 @@ export class World extends Phaser.Scene {
         this.scene.restart({ region: regions[0].id, spawn: 'camp', pathOpening: true });
         return;
       }
-      await playOpening(this.canvases['hero']);
+      await (await lazy.cinematic()).playOpening(this.canvases['hero']);
       await dialog(`<div class="title">The Cradle of Syntax</div>
         <div class="subtitle">Your rank: Frontend Wanderer</div>
         <p style="line-height:1.6">Beyond the trees, creatures guard fragments of Python: lists, scopes, dunders, tracebacks. Each camp you clear earns you backend gear; every great enemy you fell raises your rank. In the north, behind a wall of fog, <b class="gold">Ouroboros, the Endless Loop</b> waits.</p>
@@ -2537,7 +2535,7 @@ export class World extends Phaser.Scene {
     if (!spot) return;
     const [x, y] = spot;
     this.add.image(x * TS + 8, y * TS + 8, 'burrow-door').setDepth(y * TS + 8);
-    this.interactables.push({ kind: 'sign', x, y, radius: 1.5, label: () => 'Your burrow', act: () => this.guard(async () => { await openBurrow(this.s); saveState(this.s, true); }) });
+    this.interactables.push({ kind: 'sign', x, y, radius: 1.5, label: () => 'Your burrow', act: () => this.guard(async () => { await (await lazy.burrow()).openBurrow(this.s); saveState(this.s, true); }) });
   }
 
   startQuest(q: Quest) {
@@ -2664,7 +2662,7 @@ export class World extends Phaser.Scene {
   /** the Coliseum (duels + leaderboard), open from anywhere outside a fight */
   coliseum() {
     if (this.observer) { toast('Not in observer mode.'); return; }
-    this.guard(async () => { await openColiseum(this.s, { duel: () => this.duel(), tower: () => this.provingTower() }); saveState(this.s, true); });
+    this.guard(async () => { await (await lazy.coliseum()).openColiseum(this.s, { duel: () => this.duel(), tower: () => this.provingTower() }); saveState(this.s, true); });
   }
 
   async duel() {
@@ -2675,7 +2673,7 @@ export class World extends Phaser.Scene {
     const board = await Promise.race([fetchBoard(), new Promise<null>(r => setTimeout(() => r(null), 4000))]);
     const ghosts: Ghost[] = (board?.rows ?? []).filter(r => !r.me && r.duelPace > 0)
       .map(r => ({ id: r.id, handle: r.handle, pace: r.duelPace, acc: r.duelAcc, golds: r.golds, title: rankTitle(r.lands, s.path), reach: r.furthest + 1 }));
-    const out = await openDuelPit({ state: s, hero: this.canvases['hero'], areas, ghosts });
+    const out = await (await lazy.duel()).openDuelPit({ state: s, hero: this.canvases['hero'], areas, ghosts });
     s.duels = s.duels ?? { wins: 0, losses: 0, beaten: {} };
     if (out.answered) { s.duels.answered = (s.duels.answered ?? 0) + out.answered; s.duels.correct = (s.duels.correct ?? 0) + (out.correct ?? 0); s.duels.secs = (s.duels.secs ?? 0) + (out.you ?? 0); }
     if (!out.rival || out.result === 'left') { saveState(s, true); return; }
@@ -3003,7 +3001,7 @@ export class World extends Phaser.Scene {
     this.updateLook();
     saveState(s, true);
     const days = Math.max(1, Math.ceil((Date.now() - (s.startedAt ?? Date.now())) / 86400000));
-    await playFinale(this.canvases['hero'], { days, deaths: s.stats.deaths, answered: s.stats.answered, lands: landsCleared(s), path: activePath() });
+    await (await lazy.cinematic()).playFinale(this.canvases['hero'], { days, deaths: s.stats.deaths, answered: s.stats.answered, lands: landsCleared(s), path: activePath() });
     toast(`The ${gearList().find(g => g.id === 'golden-sword')!.name} is yours: swing it (Space).`, 5000);
     this.knownWeapons.add('golden');
   }

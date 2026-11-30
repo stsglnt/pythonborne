@@ -1,8 +1,21 @@
 import { defineConfig } from 'vite';
-import { viteSingleFile } from 'vite-plugin-singlefile';
 
-// `npm run build` -> dist/index.html, one self-contained file (used for the published link).
+// `npm run build` -> dist/index.html plus hashed files in dist/assets/ (served by Cloudflare Pages).
+// Phaser and Supabase get their own files: they rarely change, so after a deploy players keep them cached
+// and only download the game code. Rarely used parts (hidden cities, trials, the Duel Pit, cinematics...)
+// are separate files loaded on demand and fetched in the background once the world is running (src/lazy.ts).
 export default defineConfig({
-  plugins: [viteSingleFile()],
-  build: { chunkSizeWarningLimit: 4000 },
+  build: {
+    chunkSizeWarningLimit: 4000,
+    rollupOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'phaser', test: /node_modules[\\/]phaser[\\/]/ },
+            { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
 });

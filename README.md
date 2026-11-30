@@ -20,7 +20,7 @@ All game rules that change progress or the economy go through `game` (`client/sr
 cd client
 npm install
 npm run dev        # http://localhost:5173
-npm run build      # dist/index.html (the game) and dist/tracker/index.html (Study Quest), each one self-contained file
+npm run build      # dist/index.html (the game) and dist/tracker/index.html (Study Quest), scripts in dist/assets/
 npm run check      # validate content (needs python3)
 npm run test       # rule tests (vitest)
 npm run export     # regenerate ../server/content/public and ../server/content/private
@@ -38,7 +38,9 @@ The live site can be installed like an app. Chrome or Edge on a computer: the in
 - `client/public/manifest.webmanifest`: name, colours, icons. `client/public/sw.js`: the service worker.
 - The page is always fetched fresh first, so a new deploy reaches installed players on their next start. The saved copy is used only when the network fails. Sign-in, saves and the API always use the network.
 - Icons are pixel art drawn in code: `npx tsx scripts/make-icons.ts` writes `client/public/icons/`.
-- `npm run build` copies `public/` next to `dist/index.html`; the game itself is still one file.
+- `npm run build` copies `public/` next to `dist/index.html`. The game's scripts are hashed files in `dist/assets/`: Phaser and Supabase have their own (they rarely change, so players keep them cached across deploys), and rarely used parts (hidden cities, trials, Duel Pit, Coliseum, cinematics, the Burrow) load on demand and are fetched in the background once the world is running (`src/lazy.ts`).
+- The service worker keeps `/assets/` files in their own cache (saved copy first, the newest 60 kept). `public/_headers` tells Cloudflare browsers may keep them for a year.
+- If a deploy lands while someone is playing and their page asks for a file that no longer exists, the game saves and reloads quietly (`vite:preloadError` in `src/main.ts`).
 - The game (`/`) and the Study Quest page (`/tracker/`) are cached separately, so opening one never replaces the other's offline copy.
 - The service worker is registered only in production builds (the live site, or `npm run preview` on localhost), never in `npm run dev`.
 

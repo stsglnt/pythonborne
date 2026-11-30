@@ -2,7 +2,10 @@
 // The page itself is always fetched fresh first (network-first), so a new deploy reaches
 // installed players on their next start; the saved copy is only used when the network fails.
 // API calls, sign-in and everything on other hosts go straight to the network (except fonts).
-const CACHE = 'pythonborne-v2';
+const CACHE = 'pythonborne-v3';
+// the game's scripts in /assets/ have a content hash in their name, so a saved copy never goes stale
+const ASSETS = 'pythonborne-assets';
+const ASSETS_KEEP = 60; // about a dozen deploys' worth; older files are dropped
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png', '/icons/favicon-32.png'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -13,7 +16,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== ASSETS).map(k => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -34,6 +37,21 @@ self.addEventListener('fetch', event => {
           return res;
         })
         .catch(() => caches.match(key).then(r => r || Response.error())),
+    );
+    return;
+  }
+
+  // the game's own scripts (hashed names): saved copy first, else fetch and save it; trim the oldest
+  if (url.origin === self.location.origin && url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.open(ASSETS).then(cache => cache.match(req).then(hit => hit || fetch(req).then(res => {
+        if (res.ok) {
+          event.waitUntil(cache.put(req, res.clone())
+            .then(() => cache.keys())
+            .then(keys => Promise.all(keys.slice(0, Math.max(0, keys.length - ASSETS_KEEP)).map(k => cache.delete(k)))));
+        }
+        return res;
+      }))),
     );
     return;
   }
