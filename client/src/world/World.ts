@@ -37,6 +37,14 @@ WIZARDS.forest = { camp: 'hh-basics', name: 'Wren, the Lamplighter Hare', staff:
   late: '"I have been carrying these for you since you arrived. Friends were always meant to find each other here."' };
 const wizardFor = (path: string | undefined) => WIZARDS[path === 'angular' || path === 'llm' || path === 'forest' ? path : 'python'];
 /** the texture key of a camp's creature: Hearthwood camps are little forest animals from the monster sheets */
+/** flavour for calling a felled camp foe back for a rematch */
+const UNDERWORLD_LINE: Record<string, string> = {
+  python: 'Its body is cold and grey. Below the roots its shade still waits, ready to fight again.',
+  angular: 'The corpse is ash-grey under the lamps. Beneath the cobbles, its shade still hungers.',
+  llm: 'Its signal has flatlined. Deep in the dead grid, a copy of it still runs.',
+};
+/** walking speed on poison tiles */
+const POISON_SLOW = 0.75;
 const campSprite = (q: Quest) => (q.critter ? 'c-' + q.critter : q.sprite);
 const WIZARD_CAMP_IDS = Object.values(WIZARDS).map(w => w.camp);
 import { territories, territoryAt } from './map';
@@ -205,6 +213,7 @@ export class World extends Phaser.Scene {
   keys!: Record<string, Phaser.Input.Keyboard.Key>;
   interactables: Interactable[] = [];
   campSprites = new Map<string, Phaser.GameObjects.Sprite>();
+  poisonWarned = false;
   bannerSprites = new Map<string, Phaser.GameObjects.Image>();
   bossSprites = new Map<string, Phaser.GameObjects.Image>();
   fog?: Phaser.GameObjects.Sprite;
@@ -585,7 +594,7 @@ export class World extends Phaser.Scene {
       this.tweens.add({ targets: spr, y: p.y - 1.5, duration: 700 + Math.random() * 300, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
       this.campSprites.set(q.id, spr);
       this.interactables.push({ kind: 'quest', x: q.x, y: q.y, radius: 1.7, data: q,
-        label: () => `${q.enemy} · ${q.topic}${this.s.quests[q.id]?.cleared ? (cosy() ? ` (helped${this.s.helpStars?.[q.id] ? ' ' + starText(this.s.helpStars[q.id]) : ''})` : ' (cleared)') : ''}`,
+        label: () => `${q.enemy} · ${q.topic}${this.s.quests[q.id]?.cleared ? (cosy() ? ` (helped${this.s.helpStars?.[q.id] ? ' ' + starText(this.s.helpStars[q.id]) : ''})` : ' (felled)') : ''}`,
         act: () => this.startQuest(q) });
     }
     this.refreshBanners();
@@ -1994,8 +2003,19 @@ export class World extends Phaser.Scene {
       if (this.s.quests[q.id]?.cleared && !this.bannerSprites.has(q.id)) {
         const b = this.add.image(q.x * TS + 8 + 12, q.y * TS + 8 - 6, 'banner').setDepth(q.y * TS);
         this.bannerSprites.set(q.id, b);
+        const spr = this.campSprites.get(q.id);
+        if (spr) this.layFallen(spr, q.y * TS + 8);
       }
     }
+  }
+
+  /** a felled foe stays where it fell: grey, still, lying on its side */
+  layFallen(spr: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image, y: number) {
+    if (spr.getData('fallen')) return;
+    spr.setData('fallen', true);
+    this.tweens.killTweensOf(spr);
+    if (spr instanceof Phaser.GameObjects.Sprite) spr.anims.stop();
+    spr.setScale(1).setTint(0x8a8690).setAlpha(0.8).setAngle(90).setY(y + 3).setDepth(y - 2);
   }
 
   markBossDefeated(b: Boss) {
@@ -2013,9 +2033,15 @@ export class World extends Phaser.Scene {
       if (!b.field && this.fog) { this.fog.destroy(); this.fog = undefined; }
       return;
     }
-    this.bossSprites.get(b.id)?.destroy();
-    this.bossSprites.delete(b.id);
+    // the slain boss stays where it fell, grey and on its side
+    const img = this.bossSprites.get(b.id);
     this.interactables = this.interactables.filter(i => i.data !== b);
+    if (img) {
+      this.layFallen(img, img.y + 8);
+      this.interactables.push({ kind: 'sign', x: b.x, y: b.y, radius: 2.2, data: b,
+        label: () => `${b.name} lies slain`,
+        act: () => toast(`${b.name} lies still. Its embers have long gone out.`, 3000) });
+    }
     if (!b.field && this.fog) { this.fog.destroy(); this.fog = undefined; }
   }
 
@@ -2128,7 +2154,10 @@ export class World extends Phaser.Scene {
     if (hit('f') && !this.observer) this.toggleFly();
     this.swingCooldown -= dt;
     if (hit('space') && !this.riding && !this.flying && !this.observer) this.swing();
-    const speed = this.observer && !this.ghost ? 240 : this.flying ? 270 : 85 * (this.riding ? 1.9 : 1) * (this.s.gear['messenger-boots'] ? 1.2 : 1) * (wears(this.s, 'petal') ? 1.15 : 1);
+    // poison mire drags at your feet (not while flying)
+    const onPoison = !this.flying && !this.observer && this.grid[Math.round((this.player.y + 4) / TS - 0.5)]?.[Math.round(this.player.x / TS - 0.5)] === A.T.POISON;
+    if (onPoison && !this.poisonWarned) { this.poisonWarned = true; toast('The poison mire clings to your feet.', 2200); }
+    const speed = this.observer && !this.ghost ? 240 : this.flying ? 270 : 85 * (this.riding ? 1.9 : 1) * (this.s.gear['messenger-boots'] ? 1.2 : 1) * (wears(this.s, 'petal') ? 1.15 : 1) * (onPoison ? POISON_SLOW : 1);
     let vx = 0, vy = 0;
     if (k.A.isDown || k.LEFT.isDown) vx -= 1;
     if (k.D.isDown || k.RIGHT.isDown) vx += 1;
@@ -2561,9 +2590,11 @@ export class World extends Phaser.Scene {
           ? `<p class="meta" style="margin-top:12px">${QUEST_QUESTIONS} questions · ${QUEST_ENEMY_HITS} right answers finish the job · each slip costs ${Math.round(QUEST_HIT * 0.6)} energy (you have ${this.s.hp}).
         ${prog?.cleared ? `<br><span class="ok">Helped</span>${stars ? ` · <span class="stars">${starText(stars)}</span>` : ''} · helping again gives half embers${stars !== 3 ? '; no slips gives ★★★ and a golden gift' : ''}.` : ''}</p>`
           : `<p class="meta" style="margin-top:12px">${QUEST_QUESTIONS} questions · land ${QUEST_ENEMY_HITS} hits to win · each wrong answer costs ${cosy() ? Math.round(QUEST_HIT * 0.6) : QUEST_HIT} HP (you have ${this.s.hp}).
-        ${prog?.cleared ? `<br><span class="ok">Cleared</span> · best ${prog.best}/${QUEST_QUESTIONS} · replays give half embers.` : ''}
-</p>`}`,
+        ${prog?.cleared ? `<br><span class="ok">Felled</span> · best ${prog.best}/${QUEST_QUESTIONS} · replays give half embers.` : ''}
+</p>
+        ${prog?.cleared ? `<p style="line-height:1.6;margin-top:10px"><i>${esc(UNDERWORLD_LINE[activePath()] ?? UNDERWORLD_LINE.python)}</i><br><b>Descend to the underworld and face ${esc(q.enemy.replace(/^The /, 'the '))} again?</b></p>` : ''}`}`,
         help ? [{ label: `Help ${esc(help.who.replace(/^The /, 'the '))}`, value: 'fight', primary: true, key: 'Enter' }, { label: 'Not now', value: 'leave', key: 'Esc' }]
+          : prog?.cleared ? [{ label: 'Descend', value: 'fight', primary: true, key: 'Enter' }, { label: 'Let it rest', value: 'leave', key: 'Esc' }]
           : [{ label: 'Fight', value: 'fight', primary: true, key: 'Enter' }, { label: 'Leave', value: 'leave', key: 'Esc' }]);
       this.wireCopy(studyPrompt(q, this.region));
       const choice = await pending;

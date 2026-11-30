@@ -46,7 +46,7 @@ The live site can be installed like an app. Chrome or Edge on a computer: the in
 
 | System | Rule |
 | --- | --- |
-| **Camps (quests)** | 8 questions drawn from a pool of ~15. Land 6 hits to clear. Wrong answer = −20 HP. Replays allowed (half embers). |
+| **Camps (quests)** | 8 questions drawn from a pool of ~15. Land 6 hits to clear. Wrong answer = −20 HP. Replays allowed (half embers). A felled foe stays where it fell, grey and lying on its side with a banner; talking to it asks whether to descend to the underworld and face it again. Slain bosses also stay, grey and on their side. |
 | **Mastery** | Each cleared camp = +1 region mastery → +10% damage vs the region's bosses, −5% damage taken. |
 | **Bosses** | Open any time. Damage per hit = 8 × (1 + 0.1·mastery + 0.05·(STR−1) + 0.05·weapon). Phase II at 50% HP uses hard questions (predict output, spot the bug, order lines). 3 correct in a row = critical (×1.5). |
 | **HP & death** | HP persists between fights. Campfire restores HP + flasks. Death drops unspent embers where you fell. Walk back to recover them. Die again first and they're gone. |
@@ -276,7 +276,7 @@ If you fell the region's great enemy before finishing their quest, most wanderer
 
 Survival arenas (at each camp or the Proving Grounds) are a tower: one monster per floor, and between floors you watch yourself climb one level. Every tower question is on a calmer clock than elsewhere: **45 s** for a plain question, **60 s** when it has code to read, **80 s** to order lines, and Racing Sand can halve it, down to 20 s (`towerTimeFor()` in `src/ui/battle.ts`). When the clock runs out the monster strikes and the clock restarts on the same question. A Ward absorbs a timeout hit.
 
-A few camps in every region (every 4th camp from the third, `content/index.ts`) stand in the middle of purple poison lakes, on the poison itself. The battle itself shows it: the ground becomes a purple lake with ripples at both fighters' feet, popping bubbles and drifting toxic mist (`paintLake()` / `drawPoison()` in `src/ui/arena.ts`). They have no question clock; instead the poison drains **1 HP every 5 s** while you think (7 s for ordering lines, 12 s for write-it-yourself), paused while you read the answer (`poisonEvery()` in `src/ui/battle.ts`). It can kill you. Poison is walkable, and the game never says so up front. Lakes are solid pools carved by `placePoison()` in `src/world/map.ts`; roads end at the shore and you wade in.
+A few camps in every region (every 4th camp from the third, `content/index.ts`) stand in the middle of purple poison lakes, on the poison itself. The battle itself shows it: the ground becomes a purple lake with ripples at both fighters' feet, popping bubbles and drifting toxic mist (`paintLake()` / `drawPoison()` in `src/ui/arena.ts`). They have no question clock; instead the poison drains **1 HP every 5 s** while you think (7 s for ordering lines, 12 s for write-it-yourself), paused while you read the answer (`poisonEvery()` in `src/ui/battle.ts`). It can kill you. Poison is walkable, and the game never says so up front. Wading through it slows you to 75% speed (not while flying). Lakes are solid pools carved by `placePoison()` in `src/world/map.ts`; roads end at the shore and you wade in.
 
 ## Hidden groves
 
