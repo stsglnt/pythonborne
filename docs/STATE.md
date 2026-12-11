@@ -23,7 +23,7 @@ Every field of `SaveState` (`client/src/game/state.ts`) is either **server-owned
 | `stats` (answered, correct, deaths) | server | `answer`, `die` |
 | `chests` | server | `claim('chest' / 'mimic')` |
 | `npcs` | server | `claim('npc-loot')`; met/done still written by World (note 2) |
-| `charms`, `amulets`, `gear` | server | `unlock` |
+| `charms`, `amulets`, `gear` | server | `unlock` (Blueprint Path pets are gear ids `pet-memo`, `pet-quill`, `pet-brick`; its car is `steed`) |
 | `minis` (shrine medals) | server | best/medal written by World after `claim('shrine-medals')` (note 2) |
 | `duels` | server | `claim('duel-won')`; losses still written by World (note 2) |
 | `decor` (Hearthwood burrow pieces owned) | server | `claim('camp-cleared' / 'boss-defeated' / 'secret-boss' / 'shrine-medals')` give the piece; `claim('help-stars')` gives the golden copy; `unlock` kind `decor`. Starting items are implicit (`game/decor.ts`) |

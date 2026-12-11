@@ -17,7 +17,7 @@ export type { PathId, LandInfo };
 export { MANIFEST };
 export const PATH_IDS = Object.keys(MANIFEST) as PathId[];
 /** the loaded lands of each path (empty until loadPath(p) has finished; filled in place) */
-export const PATHS: Record<PathId, Region[]> = { python: [], angular: [], llm: [], forest: [] };
+export const PATHS: Record<PathId, Region[]> = { python: [], angular: [], llm: [], forest: [], sd: [] };
 /** every loaded land of every path (filled in place as paths load) */
 export const ALL_REGIONS: Region[] = [];
 /** the hidden places of every loaded path */
@@ -35,6 +35,7 @@ const LOADERS: Record<PathId, () => Promise<{ bundle: PathBundle }>> = {
   angular: () => import('./paths/angular'),
   llm: () => import('./paths/llm'),
   forest: () => import('./paths/forest'),
+  sd: () => import('./paths/sd'),
 };
 const loading = new Map<PathId, Promise<void>>();
 export const pathLoaded = (p: PathId) => PATHS[p].length > 0;
@@ -83,11 +84,13 @@ export function setActivePath(p: PathId | undefined) {
   if (next === active && regions[0] === PATHS[next][0]) return;
   active = next;
   regions.splice(0, regions.length, ...PATHS[next]);
-  // the Angular path wears its own gothic UI skin, the Neon Path a neon one, Hearthwood a storybook one (see ui/overlay.ts)
+  // the Angular path wears its own gothic UI skin, the Neon Path a neon one, Hearthwood a storybook one,
+  // the Blueprint Path brass and blueprint blue (see ui/overlay.ts)
   if (typeof document !== 'undefined') {
     document.body?.classList.toggle('path-angular', next === 'angular');
     document.body?.classList.toggle('path-llm', next === 'llm');
     document.body?.classList.toggle('path-forest', next === 'forest');
+    document.body?.classList.toggle('path-sd', next === 'sd');
     document.title = next === 'forest' ? 'Hearthwood' : 'Pythonborne';
   }
 }

@@ -162,8 +162,50 @@ export const GEAR_FOREST: GearDef[] = [
   { id: 'golden-sword', name: 'Golden Acorn Wand', slot: 'weapon', unlock: { region: 'the-end' }, how: 'Befriend every grump in Hearthwood',
     effect: 'Your swing sweeps twice as wide and leaves a trail of golden leaves.', lore: 'Grown from the very first acorn of the great oak.' },
 ];
+/**
+ * The Blueprint Path's gear: the same ids (so every effect works unchanged) plus the pets small bosses leave
+ * behind. Milestone 1 has only the Cellar, so gear meant for later lands shows as locked.
+ */
+export const GEAR_SD: GearDef[] = [
+  { id: 'frontend-cape', name: 'Draughtsman\'s Coat', slot: 'cape', unlock: 'start', how: 'Your origin',
+    effect: 'None. It reminds you where you came from.', lore: 'Ink on the cuffs, a pencil behind the ear. You can build an app. Now you want to know how the whole system holds together.' },
+  { id: 'try-shield', name: 'Rollback Buckler', slot: 'offhand', unlock: { quest: 'sd-tx' }, how: 'Clear the Half-Written Scribe (transactions)',
+    effect: 'Catches the first wrong answer of every battle.', lore: 'All or nothing: the blow either lands whole or not at all.' },
+  { id: 'satchel', name: 'Hot-Key Satchel', slot: 'belt', unlock: { quest: 'sd-cache' }, how: 'Clear the Hoarding Wisp (caching)',
+    effect: '+1 flask.', lore: 'What you reach for most sits on top.' },
+  { id: 'messenger-boots', name: 'Seek-Fast Boots', slot: 'feet', unlock: { quest: 'sd-index' }, how: 'Clear the Catalogue Wraith (indexes)',
+    effect: 'Walk 20% faster.', lore: 'They never scan the whole road; they know where to step.' },
+  { id: 'replica-amulet', name: 'Standby Locket', slot: 'body', unlock: { quest: 'sd-replica' }, how: 'Clear the Mirror Warden (replication)',
+    effect: 'Every battle starts with a Ward already active.', lore: 'A second you, a heartbeat behind, ready to be promoted.' },
+  { id: 'lantern', name: 'Inverted Lantern', slot: 'offhand', unlock: { quest: 'sd-search' }, how: 'Clear the Seeker Wisp (search engines)',
+    effect: 'Hollow trees glitter so you can find hidden loot.', lore: 'It lights every place a word appears.' },
+  { id: 'pet-memo', name: 'Memo, the Cache Sprite', slot: 'companion', unlock: { boss: 'sd-crush' }, how: 'Fell the Morning Crush (a decision duel)',
+    effect: 'A pet that follows you. On the design board it blocks the first blow you would take.', lore: 'Warm, quick and a little forgetful: it remembers what you asked for last.' },
+  { id: 'pet-quill', name: 'Quill, the Index Owl', slot: 'companion', unlock: { boss: 'sd-archivist' }, how: 'Fell the Hundred-Mawed Archivist (a decision duel)',
+    effect: 'A pet that follows you. On the design board it strikes out one wrong option per phase.', lore: 'It knows where everything is filed, and which drawer is a lie.' },
+  { id: 'pet-brick', name: 'Brick, the Shard Mole', slot: 'companion', unlock: { boss: 'sd-flood' }, how: 'Fell the Write Flood (a decision duel)',
+    effect: 'A pet that follows you. On the design board it digs up 3 spare coins.', lore: 'It splits every heap into smaller heaps, and finds things in all of them.' },
+  { id: 'decorator-cloak', name: 'Cloak of Many Drawers', slot: 'body', unlock: { boss: 'sd-archivist' }, how: 'Fell the Hundred-Mawed Archivist',
+    effect: '+10% damage against bosses: it wraps every strike.', lore: 'Each pocket holds the right store for the right data.' },
+  { id: 'fastapi-staff', name: 'Batching Baton', slot: 'weapon', unlock: { boss: 'sd-flood' }, how: 'Fell the Write Flood',
+    effect: 'Critical hits after 2 correct answers in a row instead of 3.', lore: 'One wave of the baton and a thousand small writes become one.' },
+  { id: 'py-hat', name: 'Draughtsman\'s Cap', slot: 'head', unlock: { boss: 'sd-boss' }, how: 'Fell the Link Reaper (the Cellar)',
+    effect: '+10% embers from every correct answer.', lore: 'Brass goggles on a tweed cap: the mark of someone who has defended a design.' },
+  { id: 'steed', name: 'The Car', slot: 'companion', unlock: { boss: 'sd-boss' }, how: 'Fell the Link Reaper (the Cellar)',
+    effect: 'A car you build yourself: the Rattletrap. Press H to drive. Every great enemy of this path makes it better (Brass Roadster, then Streamliner).', lore: 'It started as an engine block and four wheels in the Reaper\'s vault.' },
+  { id: 'dragon', name: 'The Airship', slot: 'companion', unlock: { region: 'sd-later' }, how: 'A later land of Ironvale',
+    effect: 'Fly over everything.', lore: 'Somewhere above the Watchtower, a mooring mast stands empty.' },
+  { id: 'pack-mule', name: 'Clockwork Porter', slot: 'companion', unlock: { region: 'sd-later' }, how: 'A later land of Ironvale',
+    effect: 'A companion that follows you and carries +2 flasks.', lore: 'It queues your things and never drops one.' },
+  { id: 'compass', name: 'Load Balancer\'s Compass', slot: 'offhand', unlock: { region: 'sd-later' }, how: 'A later land of Ironvale',
+    effect: 'Resting at a campfire grants a Skip Flask II (up to 3).', lore: 'It always points to the least busy road.' },
+  { id: 'fullstack-armor', name: 'Architect\'s Greatcoat', slot: 'body', unlock: { region: 'the-end' }, how: 'Fell every great enemy of Ironvale',
+    effect: 'Unlocks the Architect\'s Greatcoat look.', lore: 'Blueprint blue, brass buttons, every pocket full of trade-offs.' },
+  { id: 'golden-sword', name: 'Golden Blade of the Architect', slot: 'weapon', unlock: { region: 'the-end' }, how: 'Fell every great enemy of Ironvale',
+    effect: 'Your sword sweeps twice as wide and leaves a golden glow.', lore: 'Forged from every design that held.' },
+];
 /** the gear of the path being played */
-export const gearList = (): GearDef[] => (activePath() === 'angular' ? GEAR_ANGULAR : activePath() === 'llm' ? GEAR_LLM : activePath() === 'forest' ? GEAR_FOREST : GEAR);
+export const gearList = (): GearDef[] => (activePath() === 'angular' ? GEAR_ANGULAR : activePath() === 'llm' ? GEAR_LLM : activePath() === 'forest' ? GEAR_FOREST : activePath() === 'sd' ? GEAR_SD : GEAR);
 /** texture key for a gear layer on the path being played (the Neon Path wears the Python path's layers) */
 export const gearTex = (id: string) => (activePath() === 'angular' ? 'gear-ng-' : 'gear-') + id;
 

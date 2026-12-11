@@ -20,6 +20,8 @@ const DIRS = [{ name: 'Front', f: 0 }, { name: 'Right', f: 4 }, { name: 'Back', 
 /** gear that is drawn in the world and can be hidden: [label when shown, label when hidden] */
 const SHOWABLE: Record<string, [string, string]> = {
   'pack-mule': ['leave at camp', 'bring along'], satchel: ['hide', 'show'], 'try-shield': ['hide', 'show'],
+  // the Blueprint Path's pets
+  'pet-memo': ['leave at camp', 'bring along'], 'pet-quill': ['leave at camp', 'bring along'], 'pet-brick': ['leave at camp', 'bring along'],
 };
 
 export function openCharacter(s: SaveState, heroCanvas: () => HTMLCanvasElement, applyLook: () => void): Promise<void> {
@@ -38,7 +40,7 @@ export function openCharacter(s: SaveState, heroCanvas: () => HTMLCanvasElement,
 
     const el = layer(`<div class="panel char">
       <div class="row" style="justify-content:space-between;align-items:baseline">
-        <div><div class="title">Character</div><div class="subtitle" style="margin-bottom:6px">${esc(rankTitle(landsCleared(s), s.path))} · walking ${s.path === 'forest' ? 'Hearthwood, on the way to software engineer' : s.path === 'llm' ? 'the Neon Path of the AI engineer' : s.path === 'angular' ? 'the Angular Path of the Full-Stack' : 'the Python Path of the Full-Stack'}</div></div>
+        <div><div class="title">Character</div><div class="subtitle" style="margin-bottom:6px">${esc(rankTitle(landsCleared(s), s.path))} · walking ${s.path === 'forest' ? 'Hearthwood, on the way to software engineer' : s.path === 'llm' ? 'the Neon Path of the AI engineer' : s.path === 'sd' ? 'the Blueprint Path of the system designer' : s.path === 'angular' ? 'the Angular Path of the Full-Stack' : 'the Python Path of the Full-Stack'}</div></div>
         <button class="btn close"><span class="kbd">Esc</span>Close</button>
       </div>
       <div class="char-grid">

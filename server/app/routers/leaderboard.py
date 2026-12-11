@@ -14,7 +14,7 @@ router = APIRouter(prefix="/v1", tags=["leaderboard"])
 # the fields the board shows; anything else a client sends is dropped
 ALLOWED = {"handle", "startedAt", "lands", "furthest", "wyrm", "elderhorn", "golds", "level", "lastAt", "updatedAt", "duelWins", "duelPace", "duelAcc"}
 # each path (separate world) has its own board: the same fields, minus the handle, per path
-PATHS = {"python", "angular", "llm", "forest"}
+PATHS = {"python", "angular", "llm", "forest", "sd"}
 # the board is public and read whole; a real entry is well under 2 KB
 MAX_ENTRY_BYTES = 16_000
 

@@ -20,7 +20,8 @@ describe('paths', () => {
   });
 
   it('every land has a hidden place except the first land of the Python and Angular paths (they have a hidden city)', () => {
-    for (const r of ALL_REGIONS) {
+    // the Blueprint Path's hidden places come in a later milestone (docs/implementation-specs/006)
+    for (const r of ALL_REGIONS.filter(x => pathOfRegion(x.id) !== 'sd')) {
       const has = SECRET_PLACES.some(p => p.region === r.id);
       expect(has, r.id).toBe(r.id !== 'python-core' && r.id !== 'js-core');
     }

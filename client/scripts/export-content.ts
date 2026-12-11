@@ -24,7 +24,7 @@ function seeded(id: string) {
 }
 
 /** keys that reveal the answer: they never leave the server */
-const PRIVATE_KEYS = ['answer', 'explain', 'why', 'solution', 'check', 'accept', 'alts', 'probe'] as const;
+const PRIVATE_KEYS = ['answer', 'answers', 'notes', 'explain', 'why', 'solution', 'check', 'accept', 'alts', 'probe'] as const;
 
 /** stable, answer-independent order for "put the lines in order" questions */
 const scramble = (lines: string[]) => [...lines].sort((a, b) => a.localeCompare(b));
@@ -37,6 +37,14 @@ function split(q: Question) {
     else pub[k] = v;
   }
   if (q.type === 'order') { priv.lines = q.lines; pub.lines = scramble(q.lines); }
+  if (q.type === 'multi') {
+    const r = seeded(q.id);
+    const order = q.options.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    pub.options = order.map(i => q.options[i]);
+    priv.answers = q.answers.map(a => order.indexOf(a));
+    priv.notes = order.map(i => q.notes[i]);
+  }
   if (q.type === 'mcq') {
     const r = seeded(q.id);
     const order = q.options.map((_, i) => i);
@@ -62,7 +70,12 @@ const publicRegions = regions.map(r => ({
     write: (q.write ?? []).map(split),
     deep: (q.deep ?? []).map(split),
   })),
-  bosses: r.bosses.map(b => ({ ...b, hard: b.hard.map(split), brutal: (BRUTAL[b.id] ?? []).map(split) })),
+  bosses: r.bosses.map(({ duel, design, ...b }) => {
+    // the Blueprint Path's duels and design boards hold their answers (fits, fixes, survival rules): server only
+    if (duel) answers[`${b.id}.duel`] = duel;
+    if (design) answers[`${b.id}.design`] = design;
+    return { ...b, hard: b.hard.map(split), brutal: (BRUTAL[b.id] ?? []).map(split), ...(duel ? { fight: 'duel' } : design ? { fight: 'design' } : {}) };
+  }),
   forges: r.forges.map(f => ({ ...f, challenges: f.challenges.map(splitForge) })),
 }));
 // both hidden cities: the Eternal City (Python) and the Old Ward (Angular)

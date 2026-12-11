@@ -135,13 +135,15 @@ export const RANKS_ANGULAR = ['Backend Wanderer', 'Lamplighter of Scope', 'Acoly
   'Watcher of the Tide', 'Wharfmaster of Requests', 'Surgeon of Tests', 'Keeper of the Clocktower', 'Full-Stack Hunter'];
 /** the Neon Path's ranks: a full-stack developer becoming an AI engineer */
 export const RANKS_LLM = ['Analog Drifter', 'Prompt Tracer', 'Context Runner', 'Neon Engineer'];
+/** the Blueprint Path's ranks: from apprentice to system architect (six lands planned) */
+export const RANKS_SD = ['Apprentice Draughtsman', 'Keeper of the Cellar', 'Lineman of the Wire', 'Courier of Messages', 'Gatekeeper of Ironvale', 'Engineer of the Engine Room', 'Architect of Ironvale'];
 /** Hearthwood's ranks: a gentle journey to software engineer */
 export const RANKS_FOREST = ['Curious Sprout', 'Hollow Helper', 'Meadow Maker', 'Burrow Builder', 'Hearthwood Engineer'];
 /** the great enemies of the path being played */
 export const pathMainBosses = () => regions.flatMap(r => r.bosses.filter(b => !b.field && !b.hidden).map(b => b.id));
 export const landsCleared = (s: SaveState) => pathMainBosses().filter(id => s.bosses?.[id]?.defeated).length;
 export const rankTitle = (lands: number, path: string = 'python') => {
-  const list = path === 'angular' ? RANKS_ANGULAR : path === 'llm' ? RANKS_LLM : path === 'forest' ? RANKS_FOREST : RANKS;
+  const list = path === 'angular' ? RANKS_ANGULAR : path === 'llm' ? RANKS_LLM : path === 'forest' ? RANKS_FOREST : path === 'sd' ? RANKS_SD : RANKS;
   return list[Math.max(0, Math.min(list.length - 1, lands))];
 };
 
@@ -302,7 +304,7 @@ function readLocal(): SaveState | null {
 }
 
 function migrate(s: any): SaveState {
-  const base = freshState(s?.path === 'angular' || s?.path === 'llm' || s?.path === 'forest' ? s.path : 'python');
+  const base = freshState(s?.path === 'angular' || s?.path === 'llm' || s?.path === 'forest' || s?.path === 'sd' ? s.path : 'python');
   const m: SaveState = { ...base, ...s, items: { ...base.items, ...(s?.items ?? {}) }, stats: { ...base.stats, ...(s?.stats ?? {}) }, skip: { ...base.skip, ...(s?.skip ?? {}) }, ember: { ...base.ember, ...(s?.ember ?? {}) }, amulets: { ...(s?.amulets ?? {}) } };
   // single-slot saves move into the worn lists
   if (!Array.isArray(s?.wornCharms)) m.wornCharms = [s?.charm, s?.charm2].filter((x: unknown): x is string => typeof x === 'string');

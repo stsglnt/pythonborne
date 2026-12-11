@@ -16,3 +16,4 @@ Rules:
 | 003 | [Hearthwood: helping instead of fighting](003-hearthwood-helping.md) | done (2026-11-23) | "As built" at the end lists where the build differs |
 | 004 | [Hidden ways lead on, echoes, why-prompt, admin panel](004-hidden-ways-echoes-admin.md) | done (2026-11-24) | every choice question has its own `why` wrong reasons (2413/2413) |
 | 005 | [Study Quest tracker at /tracker](005-study-quest-tracker.md) | done (2026-11-27) | 677 questions (20+ per topic); reminders need the GitHub workflow file pushed |
+| 006 | [The Blueprint Path: system design and infrastructure](006-blueprint-path.md) | milestone 1 done | the Cellar is live; decision duels, design board, pets, the car |

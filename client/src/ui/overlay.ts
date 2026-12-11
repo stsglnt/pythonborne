@@ -190,6 +190,56 @@ body.path-llm #toast div { border-color:#ff4ad0; color:#e8f8ff; background:rgba(
 body.path-llm .sect h4 { border-bottom-color:#ff4ad0; }
 body.path-llm .tile.on { border-color:#4af0ff; box-shadow: inset 0 0 0 1px #ff4ad0; }
 body.path-llm .mini-stage canvas { box-shadow:0 0 0 1px #2a3a5a, 0 0 24px rgba(74,240,255,.2); }
+/* ── the Blueprint Path: brass on blueprint blue (body.path-sd) ── */
+body.path-sd { --gold:#e0b45a; --gold-d:#9a7430; --red:#d0503a; --panel:rgba(10,24,44,.95); --line:#2a4a70; --text:#e4ecf4; --muted:#8aa0bc; }
+body.path-sd .panel { border-color:#b08a40; outline:1px solid #05101e; box-shadow:0 0 0 1px #0a1a30, 0 0 0 4px rgba(224,180,90,.12), inset 0 0 40px rgba(20,50,90,.35), 0 24px 70px rgba(0,0,0,.7);
+  background-image:linear-gradient(rgba(120,170,230,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(120,170,230,.06) 1px, transparent 1px); background-size:16px 16px; }
+body.path-sd .title { letter-spacing:.08em; color:#f0d48a; text-shadow:0 1px 0 #5a3a10; }
+body.path-sd .title::after { content:''; display:block; height:2px; margin-top:6px; background:linear-gradient(90deg, #e0b45a, #7aa8e0 50%, rgba(122,168,224,0)); }
+body.path-sd .btn { background:#0e2440; border-color:#2a4a70; }
+body.path-sd .btn:hover:not(:disabled), body.path-sd .btn:focus-visible { background:#163258; border-color:#e0b45a; }
+body.path-sd .btn.primary { border-color:#e0b45a; color:#fff0c8; background:linear-gradient(180deg, #3a2a10, #1e1608); }
+body.path-sd .kbd { border-color:#2a4a70; color:#e0b45a; }
+body.path-sd .explain { border-left-color:#e0b45a; background:rgba(224,180,90,.07); }
+body.path-sd #toast div { border-color:#e0b45a; background:rgba(8,20,38,.94); }
+body.path-sd .sect h4 { border-bottom-color:#e0b45a; }
+/* the Blueprint Path's question formats, duels and the design board (ui/battle.ts, ui/designfight.ts) */
+.flow { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:12px; }
+.flow .flow-box { width:auto; min-width:96px; justify-content:center; text-align:center; }
+.flow-arrow { color:var(--muted); font-size:18px; }
+.opt.tick .box { margin-right:8px; color:var(--gold); }
+.opt.tick.on { border-color:var(--gold); background:rgba(224,180,90,.10); }
+.multi-notes { margin-top:8px; display:grid; gap:4px; font-size:13px; line-height:1.45; }
+.df { width:min(900px,96vw); max-height:94vh; overflow:auto; }
+.df .bars { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:8px 0 12px; }
+.df .bars .lbl { font-size:12px; color:var(--muted); margin-bottom:3px; display:flex; justify-content:space-between; }
+.df .scenario { padding:10px 12px; border:1px dashed var(--line); line-height:1.55; margin:8px 0; }
+.df .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:8px; margin-top:10px; }
+.df .card { display:block; text-align:left; white-space:normal; line-height:1.45; padding:10px 12px; min-height:64px; }
+.df .card .fit { display:block; font-size:11px; letter-spacing:.08em; text-transform:uppercase; margin-top:6px; }
+.df .fit-best { color:var(--ok); } .df .fit-fine { color:var(--gold); } .df .fit-poor { color:var(--bad); }
+.df .strike { margin-top:12px; padding:10px 12px; border-left:3px solid var(--bad); background:rgba(224,80,64,.07); line-height:1.5; }
+.df .pets { display:flex; gap:10px; flex-wrap:wrap; margin:4px 0 8px; font-size:12px; color:var(--muted); }
+.df .pet { display:flex; align-items:center; gap:6px; padding:2px 8px 2px 2px; border:1px solid var(--line); border-radius:12px; }
+.df .pet canvas { width:24px; height:24px; image-rendering:pixelated; }
+.df .pet.used { opacity:.45; }
+.df .log { margin-top:10px; font-size:13px; line-height:1.5; }
+.df .palette { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:6px; margin-top:8px; }
+.df .comp { display:block; text-align:left; white-space:normal; padding:8px 10px; line-height:1.35; }
+.df .comp.on { border-color:var(--gold); background:rgba(224,180,90,.12); }
+.df .comp .cost { float:right; color:var(--gold); }
+.df .comp small { display:block; color:var(--muted); margin-top:2px; }
+.df .board { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:10px; padding:10px; border:1px solid var(--line);
+  background-image:linear-gradient(rgba(120,170,230,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(120,170,230,.08) 1px, transparent 1px); background-size:12px 12px; }
+.df .board .col { display:flex; flex-direction:column; gap:6px; align-items:stretch; min-height:70px; position:relative; }
+.df .board .col h5 { margin:0 0 2px; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.df .board .col:not(:last-child)::after { content:'→'; position:absolute; right:-9px; top:40%; color:var(--muted); }
+.df .node { padding:6px 8px; border:1px solid #7aa8e0; background:rgba(20,50,90,.6); font-size:12px; line-height:1.3; }
+.df .node.patched { border-style:dashed; border-color:var(--gold); }
+.df .node.saved { box-shadow:0 0 0 2px var(--ok); }
+.df .slider { width:100%; margin:10px 0 4px; }
+.df .sval { font-size:20px; color:var(--gold); text-align:center; }
+.df .meter { display:flex; gap:3px; } .df .meter i { width:14px; height:10px; border:1px solid var(--line); } .df .meter i.on { background:var(--gold); }
 /* ── Hearthwood: a cosy storybook skin (body.path-forest): cream paper, ink-brown text, leaf green ── */
 body.path-forest { --gold:#5e7a2e; --gold-d:#8aa858; --red:#c0504a; --panel:rgba(252,248,238,.97); --line:#dccfb2; --text:#3a2e24; --muted:#806e5a; --ok:#4a8a3a; --bad:#c0584a;
   --font-title:'Patrick Hand', 'Nunito', Georgia, serif; --font-lore:'Nunito', Georgia, serif; --font-ui:'Nunito', system-ui, sans-serif; }

@@ -30350,5 +30350,1169 @@
     "brutal": []
    }
   ]
+ },
+ {
+  "path": "sd",
+  "id": "sd-cellar",
+  "name": "The Cellar",
+  "subtitle": "Data Stores",
+  "stat": "Storage",
+  "theme": 27,
+  "style": "cavern",
+  "scene": "depths",
+  "subject": "data stores: SQL, indexes, transactions, replicas, sharding, key-value, document and wide-column stores, search and caching",
+  "tagline": "Under Ironvale the ledgers never stop. Brass pipes hiss, and every vault is guarded by something that remembers.",
+  "quests": [
+   {
+    "id": "sd-sql",
+    "enemy": "The Ledger Golem",
+    "topic": "Relational databases (SQL)",
+    "covers": [
+     "Tables, rows and schemas",
+     "Keys and constraints",
+     "Joins",
+     "Normalization",
+     "Vertical scaling",
+     "When SQL is the wrong first choice"
+    ],
+    "sprite": "golem",
+    "study": [
+     "A relational database stores rows in tables with a fixed schema; tables link by keys and are joined in queries",
+     "Constraints (primary key, foreign key, unique, not null) and ACID transactions keep the data correct",
+     "Use it by default for business data with relations: users, orders, payments",
+     "Weak spots: write volume beyond one machine, very loose unstructured data, fuzzy full-text search, big files",
+     "It scales up (a bigger machine) and out for reads (replicas); writes on one primary are the usual limit"
+    ],
+    "x": 24,
+    "y": 38,
+    "questions": [
+     {
+      "id": "sd-sql.1",
+      "type": "mcq",
+      "q": "What does a relational database give you that most key-value stores do not?",
+      "options": [
+       "Schema-free records of any shape",
+       "Built-in relevance ranking for text",
+       "Joins across tables, constraints and multi-row ACID transactions",
+       "Unlimited horizontal write scaling out of the box"
+      ]
+     },
+     {
+      "id": "sd-sql.2",
+      "type": "multi",
+      "q": "Which of these fit a relational database well? Pick all that apply.",
+      "options": [
+       "Orders, payments and invoices for a shop",
+       "User accounts that need unique emails",
+       "A raw stream of 50 TB of click events a day",
+       "Product search by relevance, forgiving typos"
+      ]
+     },
+     {
+      "id": "sd-sql.3",
+      "type": "mcq",
+      "q": "A foreign key from orders.user_id to users.id guarantees…",
+      "options": [
+       "Queries on user_id are always fast",
+       "Orders are kept in memory",
+       "Each user has exactly one order",
+       "An order can never point to a user that does not exist"
+      ]
+     },
+     {
+      "id": "sd-sql.4",
+      "type": "mcq",
+      "q": "Your single Postgres server sits at 90% CPU, almost all from reads. The first, cheapest thing to look at is…",
+      "options": [
+       "Sharding the database across ten machines",
+       "The slowest queries and the indexes they are missing",
+       "Buying a server with twice the RAM right away",
+       "Moving everything to a document database"
+      ]
+     },
+     {
+      "id": "sd-sql.5",
+      "type": "mcq",
+      "q": "Normalization (splitting data into related tables) mainly protects you from…",
+      "options": [
+       "The same fact stored in many places and drifting apart",
+       "Running out of disk space",
+       "Slow network connections",
+       "SQL injection"
+      ]
+     },
+     {
+      "id": "sd-sql.6",
+      "type": "mcq",
+      "q": "When is a relational database the WRONG place for the data?",
+      "options": [
+       "A shop's orders and stock levels",
+       "Large binary files such as videos stored inside table rows",
+       "A booking system that must never double-book",
+       "A balance per customer account"
+      ]
+     },
+     {
+      "id": "sd-sql.7",
+      "type": "order",
+      "q": "Order what happens when the app runs one UPDATE inside a transaction.",
+      "lines": [
+       "Other transactions now see the new value",
+       "The app sends BEGIN",
+       "The app sends COMMIT",
+       "The change is recorded in the write-ahead log",
+       "The database locks the row it changes",
+       "The log is flushed to disk, then COMMIT returns"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "sd-sql.8",
+      "type": "mcq",
+      "q": "Scaling a database vertically means…",
+      "options": [
+       "Caching query results",
+       "Moving it to a bigger machine (more CPU, RAM, faster disks)",
+       "Adding read-only copies",
+       "Splitting the rows over many machines"
+      ]
+     }
+    ],
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "sd-index",
+    "enemy": "The Catalogue Wraith",
+    "topic": "Indexes",
+    "covers": [
+     "B-tree indexes",
+     "The write cost of an index",
+     "Composite indexes and the leftmost prefix",
+     "Selectivity",
+     "EXPLAIN and sequential scans",
+     "Covering indexes"
+    ],
+    "sprite": "wizard",
+    "study": [
+     "An index is a sorted structure (usually a B-tree) that finds rows without reading the whole table",
+     "It speeds up WHERE, JOIN and ORDER BY on the indexed columns",
+     "Every index slows inserts and updates (it must be kept up to date) and takes disk",
+     "A composite index on (a, b) helps queries on a, or on a and b, but not on b alone (the leftmost prefix)",
+     "Check with EXPLAIN: a sequential scan over a big table in a hot query is the classic smell"
+    ],
+    "x": 42,
+    "y": 36,
+    "questions": [
+     {
+      "id": "sd-index.1",
+      "type": "mcq",
+      "q": "What does a B-tree index on users.email buy you?",
+      "options": [
+       "Duplicate emails become impossible",
+       "Emails are stored encrypted",
+       "Finding a user by email in a few page reads instead of scanning every row",
+       "The table takes less disk"
+      ]
+     },
+     {
+      "id": "sd-index.2",
+      "type": "mcq",
+      "q": "The price of every extra index is…",
+      "options": [
+       "Slower inserts and updates, and more disk",
+       "Slower SELECTs on the other columns",
+       "Losing transactions",
+       "A limit of 1,000 rows per table"
+      ]
+     },
+     {
+      "id": "sd-index.3",
+      "type": "mcq",
+      "q": "There is an index on (country, city). Which query can NOT use it well?",
+      "options": [
+       "WHERE country = 'FR' AND city = 'Lyon'",
+       "WHERE country = 'FR'",
+       "WHERE country = 'FR' ORDER BY city",
+       "WHERE city = 'Lyon'"
+      ]
+     },
+     {
+      "id": "sd-index.4",
+      "type": "mcq",
+      "q": "A product page takes 3.8 s. Timings: load balancer 2 ms, app code 15 ms, the lookup of a product by sku 3.7 s (EXPLAIN: sequential scan over 2 million rows). Tap the broken part.",
+      "options": [
+       "Load balancer",
+       "App server",
+       "products table",
+       "Browser"
+      ],
+      "flow": [
+       "Browser",
+       "Load balancer",
+       "App server",
+       "products table"
+      ]
+     },
+     {
+      "id": "sd-index.5",
+      "type": "multi",
+      "q": "Which columns are good candidates for an index? Pick all that apply.",
+      "options": [
+       "logs.message, long free text you never filter on",
+       "users.is_active, true for 99% of rows",
+       "orders.user_id, filtered on every \"my orders\" page view",
+       "users.email, looked up at every login"
+      ]
+     },
+     {
+      "id": "sd-index.6",
+      "type": "mcq",
+      "q": "EXPLAIN shows an index scan, but the query is still slow: it returns 400,000 rows. The real fix is most likely…",
+      "options": [
+       "Drop the index",
+       "Restart the database",
+       "Return fewer rows: paginate, or aggregate in the database",
+       "Add a second, identical index"
+      ]
+     },
+     {
+      "id": "sd-index.7",
+      "type": "mcq",
+      "q": "Why not simply index every column?",
+      "options": [
+       "Indexes are lost on restart",
+       "Indexes make every read slower",
+       "Every write must update every index, and unused indexes give nothing back",
+       "Databases allow only one index per table"
+      ]
+     },
+     {
+      "id": "sd-index.8",
+      "type": "mcq",
+      "q": "A covering index (it holds every column a query needs) lets the database…",
+      "options": [
+       "Skip transactions",
+       "Keep the table in memory forever",
+       "Answer the query from the index alone, without visiting the table",
+       "Avoid locks completely"
+      ]
+     }
+    ],
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "sd-tx",
+    "enemy": "The Half-Written Scribe",
+    "topic": "Transactions and isolation",
+    "covers": [
+     "Atomicity",
+     "ACID",
+     "Isolation levels",
+     "Lost updates and races",
+     "Locks and deadlocks",
+     "Short transactions"
+    ],
+    "sprite": "imp",
+    "study": [
+     "A transaction groups statements: all of them happen or none do (atomicity)",
+     "ACID: atomic, consistent, isolated, durable",
+     "Isolation levels trade safety for speed: read committed (Postgres's default), repeatable read, serializable",
+     "Classic bugs: the lost update and the double sale. Fixes: an atomic UPDATE, SELECT … FOR UPDATE, a version column",
+     "Keep transactions short: long ones hold locks and block everyone else"
+    ],
+    "x": 13,
+    "y": 33,
+    "questions": [
+     {
+      "id": "sd-tx.1",
+      "type": "mcq",
+      "q": "A transfer of 100 from A to B runs two UPDATEs. Why wrap them in one transaction?",
+      "options": [
+       "The amounts get encrypted",
+       "Other users can watch the half-done transfer",
+       "If the second fails, the first is rolled back, so money is never lost or created",
+       "Both UPDATEs run twice as fast"
+      ]
+     },
+     {
+      "id": "sd-tx.2",
+      "type": "mcq",
+      "q": "Two requests both read stock = 1, both write 0, and both sell the last item. This is…",
+      "options": [
+       "Replication lag",
+       "A lost update (a race condition)",
+       "A foreign key violation",
+       "A deadlock"
+      ]
+     },
+     {
+      "id": "sd-tx.3",
+      "type": "multi",
+      "q": "Which of these prevent that double sale? Pick all that apply.",
+      "options": [
+       "Reading the stock twice in the app before writing",
+       "UPDATE stock SET n = n - 1 WHERE id = 7 AND n > 0, then check the rows affected",
+       "SELECT … FOR UPDATE before changing the row",
+       "A version column checked on update (optimistic locking)"
+      ]
+     },
+     {
+      "id": "sd-tx.4",
+      "type": "mcq",
+      "q": "Postgres's default isolation level is…",
+      "options": [
+       "Read committed",
+       "Serializable",
+       "Read uncommitted",
+       "None"
+      ]
+     },
+     {
+      "id": "sd-tx.5",
+      "type": "mcq",
+      "q": "A transaction stays open while the user decides whether to click \"confirm\" for two minutes. Why is that bad?",
+      "options": [
+       "It holds its locks the whole time and blocks other requests",
+       "It restarts the database",
+       "It loses durability",
+       "Transactions expire after one second"
+      ]
+     },
+     {
+      "id": "sd-tx.6",
+      "type": "mcq",
+      "q": "Under serializable isolation a transaction fails with a serialization error. Your code should…",
+      "options": [
+       "Ignore the error",
+       "Retry the whole transaction",
+       "Switch to read uncommitted",
+       "Drop the table"
+      ]
+     },
+     {
+      "id": "sd-tx.7",
+      "type": "mcq",
+      "q": "Durability, the D in ACID, means…",
+      "options": [
+       "Two copies always exist on two servers",
+       "Data is kept forever, even after DELETE",
+       "Once COMMIT returns, the change survives a crash",
+       "Queries never time out"
+      ]
+     },
+     {
+      "id": "sd-tx.8",
+      "type": "mcq",
+      "q": "Transaction 1 locks row A and wants B; transaction 2 locks B and wants A. The database will…",
+      "options": [
+       "Commit both with random values",
+       "Detect the deadlock and abort one of them, which should retry",
+       "Merge the two transactions",
+       "Wait forever"
+      ]
+     }
+    ],
+    "timed": true,
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "sd-replica",
+    "enemy": "The Mirror Warden",
+    "topic": "Replication and read replicas",
+    "covers": [
+     "Leader and followers",
+     "Read replicas",
+     "Replication lag",
+     "Read your own writes",
+     "Synchronous vs asynchronous",
+     "Failover and split brain"
+    ],
+    "sprite": "golem",
+    "study": [
+     "Replication keeps copies of the database on other machines",
+     "The primary (leader) takes the writes; replicas (followers) copy them and serve reads",
+     "Asynchronous replication is fast, but replicas lag: a read right after a write may be stale",
+     "Read your own writes: send a user's reads to the primary just after they change something",
+     "Failover promotes a replica when the primary dies; with async replication the last writes can be lost. Replication is not a backup"
+    ],
+    "x": 54,
+    "y": 31,
+    "questions": [
+     {
+      "id": "sd-replica.1",
+      "type": "mcq",
+      "q": "Read replicas help most when…",
+      "options": [
+       "The data no longer fits on one disk",
+       "You need full-text search",
+       "The load is mostly writes",
+       "The load is mostly reads"
+      ]
+     },
+     {
+      "id": "sd-replica.2",
+      "type": "mcq",
+      "q": "A user changes their name, reloads, and sees the old name. Most likely…",
+      "options": [
+       "A deadlock",
+       "The UPDATE was rolled back",
+       "The browser cache is broken",
+       "The reload read from a replica that had not caught up yet (replication lag)"
+      ]
+     },
+     {
+      "id": "sd-replica.3",
+      "type": "multi",
+      "q": "Fixes for \"I saved, but I still see the old value\". Pick all that apply.",
+      "options": [
+       "Show the value the server just returned from the save",
+       "Read from the primary for a few seconds after a user writes",
+       "Send a user's reads of their own profile to the primary",
+       "Add three more asynchronous replicas"
+      ]
+     },
+     {
+      "id": "sd-replica.4",
+      "type": "mcq",
+      "q": "With asynchronous replication, the primary crashes and a replica is promoted. The risk?",
+      "options": [
+       "The last writes that had not reached the replica are lost",
+       "The new primary refuses writes forever",
+       "Every row is lost",
+       "Nothing can go wrong"
+      ]
+     },
+     {
+      "id": "sd-replica.5",
+      "type": "mcq",
+      "q": "Synchronous replication: the primary waits for a replica to confirm each commit. The price?",
+      "options": [
+       "Slower writes, and writes stall if that replica is down",
+       "More disk on the client",
+       "Backups become impossible",
+       "Stale reads on the primary"
+      ]
+     },
+     {
+      "id": "sd-replica.6",
+      "type": "mcq",
+      "q": "Why is replication not a backup?",
+      "options": [
+       "Replicas are always a day behind",
+       "Replicas cannot be read",
+       "A bad DELETE or a corrupting bug is copied to every replica within seconds",
+       "Replication only copies the schema"
+      ]
+     },
+     {
+      "id": "sd-replica.7",
+      "type": "mcq",
+      "q": "Writes are fine, but the analytics dashboard, which reads from a copy of the database, shows numbers from 20 minutes ago. Tap the broken part.",
+      "options": [
+       "Primary DB",
+       "Replica",
+       "App",
+       "Dashboard"
+      ],
+      "flow": [
+       "App",
+       "Primary DB",
+       "Replica",
+       "Dashboard"
+      ]
+     },
+     {
+      "id": "sd-replica.8",
+      "type": "mcq",
+      "q": "Split brain during failover means…",
+      "options": [
+       "A replica reads too fast",
+       "The database splits tables in half",
+       "Two servers both believe they are the primary and accept writes",
+       "Indexes are split across disks"
+      ]
+     }
+    ],
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "sd-shard",
+    "enemy": "The Splitkey Crab",
+    "topic": "Sharding and partitioning",
+    "covers": [
+     "Shard keys",
+     "Hot partitions",
+     "Scatter-gather queries",
+     "Resharding and consistent hashing",
+     "When to shard"
+    ],
+    "sprite": "slime",
+    "study": [
+     "Sharding splits rows across machines by a shard key; each shard holds part of the data and takes part of the writes",
+     "It is how writes and storage grow past one machine. Reach for it late: it is expensive to build and to undo",
+     "A good key spreads load evenly and keeps one request on one shard (for example user_id for a user's data)",
+     "Hot partitions: one key gets most of the traffic (a celebrity), or a time key piles today's writes on one shard",
+     "Joins and transactions across shards are hard; adding shards moves data (consistent hashing moves less)"
+    ],
+    "x": 36,
+    "y": 28,
+    "questions": [
+     {
+      "id": "sd-shard.1",
+      "type": "mcq",
+      "q": "Sharding helps with something read replicas cannot. What?",
+      "options": [
+       "Spreading writes and storage across machines",
+       "Making joins easier",
+       "Speeding up reads only",
+       "Removing the need for indexes"
+      ]
+     },
+     {
+      "id": "sd-shard.2",
+      "type": "mcq",
+      "q": "A chat app stores messages, almost always read per conversation. The best shard key?",
+      "options": [
+       "The first letter of the sender's name",
+       "conversation_id",
+       "The length of the message",
+       "created_at, the time of the message"
+      ]
+     },
+     {
+      "id": "sd-shard.3",
+      "type": "mcq",
+      "q": "Orders are sharded by the month they were created. What happens?",
+      "options": [
+       "Load stays perfectly even forever",
+       "Joins across shards get faster",
+       "Every new write hits the newest shard (a hot partition)",
+       "Orders are lost at the end of each month"
+      ]
+     },
+     {
+      "id": "sd-shard.4",
+      "type": "multi",
+      "q": "Which problems come with sharding? Pick all that apply.",
+      "options": [
+       "Adding shards later means moving data (resharding)",
+       "A celebrity key can overload one shard",
+       "Joins and transactions across shards become hard",
+       "Reads can no longer be cached"
+      ]
+     },
+     {
+      "id": "sd-shard.5",
+      "type": "mcq",
+      "q": "With shard = hash(key) mod N, going from 4 shards to 5…",
+      "options": [
+       "Moves exactly one key",
+       "Deletes a fifth of the data",
+       "Moves no keys at all",
+       "Moves most of the keys to a different shard"
+      ]
+     },
+     {
+      "id": "sd-shard.6",
+      "type": "mcq",
+      "q": "A startup has 50 GB of data and 200 writes a second. When should it shard its Postgres?",
+      "options": [
+       "Not yet: one well-indexed server handles that easily",
+       "Right away, before launch",
+       "When the table passes 1,000 rows",
+       "Whenever a query is slow"
+      ]
+     },
+     {
+      "id": "sd-shard.7",
+      "type": "mcq",
+      "q": "A query must find every order over €1,000 across 16 shards. It has to…",
+      "options": [
+       "Ask every shard and merge the results (scatter-gather)",
+       "Ask only the first shard",
+       "Read the replica of shard 1",
+       "Give up: it is impossible"
+      ]
+     },
+     {
+      "id": "sd-shard.8",
+      "type": "order",
+      "q": "Order how a request finds its row in a database sharded by user_id.",
+      "lines": [
+       "Hash the user_id",
+       "Map the hash to a shard",
+       "Read the user_id from the request",
+       "Return the row to the app",
+       "Send the query to that shard's primary"
+      ],
+      "tier": "hard"
+     }
+    ],
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "sd-kv",
+    "enemy": "The Keykeeper Imp",
+    "topic": "Key-value stores",
+    "covers": [
+     "Get and put by key",
+     "Access patterns and key design",
+     "TTL and expiry",
+     "In-memory stores",
+     "Atomic counters",
+     "When not to use one"
+    ],
+    "sprite": "imp",
+    "study": [
+     "A key-value store gets and puts a value by its key, very fast: in memory (Redis) or spread over many nodes (DynamoDB)",
+     "Great for sessions, carts, feature flags, rate-limit counters, caches and lookups by id",
+     "Usually no joins and no queries by value: you design the keys around your access patterns",
+     "Values can expire on their own (a TTL)",
+     "Redis keeps data in RAM: fast, but limited by memory, and persistence is a setting you must choose"
+    ],
+    "x": 20,
+    "y": 24,
+    "questions": [
+     {
+      "id": "sd-kv.1",
+      "type": "multi",
+      "q": "Good uses for a key-value store? Pick all that apply.",
+      "options": [
+       "Rate-limit counters per API key",
+       "User sessions by session id",
+       "A sales report per region per month, filtered any way",
+       "Shopping carts by user id"
+      ]
+     },
+     {
+      "id": "sd-kv.2",
+      "type": "mcq",
+      "q": "What does a plain key-value store NOT do well?",
+      "options": [
+       "Expire a key after a TTL",
+       "Store a small JSON value",
+       "Find every user whose city is \"Oslo\" without a key built for it",
+       "Fetch a value by its key quickly"
+      ]
+     },
+     {
+      "id": "sd-kv.3",
+      "type": "mcq",
+      "q": "In a DynamoDB-style store you design the keys around…",
+      "options": [
+       "The order the columns were added",
+       "Alphabetical table names",
+       "The exact queries the app will run (its access patterns)",
+       "Making every key the same"
+      ]
+     },
+     {
+      "id": "sd-kv.4",
+      "type": "mcq",
+      "q": "Why are Redis reads so fast?",
+      "options": [
+       "The data is held in memory and the operations are simple",
+       "It compresses every value to one byte",
+       "It has no keys",
+       "It needs no network"
+      ]
+     },
+     {
+      "id": "sd-kv.5",
+      "type": "mcq",
+      "q": "A key set with a TTL of 3600…",
+      "options": [
+       "Is copied to 3,600 nodes",
+       "Is removed automatically about an hour after it was set",
+       "Is locked for an hour",
+       "Can be read only 3,600 times"
+      ]
+     },
+     {
+      "id": "sd-kv.6",
+      "type": "mcq",
+      "q": "The team wants invoices with line items, totals and an audit trail stored only in Redis. The concern?",
+      "options": [
+       "They need relations, constraints and durable transactions: a relational database fits better",
+       "Invoices are too small for Redis",
+       "None: Redis is the best choice",
+       "Redis cannot store numbers"
+      ]
+     },
+     {
+      "id": "sd-kv.7",
+      "type": "mcq",
+      "q": "Why is INCR on a Redis key good for counters?",
+      "options": [
+       "It works only once per key",
+       "It encrypts the counter",
+       "It is atomic: two clients incrementing at once never lose a count",
+       "It is slower than reading and writing"
+      ]
+     },
+     {
+      "id": "sd-kv.8",
+      "type": "mcq",
+      "q": "After the session server restarts, every user is logged out. Sessions lived in Redis with persistence switched off. Tap the broken part.",
+      "options": [
+       "Users DB",
+       "Session store",
+       "Browser",
+       "App server"
+      ],
+      "flow": [
+       "Browser",
+       "App server",
+       "Session store",
+       "Users DB"
+      ]
+     }
+    ],
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "sd-doc",
+    "enemy": "The Bound Tome",
+    "topic": "Document and wide-column stores",
+    "covers": [
+     "Document stores",
+     "Embedding vs referencing",
+     "Schema-less really means",
+     "Wide-column stores",
+     "One table per query",
+     "Hot partitions"
+    ],
+    "sprite": "wizard",
+    "study": [
+     "Document stores (MongoDB) keep JSON-like documents: one document holds an object with its nested parts",
+     "Good when data is read as a whole (a product with its variants) and its shape varies",
+     "Joins are weak: embed what you read together, reference what changes on its own",
+     "Wide-column stores (Cassandra, Bigtable) take huge write volumes spread over many nodes: events, feeds, time series",
+     "In a wide-column store you model one table per query; the partition key decides where the data lives"
+    ],
+    "x": 48,
+    "y": 22,
+    "questions": [
+     {
+      "id": "sd-doc.1",
+      "type": "mcq",
+      "q": "A catalogue where each category has different attributes (shoes have sizes, TVs have resolutions). A natural fit?",
+      "options": [
+       "A document store",
+       "A key-value store with one key per attribute",
+       "A spreadsheet",
+       "A search engine as the only store"
+      ]
+     },
+     {
+      "id": "sd-doc.2",
+      "type": "mcq",
+      "q": "Embedding comments inside the post document works well when…",
+      "options": [
+       "Comments are few and always read together with the post",
+       "There are millions of comments per post",
+       "Many users edit the comments all day",
+       "You query comments across all posts by date"
+      ]
+     },
+     {
+      "id": "sd-doc.3",
+      "type": "mcq",
+      "q": "Wide-column stores such as Cassandra shine at…",
+      "options": [
+       "Very high write volumes spread across many nodes, like sensor readings",
+       "ACID transactions across the whole database",
+       "Small apps on one server",
+       "Complex joins across many tables"
+      ]
+     },
+     {
+      "id": "sd-doc.4",
+      "type": "mcq",
+      "q": "In Cassandra, why do you often store the same data in two tables?",
+      "options": [
+       "Because joins are fast",
+       "To save disk space",
+       "Each table is shaped for one query, so you write the data once per query you need",
+       "Because Cassandra has no keys"
+      ]
+     },
+     {
+      "id": "sd-doc.5",
+      "type": "multi",
+      "q": "Signs a document store is a poor fit. Pick all that apply.",
+      "options": [
+       "You need transactions across many documents all the time",
+       "Items in one collection have different fields",
+       "Each item is read and written as a whole",
+       "Most screens join data from many collections"
+      ]
+     },
+     {
+      "id": "sd-doc.6",
+      "type": "mcq",
+      "q": "An activity feed: billions of events, always read as \"the latest 50 for this user\". A strong choice?",
+      "options": [
+       "A wide-column store partitioned by user id and sorted by time",
+       "A search engine only",
+       "One spreadsheet per user",
+       "One SQL table with no index"
+      ]
+     },
+     {
+      "id": "sd-doc.7",
+      "type": "mcq",
+      "q": "\"Schema-less\" in a document store really means…",
+      "options": [
+       "Data can never be validated",
+       "The database does not enforce the shape, so your code (or validation rules) must",
+       "No schema exists anywhere",
+       "Fields cannot be nested"
+      ]
+     },
+     {
+      "id": "sd-doc.8",
+      "type": "mcq",
+      "q": "One partition in a wide-column store holds every event of a celebrity with 200 million followers. The problem?",
+      "options": [
+       "Indexes disappear",
+       "Joins break",
+       "One huge, hot partition sits on a few nodes",
+       "The data gets deleted"
+      ]
+     }
+    ],
+    "timed": true,
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "sd-search",
+    "enemy": "The Seeker Wisp",
+    "topic": "Search engines",
+    "covers": [
+     "Inverted index",
+     "Relevance, typos and facets",
+     "A secondary copy kept in sync",
+     "Near real-time",
+     "When not to use one"
+    ],
+    "sprite": "wizard",
+    "study": [
+     "A search engine (Elasticsearch, OpenSearch) builds an inverted index: each word points to the documents that contain it",
+     "It ranks by relevance and handles typos, word forms, synonyms and facets",
+     "It is usually a secondary copy of the main database, kept in sync by a queue or change data capture",
+     "Near real-time: a new document shows up after a short refresh (about a second)",
+     "Not a primary store for money or anything that needs transactions"
+    ],
+    "x": 12,
+    "y": 17,
+    "questions": [
+     {
+      "id": "sd-search.1",
+      "type": "mcq",
+      "q": "An inverted index maps…",
+      "options": [
+       "Each word to the list of documents that contain it",
+       "Each table to its primary key",
+       "Each document to its size",
+       "Each user to their password"
+      ]
+     },
+     {
+      "id": "sd-search.2",
+      "type": "mcq",
+      "q": "Users type \"headphnes\" and expect the best matches first. Use…",
+      "options": [
+       "A search engine with fuzzy matching and relevance ranking",
+       "SQL LIKE '%headphnes%'",
+       "A key-value store",
+       "A message queue"
+      ]
+     },
+     {
+      "id": "sd-search.3",
+      "type": "mcq",
+      "q": "Why is a search engine usually not the main database?",
+      "options": [
+       "It is too slow at searching",
+       "It lacks transactions and strong guarantees; it is a copy built for searching",
+       "It cannot store text",
+       "It has no API"
+      ]
+     },
+     {
+      "id": "sd-search.4",
+      "type": "order",
+      "q": "Order how a new product becomes searchable.",
+      "lines": [
+       "A change event is published (a queue or change data capture)",
+       "A worker turns the row into a search document",
+       "After the next refresh, the product shows up in results",
+       "The app commits the product to the main database",
+       "The worker sends it to the search engine"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "sd-search.5",
+      "type": "mcq",
+      "q": "A product shows up in search about a second after it was saved. This is…",
+      "options": [
+       "Data loss",
+       "A bug in the database",
+       "A deadlock",
+       "Normal: search engines are near real-time and refresh the index periodically"
+      ]
+     },
+     {
+      "id": "sd-search.6",
+      "type": "multi",
+      "q": "Good fits for a search engine. Pick all that apply.",
+      "options": [
+       "The bank balance of each customer",
+       "Looking up a session by its id",
+       "Searching application logs by words and time",
+       "Product search with filters (brand, price) and counts per facet"
+      ]
+     },
+     {
+      "id": "sd-search.7",
+      "type": "mcq",
+      "q": "Search still shows a product that was deleted an hour ago. Most likely…",
+      "options": [
+       "The sync from the database to the search index missed or delayed the delete",
+       "The database restored it",
+       "The CDN created it",
+       "The browser invented it"
+      ]
+     },
+     {
+      "id": "sd-search.8",
+      "type": "mcq",
+      "q": "Postgres full-text search or a dedicated search engine? A fair rule:",
+      "options": [
+       "Always run both from day one",
+       "Never use Postgres for text",
+       "Search engines are only for images",
+       "Start with Postgres full-text for simple needs; move to a search engine for heavy relevance tuning, typos and scale"
+      ]
+     }
+    ],
+    "write": [],
+    "deep": []
+   },
+   {
+    "id": "sd-cache",
+    "enemy": "The Hoarding Wisp",
+    "topic": "Caching",
+    "covers": [
+     "Cache-aside",
+     "TTL and invalidation",
+     "Cache stampede",
+     "Eviction (LRU)",
+     "Hit rate",
+     "What to cache and what not"
+    ],
+    "sprite": "slime",
+    "study": [
+     "A cache keeps copies of hot data in fast memory (Redis, Memcached) to skip slow work",
+     "Cache-aside: read the cache; on a miss, read the database and fill the cache with a TTL",
+     "The hard parts: stale data and invalidation, the cache stampede, memory limits and eviction (LRU)",
+     "Cache what is read often and changes rarely; watch the hit rate",
+     "There are layers: browser, CDN, app cache, the database's own buffer"
+    ],
+    "x": 56,
+    "y": 14,
+    "questions": [
+     {
+      "id": "sd-cache.1",
+      "type": "order",
+      "q": "Order a cache-aside read.",
+      "lines": [
+       "Cache miss: nothing is there",
+       "The app asks the cache for the key",
+       "The app reads the database",
+       "The app returns it; the next read hits the cache",
+       "The app stores the result in the cache with a TTL"
+      ],
+      "tier": "hard"
+     },
+     {
+      "id": "sd-cache.2",
+      "type": "mcq",
+      "q": "A cache stampede (thundering herd) is…",
+      "options": [
+       "The cache filling up with old keys",
+       "A hot key expires and thousands of requests hit the database at once to rebuild it",
+       "Two caches holding different values",
+       "A user clicking too fast"
+      ]
+     },
+     {
+      "id": "sd-cache.3",
+      "type": "multi",
+      "q": "Ways to soften a cache stampede. Pick all that apply.",
+      "options": [
+       "Let one request rebuild the key while the others wait or get the old value (coalescing, a lock)",
+       "Refresh hot keys shortly before they expire",
+       "Lower every TTL to one second",
+       "Add random jitter to TTLs"
+      ]
+     },
+     {
+      "id": "sd-cache.4",
+      "type": "mcq",
+      "q": "What is the hardest part of caching in practice?",
+      "options": [
+       "Keeping the cached copy fresh enough (invalidation)",
+       "Installing Redis",
+       "Reading from memory",
+       "Choosing a key name"
+      ]
+     },
+     {
+      "id": "sd-cache.5",
+      "type": "mcq",
+      "q": "The cache is full. With an LRU eviction policy it removes…",
+      "options": [
+       "Random keys only",
+       "Nothing: it crashes",
+       "The keys used least recently",
+       "The newest keys"
+      ]
+     },
+     {
+      "id": "sd-cache.6",
+      "type": "mcq",
+      "q": "Caching a bank balance for 10 minutes is a bad idea because…",
+      "options": [
+       "Users could act on a stale balance; data that must be exact should not be cached loosely",
+       "Numbers cannot be cached",
+       "Balances are too small to cache",
+       "Caches are slower than databases"
+      ]
+     },
+     {
+      "id": "sd-cache.7",
+      "type": "multi",
+      "q": "Which are good things to cache? Pick all that apply.",
+      "options": [
+       "The result of a payment, read once right after it happens",
+       "A user's profile, read on every page",
+       "The home page product list, the same for every visitor",
+       "Exchange rates updated every minute, shown everywhere"
+      ]
+     },
+     {
+      "id": "sd-cache.8",
+      "type": "mcq",
+      "q": "The cache hit rate is 15%. That means…",
+      "options": [
+       "The cache is 15% faster",
+       "15% of the data is stale",
+       "Most requests miss and still go to the database: the cache is not earning its keep",
+       "The cache is 15% full"
+      ]
+     }
+    ],
+    "write": [],
+    "deep": []
+   }
+  ],
+  "forges": [],
+  "bosses": [
+   {
+    "id": "sd-crush",
+    "name": "The Morning Crush",
+    "title": "Who Arrives at Nine",
+    "sprite": "sd-crush",
+    "intro": "Every morning at nine a crowd of a thousand grey clerks pours down the stairs, all asking for the same ledger page at once. They have melted the vault keeper twice.",
+    "pools": [
+     "sd-cache",
+     "sd-index",
+     "sd-replica"
+    ],
+    "hard": [],
+    "hp": 100,
+    "hit": 24,
+    "x": 14,
+    "y": 30,
+    "field": true,
+    "brutal": [],
+    "fight": "duel"
+   },
+   {
+    "id": "sd-archivist",
+    "name": "The Hundred-Mawed Archivist",
+    "title": "Who Files Everything in One Drawer",
+    "sprite": "sd-archivist",
+    "intro": "A towering cabinet of drawers, each one a mouth. It swallows every record into the same drawer and cannot understand why nothing can be found.",
+    "pools": [
+     "sd-sql",
+     "sd-kv",
+     "sd-doc"
+    ],
+    "hard": [],
+    "hp": 100,
+    "hit": 24,
+    "x": 50,
+    "y": 26,
+    "field": true,
+    "brutal": [],
+    "fight": "duel"
+   },
+   {
+    "id": "sd-flood",
+    "name": "The Write Flood",
+    "title": "Who Pours Faster Than Ink Dries",
+    "sprite": "sd-flood",
+    "intro": "A living wave of wet ink rolls through the lower vaults. It writes and writes and writes, and the ledgers drown under it.",
+    "pools": [
+     "sd-tx",
+     "sd-shard",
+     "sd-sql"
+    ],
+    "hard": [],
+    "hp": 100,
+    "hit": 24,
+    "x": 30,
+    "y": 20,
+    "field": true,
+    "brutal": [],
+    "fight": "duel"
+   },
+   {
+    "id": "sd-boss",
+    "name": "The Link Reaper",
+    "title": "Who Shortens Every Road",
+    "sprite": "sd-reaper",
+    "intro": "At the bottom of the Cellar, a tall figure in a brass-buttoned coat folds long roads into tiny tokens and sells them to travellers. It tears down anything you build that cannot hold.",
+    "pools": [
+     "sd-sql",
+     "sd-index",
+     "sd-tx",
+     "sd-replica",
+     "sd-shard",
+     "sd-kv",
+     "sd-doc",
+     "sd-search",
+     "sd-cache"
+    ],
+    "hard": [],
+    "hp": 100,
+    "hit": 30,
+    "x": 32,
+    "y": 5,
+    "brutal": [],
+    "fight": "design"
+   }
+  ]
  }
 ]

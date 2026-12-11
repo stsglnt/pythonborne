@@ -1,4 +1,4 @@
-import { type Question, type McqQuestion, type OrderQuestion, type WriteQuestion, LEVEL_RANK } from '../content/types';
+import { type Question, type McqQuestion, type OrderQuestion, type WriteQuestion, type MultiQuestion, LEVEL_RANK } from '../content/types';
 import { game } from '../game/service';
 import { grade } from './grader';
 import { codeEditor, isTyping, completionOpen } from './code';
@@ -68,7 +68,7 @@ const words = (t: string) => new Set(t.toLowerCase().replace(/[^a-z0-9_]+/g, ' '
 export function whyDecoys(q: Question, explain: string, pool: string[]): string[] {
   // best: wrong reasons written for this very question
   if (q.type !== 'write' && q.why?.length === 2 && q.why.every(w => w && w !== explain)) return [...q.why];
-  const qtext = q.q + ' ' + (q.type === 'mcq' ? q.options.join(' ') + ' ' + (q.code ?? '') : q.type === 'order' ? q.lines.join(' ') : '');
+  const qtext = q.q + ' ' + (q.type === 'mcq' ? q.options.join(' ') + ' ' + (q.code ?? '') : q.type === 'multi' ? q.options.join(' ') : q.type === 'order' ? q.lines.join(' ') : '');
   const qw = words(qtext + ' ' + explain);
   const rw = words(explain);
   // a near-copy of the right explanation (some questions have near-duplicates) would be just as right: skip it
@@ -84,7 +84,7 @@ export function whyDecoys(q: Question, explain: string, pool: string[]): string[
 /** seconds per point of poison damage: slower for questions that take longer to answer */
 export function poisonEvery(q: Question): number {
   if (q.type === 'write') return 12;
-  if (q.type === 'order') return 7;
+  if (q.type === 'order' || q.type === 'multi') return 7;
   return 5;
 }
 
@@ -92,12 +92,14 @@ export function poisonEvery(q: Question): number {
 export function timeFor(q: Question): number {
   if (q.type === 'write') return 150;
   if (q.type === 'order') return 60;
+  if (q.type === 'multi') return 50;
   return q.code ? 45 : 30;
 }
 /** great enemies: the hard part is the questions, not the clock */
 export function bossTimeFor(q: Question): number {
   if (q.type === 'write') return 150;
   if (q.type === 'order') return 45;
+  if (q.type === 'multi') return 40;
   return q.code ? 35 : 25;
 }
 /** amulets (Racing Sand) may shorten clocks, but never below this */
@@ -106,6 +108,7 @@ export const MIN_CLOCK = 20;
 export function towerTimeFor(q: Question): number {
   if (q.type === 'write') return 150;
   if (q.type === 'order') return 80;
+  if (q.type === 'multi') return 70;
   return q.code ? 60 : 45;
 }
 
@@ -212,6 +215,8 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
     let removed = new Set<number>();
     let picked: number[] = [];
     let linePool: number[] = [];
+    /** pick all that apply: the options ticked so far */
+    let ticked = new Set<number>();
     // clock
     const timed = !o.noClock && !!(o.timer || o.survival || o.bossClock || am.forceTimer);
     let tMax = 0, tLeft = 0, paused = false, towerOpen = false, lastTick = performance.now();
@@ -406,8 +411,8 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
         markAsked(s, q.id);
         tMax = tLeft = Math.max(MIN_CLOCK, Math.round((sv ? towerTimeFor(q) : o.bossClock ? bossTimeFor(q) : timeFor(q)) * am.clock)) + (wears(s, 'hourglass') ? 5 : 0); lastTick = performance.now();
         veilUntil = veil && q.type === 'mcq' ? performance.now() + 6000 : 0; veilLifted = false;
-        answered = false; removed = new Set(); picked = [];
-        if (q.type === 'mcq') optOrder = shuffle(q.options.map((_, i) => i));
+        answered = false; removed = new Set(); picked = []; ticked = new Set();
+        if (q.type === 'mcq' || q.type === 'multi') optOrder = shuffle(q.options.map((_, i) => i));
         else if (q.type === 'order') linePool = shuffle(q.lines.map((_, i) => i));
       }
       let html = `<div style="margin-top:14px;font-size:16px;line-height:1.5">${richText(q.q)}</div>`;
@@ -421,8 +426,18 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
         if (q.code) html += `<pre class="code">${highlight(q.code)}</pre>`;
         if (veilUntil && performance.now() < veilUntil) {
           html += `<div class="veil"><div>The veil is down. Recall the answer before you see the choices.</div><div class="veil-n">${Math.ceil((veilUntil - performance.now()) / 1000)}</div><button class="btn liftVeil"><span class="kbd">V</span>Lift it early (no bonus)</button></div>`;
+        } else if (q.flow) {
+          // spot the broken part: the options drawn as a chain of boxes, in the diagram's own order
+          const at = q.flow.map(f => q.options.indexOf(f));
+          html += `${/broken part/i.test(q.q) ? "" : `<div class="meta">Tap the broken part.</div>`}<div class="flow">${at.map((oi, n) =>
+            `${n ? '<span class="flow-arrow">→</span>' : ''}<button class="btn opt flow-box ${removed.has(oi) ? 'removed' : ''}" data-oi="${oi}"><span class="kbd">${n + 1}</span><span>${richText(q.options[oi])}</span></button>`).join('')}</div>`;
         } else html += `<div class="opts">${optOrder.map((oi, n) =>
           `<button class="btn opt ${removed.has(oi) ? 'removed' : ''}" data-oi="${oi}"><span class="kbd">${n + 1}</span><span>${richText(q.options[oi])}</span></button>`).join('')}</div>`;
+      } else if (q.type === 'multi') {
+        html += `<div class="meta">More than one can be right. Tick every one that applies, then strike.</div>
+          <div class="opts multi">${optOrder.map((oi, n) =>
+          `<button class="btn opt tick ${ticked.has(oi) ? 'on' : ''}" data-tick="${oi}" aria-pressed="${ticked.has(oi)}"><span class="kbd">${n + 1}</span><span class="box">${ticked.has(oi) ? '☑' : '☐'}</span><span>${richText(q.options[oi])}</span></button>`).join('')}</div>
+          <div class="row" style="margin-top:10px"><button class="btn primary submitMulti" ${ticked.size ? '' : 'disabled'}><span class="kbd">Enter</span>${H ? 'Help' : 'Strike'}</button><span class="meta">${ticked.size} ticked</span></div>`;
       } else if (q.type === 'order') {
         html += `<div class="meta">Click lines in order. Click a placed line to put it back.</div>
           <div class="order-picked">${picked.map(i => `<button class="btn order-line" data-back="${i}">${esc(q.lines[i])}</button>`).join('') || '<span class="muted">…</span>'}</div>
@@ -444,6 +459,9 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
         qbox.querySelectorAll<HTMLButtonElement>('.opt').forEach(b => b.onclick = () => answerMcq(+b.dataset.oi!));
         const lv = qbox.querySelector<HTMLButtonElement>('.liftVeil');
         if (lv) lv.onclick = liftVeil;
+      } else if (q.type === 'multi') {
+        qbox.querySelectorAll<HTMLButtonElement>('[data-tick]').forEach(b => b.onclick = () => toggleTick(+b.dataset.tick!));
+        ($('.submitMulti') as HTMLButtonElement).onclick = () => answerMulti();
       } else if (q.type === 'order') {
         qbox.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach(b => b.onclick = () => {
           const i = +b.dataset.pick!; picked.push(i); linePool = linePool.filter(x => x !== i); renderQuestion(false);
@@ -473,6 +491,34 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
         b.disabled = true;
       });
       resolveAnswer(ok, q.explain);
+    }
+
+    function toggleTick(oi: number) {
+      if (answered || current?.type !== 'multi') return;
+      if (ticked.has(oi)) ticked.delete(oi); else ticked.add(oi);
+      renderQuestion(false);
+    }
+    /** the reasons for every option of a pick-all-that-apply question, right ones first */
+    function multiNotes(q: MultiQuestion, mine: Set<number>): string {
+      const rows = optOrder.map(oi => {
+        const right = q.answers.includes(oi);
+        const mark = right === mine.has(oi) ? '<span class="verdict-ok">✓</span>' : '<span class="verdict-bad">✗</span>';
+        return `<div class="note-row">${mark} <b>${right ? 'Belongs' : 'Leave out'}:</b> ${richText(q.options[oi])} <span class="muted">· ${richText(q.notes[oi] ?? '')}</span></div>`;
+      });
+      return `<div class="multi-notes">${rows.join('')}</div>`;
+    }
+    function answerMulti() {
+      if (answered || !current || current.type !== 'multi' || !ticked.size) return;
+      const q = current as MultiQuestion;
+      const ok = q.answers.length === ticked.size && q.answers.every(i => ticked.has(i));
+      qbox.querySelectorAll<HTMLButtonElement>('[data-tick]').forEach(b => {
+        const i = +b.dataset.tick!;
+        const right = q.answers.includes(i);
+        if (right) b.classList.add('correct'); else if (ticked.has(i)) b.classList.add('wrong');
+        b.disabled = true;
+      });
+      ($('.submitMulti') as HTMLButtonElement).disabled = true;
+      resolveAnswer(ok, q.explain, multiNotes(q, ticked));
     }
 
     async function answerWrite() {
@@ -589,7 +635,7 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
         firstWrong = false;
       }
       // after a miss on a choice or order question: one tap to say why the right answer is right
-      if (!ok && q.type !== 'write' && s.hp > 0) {
+      if (!ok && q.type !== 'write' && q.type !== 'multi' && s.hp > 0) {
         const others = whyDecoys(q, explain, explainPool);
         if (others.length === 2) return askWhy(line, explain, extra, others, tookHit);
       }
@@ -711,6 +757,9 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
         (qbox.querySelector('textarea.write') as HTMLTextAreaElement | null)?.setAttribute('readonly', '');
       } else if (q.type === 'mcq') {
         qbox.querySelectorAll<HTMLButtonElement>('.opt').forEach(b => { if (+b.dataset.oi! === q.answer) b.classList.add('correct'); b.disabled = true; });
+      } else if (q.type === 'multi') {
+        qbox.querySelectorAll<HTMLButtonElement>('[data-tick]').forEach(b => { if (q.answers.includes(+b.dataset.tick!)) b.classList.add('correct'); b.disabled = true; });
+        extra = multiNotes(q, new Set(q.answers));
       } else {
         qbox.querySelectorAll<HTMLButtonElement>('.order-line').forEach(b => (b.disabled = true));
         extra = `<pre class="code">${highlight(q.lines.join('\n'))}</pre>`;
@@ -901,8 +950,13 @@ function runSolo(o: BattleOpts): Promise<BattleResult> {
       if (k === 'k') return useItem('skip');
       if (answered && (k === 'enter' || k === ' ')) { e.preventDefault(); advance(); return; }
       if (!answered && current?.type === 'mcq' && /^[1-9]$/.test(k)) {
-        const oi = optOrder[+k - 1];
-        if (oi !== undefined) answerMcq(oi);
+        // a diagram is numbered in its own order, left to right
+        const oi = current.flow ? current.options.indexOf(current.flow[+k - 1] ?? '\u0000') : optOrder[+k - 1];
+        if (oi !== undefined && oi >= 0) answerMcq(oi);
+      }
+      if (!answered && current?.type === 'multi') {
+        if (/^[1-9]$/.test(k)) { const oi = optOrder[+k - 1]; if (oi !== undefined) toggleTick(oi); }
+        else if (k === 'enter' && ticked.size) { e.preventDefault(); answerMulti(); }
       }
       if (!answered && current?.type === 'order' && k === 'enter' && !linePool.length) { e.preventDefault(); answerOrder(); }
     }

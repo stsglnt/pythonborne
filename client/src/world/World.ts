@@ -11,6 +11,7 @@ import Phaser from 'phaser';
 import { regions, questionById, regionById, regionOfQuestion, setActivePath, activePath, pathOfRegion, firstRegionId, MANIFEST, loadPath, allPathsLoaded, gameOf, cosy, type PathId } from '../content';
 import type { Quest, Boss, Forge, Question, Region } from '../content/types';
 import * as A from '../art/sprites';
+import { makeCar, makePetStrip, petCanvas, PET_IDS, CAR_TIERS, PETS, type PetId } from '../art/pets';
 import { toDataUrl } from '../art/pixel';
 import { game, describeReward, type Reward } from '../game/service';
 import { keyItemsFor } from '../content/keyitems';
@@ -34,13 +35,17 @@ const WIZARDS: Record<string, { camp: string; name: string; staff: string; now: 
 WIZARDS.forest = { camp: 'hh-basics', name: 'Wren, the Lamplighter Hare', staff: 'holds up a little lantern on a willow stick',
   now: '"You helped Pip without a single grumble. That is the whole secret of Hearthwood, you know. Here: a candle for your window, so friends can find you, and a dewdrop to look through, so you can find them. Everything is easier with company."',
   late: '"I have been carrying these for you since you arrived. Friends were always meant to find each other here."' };
-const wizardFor = (path: string | undefined) => WIZARDS[path === 'angular' || path === 'llm' || path === 'forest' ? path : 'python'];
+WIZARDS.sd = { camp: 'sd-sql', name: 'Tolliver, the Draughtsman', staff: 'rolls up a blueprint and tucks it under his arm',
+  now: '"You read the schema before you touched the data. Good. Take these: a lamp for your window so others can find you, and a spyglass so you can find them. Two people at one whiteboard argue better designs."',
+  late: '"I meant to give you these the day we met. No one should draw a whole system alone."' };
+const wizardFor = (path: string | undefined) => WIZARDS[path === 'angular' || path === 'llm' || path === 'forest' || path === 'sd' ? path : 'python'];
 /** the texture key of a camp's creature: Hearthwood camps are little forest animals from the monster sheets */
 /** flavour for calling a felled camp foe back for a rematch */
 const UNDERWORLD_LINE: Record<string, string> = {
   python: 'Its body is cold and grey. Below the roots its shade still waits, ready to fight again.',
   angular: 'The corpse is ash-grey under the lamps. Beneath the cobbles, its shade still hungers.',
   llm: 'Its signal has flatlined. Deep in the dead grid, a copy of it still runs.',
+  sd: 'Its gears have stopped. Down in the old blueprints, a copy of it is still drawn.',
 };
 /** walking speed on poison tiles */
 const POISON_SLOW = 0.75;
@@ -121,7 +126,7 @@ const PARTICLES: Record<number, Fx> = {
 /** camp monsters in later regions take on their land's colours */
 const REGION_TINT: Record<number, number> = { 4: 0xb8c8ff, 5: 0xffe8a0, 6: 0xc0d0e8, 7: 0xa0d0b8, 8: 0xd8f0ff, 9: 0xffb890, 10: 0xffd0e0, 11: 0xe8e0c0,
   12: 0xe8d0b0, 13: 0xf0e8d0, 14: 0xf0c8d0, 15: 0xc0d0ff, 16: 0xb8e8e0, 17: 0xd0d8e0, 18: 0xc8f0b8, 19: 0xffc0b0,
-  20: 0xd0b0ff, 21: 0xa8f0ff, 22: 0xffe0a0, 23: 0xffffff, 24: 0xffffff, 25: 0xffffff, 26: 0xffffff };
+  20: 0xd0b0ff, 21: 0xa8f0ff, 22: 0xffe0a0, 23: 0xffffff, 24: 0xffffff, 25: 0xffffff, 26: 0xffffff, 27: 0xf0d8b0 };
 
 /** A stone stele with a carved map, 16x32, two frames: unread (gold glow) and read (dim). */
 function makeStele(): HTMLCanvasElement {
@@ -240,6 +245,8 @@ export class World extends Phaser.Scene {
   horse?: Phaser.GameObjects.Sprite;
   mule?: Phaser.GameObjects.Sprite;
   muleTrail: { x: number; y: number }[] = [];
+  /** the Blueprint Path's pets, trotting behind you */
+  pets: { id: PetId; spr: Phaser.GameObjects.Sprite }[] = [];
 
   constructor() { super('world'); }
 
@@ -389,6 +396,7 @@ export class World extends Phaser.Scene {
     else if (data?.pathOpening && (this.s.path ?? 'python') === 'angular') this.time.delayedCall(300, () => this.guard(() => this.angularOpening()));
     else if (data?.pathOpening && this.s.path === 'forest') this.time.delayedCall(300, () => this.guard(() => this.forestOpening()));
     else if (data?.pathOpening && this.s.path === 'llm') this.time.delayedCall(300, () => this.guard(() => this.llmOpening()));
+    else if (data?.pathOpening && this.s.path === 'sd') this.time.delayedCall(300, () => this.guard(() => this.sdOpening()));
     else if (this.region.id !== 'python-core' && data?.spawn) this.areaTitle(this.region.name, this.region.tagline ?? '');
   }
 
@@ -428,6 +436,9 @@ export class World extends Phaser.Scene {
     add('boss-hoarder', A.makeHoarderBoss());
     for (const r of regions) for (const b of r.bosses) if (!this.textures.exists('boss-' + b.sprite) && !['serpent', 'hoarder'].includes(b.sprite)) add('boss-' + b.sprite, A.makeBoss(b.sprite));
     add('horse', A.makeHorse(), 24);
+    // the Blueprint Path: its car (three tiers) and the pets small bosses leave behind
+    for (const t of [0, 1, 2]) add('car-' + t, makeCar(t), 24);
+    for (const id of PET_IDS) add(id, makePetStrip(id), 16);
     add('dragon', A.makeDragonMount(), 32);
     add('shrine', A.makeShrine(), 16);
     add('bubble', A.makeBubble());
@@ -550,16 +561,18 @@ export class World extends Phaser.Scene {
     await this.announceWeapons();
   }
 
-  gearPreview(): string {
+  gearPreview(id?: string): string {
     const [c, ctx] = (() => { const c = document.createElement('canvas'); c.width = 96; c.height = 96; const x = c.getContext('2d')!; x.imageSmoothingEnabled = false; return [c, x] as const; })();
-    ctx.drawImage(this.canvases['hero'], 0, 0, HF, HF, 0, 0, 96, 96);
+    if (id && (PET_IDS as string[]).includes(id)) ctx.drawImage(petCanvas(id as PetId), 0, 0, 16, 16, 0, 0, 96, 96);
+    else if (id === 'steed' && activePath() === 'sd') ctx.drawImage(makeCar(this.carTier()), 0, 0, 24, 24, 0, 0, 96, 96);
+    else ctx.drawImage(this.canvases['hero'], 0, 0, HF, HF, 0, 0, 96, 96);
     return c.toDataURL();
   }
 
   async showGear(g: GearDef) {
-    await dialog(`<div class="subtitle" style="margin-bottom:2px">Path of the Full-Stack · new gear</div>
+    await dialog(`<div class="subtitle" style="margin-bottom:2px">${activePath() === 'sd' ? 'The Blueprint Path' : 'Path of the Full-Stack'} · new gear</div>
       <div class="row" style="gap:18px;align-items:center;flex-wrap:nowrap">
-        <img src="${this.gearPreview()}" width="96" height="96" style="image-rendering:pixelated;flex:none" alt="">
+        <img src="${this.gearPreview(g.id)}" width="96" height="96" style="image-rendering:pixelated;flex:none" alt="">
         <div><div class="title">${esc(g.name)}</div>
         <p style="line-height:1.55;margin:6px 0">${esc(g.lore)}</p>
         <p class="gold" style="margin:0">${esc(g.effect)}</p></div>
@@ -740,7 +753,14 @@ export class World extends Phaser.Scene {
     const want = !!this.s.gear['pack-mule'] && !this.s.hiddenGear?.['pack-mule'];
     if (want && !this.mule && this.player) { this.mule = this.add.sprite(this.player.x - 12, this.player.y, 'animals', '8'); if (activePath() === 'angular') this.mule.setTint(0x8a8296); else if (activePath() === 'llm') this.mule.setTint(0x8af0ff); else if (activePath() === 'forest') this.mule.setTint(0xb8d890); this.muleTrail = []; }
     if (!want && this.mule) { this.mule.destroy(); this.mule = undefined; this.muleTrail = []; }
+    // pets (Blueprint Path): every pet you won follows you, unless you left it at camp
+    const pets = PET_IDS.filter(id => !!this.s.gear[id] && !this.s.hiddenGear?.[id] && activePath() === 'sd');
+    for (const p of this.pets.filter(p => !pets.includes(p.id))) p.spr.destroy();
+    this.pets = this.pets.filter(p => pets.includes(p.id));
+    for (const id of pets) if (!this.pets.some(p => p.id === id) && this.player) this.pets.push({ id, spr: this.add.sprite(this.player.x - 10, this.player.y + 4, id, '0') });
   }
+  /** the car's tier: one step better for every great enemy of this path you have felled (Blueprint Path) */
+  carTier() { return Math.max(0, Math.min(2, pathMainBosses().filter(id => this.s.bosses[id]?.defeated).length - 1)); }
 
   /**
    * The hero frame has the feet on its bottom row; the sprite's position is a point just above
@@ -755,10 +775,11 @@ export class World extends Phaser.Scene {
     if (!this.s.gear['steed']) { toast(`You have no steed yet. ${gearList().find(g => g.id === 'steed')!.how}.`); return; }
     this.riding = !this.riding;
     if (this.riding) {
-      this.horse = this.add.sprite(this.player.x, this.player.y, 'horse', '0');
+      const car = activePath() === 'sd';
+      this.horse = this.add.sprite(this.player.x, this.player.y, car ? 'car-' + this.carTier() : 'horse', '0');
       if (activePath() === 'angular') this.horse.setTint(0x6a6278); else if (activePath() === 'llm') this.horse.setTint(0x9ae8ff);
       this.liftHero(6);
-      toast(`${gearList().find(g => g.id === 'steed')!.name} answers your call. (H to dismount)`, 2000);
+      toast(car ? `The ${CAR_TIERS[this.carTier()].name} coughs into life. (H to get out)` : `${gearList().find(g => g.id === 'steed')!.name} answers your call. (H to dismount)`, 2000);
     } else {
       this.horse?.destroy(); this.horse = undefined;
       this.liftHero(0);
@@ -776,14 +797,33 @@ export class World extends Phaser.Scene {
     }
     if (this.horse) {
       this.horse.setPosition(this.player.x, this.player.y - 6 + 3).setDepth(this.player.depth + 0.5); // in front of the rider's legs
-      if (moving) this.horse.anims.play('horse-' + this.facing, true);
-      else { this.horse.anims.stop(); this.horse.setFrame({ down: '0', up: '2', right: '4', left: '6' }[this.facing]!); }
+      const base = { down: 0, up: 2, right: 4, left: 6 }[this.facing]!;
+      if (this.horse.texture.key.startsWith('car-')) this.horse.setFrame(String(base + (moving ? Math.floor(this.time.now / 120) % 2 : 0)));
+      else if (moving) this.horse.anims.play('horse-' + this.facing, true);
+      else { this.horse.anims.stop(); this.horse.setFrame(String(base)); }
+    }
+    // pets: each follows a little further back along your trail
+    if (this.pets.length) {
+      if (!this.mule) {
+        const last = this.muleTrail[this.muleTrail.length - 1];
+        if (!last || Math.hypot(last.x - this.player.x, last.y - this.player.y) > 2) this.muleTrail.push({ x: this.player.x, y: this.player.y });
+      }
+      const keep = 10 + (this.pets.length + 1) * 8;
+      while (this.muleTrail.length > keep + (this.mule ? 10 : 0)) this.muleTrail.shift();
+      this.pets.forEach((p, i) => {
+        const t = this.muleTrail[Math.max(0, this.muleTrail.length - 1 - (i + 1) * 8 - (this.mule ? 8 : 0))];
+        if (!t) return;
+        p.spr.setFlipX(t.x > p.spr.x + 0.5 ? false : t.x < p.spr.x - 0.5 ? true : p.spr.flipX);
+        p.spr.setPosition(t.x, t.y + 2);
+        p.spr.setFrame(Math.floor(this.time.now / 220 + i) % 2 ? '1' : '0');
+        p.spr.setDepth(p.spr.y);
+      });
     }
     if (this.mule) {
       const last = this.muleTrail[this.muleTrail.length - 1];
       if (!last || Math.hypot(last.x - this.player.x, last.y - this.player.y) > 2) this.muleTrail.push({ x: this.player.x, y: this.player.y });
       if (this.muleTrail.length > 10) {
-        const t = this.muleTrail.shift()!;
+        const t = this.pets.length ? this.muleTrail[this.muleTrail.length - 11] : this.muleTrail.shift()!;
         this.mule.setFlipX(t.x > this.mule.x);
         this.mule.setPosition(t.x, t.y);
         this.mule.setFrame(Math.floor(this.time.now / 200) % 2 ? '9' : '8');
@@ -2128,7 +2168,7 @@ export class World extends Phaser.Scene {
     // poison mire drags at your feet (not while flying)
     const onPoison = !this.flying && !this.observer && this.grid[Math.round((this.player.y + 4) / TS - 0.5)]?.[Math.round(this.player.x / TS - 0.5)] === A.T.POISON;
     if (onPoison && !this.poisonWarned) { this.poisonWarned = true; toast('The poison mire clings to your feet.', 2200); }
-    const speed = this.observer && !this.ghost ? 240 : this.flying ? 270 : 85 * (this.riding ? 1.9 : 1) * (this.s.gear['messenger-boots'] ? 1.2 : 1) * (wears(this.s, 'petal') ? 1.15 : 1) * (onPoison ? POISON_SLOW : 1);
+    const speed = this.observer && !this.ghost ? 240 : this.flying ? 270 : 85 * (this.riding ? (activePath() === 'sd' ? CAR_TIERS[this.carTier()].speed : 1.9) : 1) * (this.s.gear['messenger-boots'] ? 1.2 : 1) * (wears(this.s, 'petal') ? 1.15 : 1) * (onPoison ? POISON_SLOW : 1);
     let vx = 0, vy = 0;
     if (k.A.isDown || k.LEFT.isDown) vx -= 1;
     if (k.D.isDown || k.RIGHT.isDown) vx += 1;
@@ -2278,8 +2318,8 @@ export class World extends Phaser.Scene {
             <div style="padding:14px 16px">
               <div style="font-family:Cinzel,Georgia,serif;font-size:24px;color:#e8c170;letter-spacing:.08em"><span class="kbd">1</span>PYTHONBORNE</div>
               <div class="meta" style="color:#9a93a8;margin:4px 0 8px">Dark, hard and unforgiving</div>
-              <div style="font-size:13px;line-height:1.55;color:#e8e2d4">A souls-like of fog, bosses and dropped embers. Three paths: Python full-stack, Angular full-stack, and the Neon Path of AI engineering. You are meant to fall, and to rise better.</div>
-              <div style="margin-top:8px;font-size:12px;line-height:1.5"><span style="${MATRIX_PILL}">✓ Skills matrix</span> Python and Angular paths <span style="${EXPERIMENTAL_PILL}">⚗ Experimental</span> Neon Path</div>
+              <div style="font-size:13px;line-height:1.55;color:#e8e2d4">A souls-like of fog, bosses and dropped embers. Four paths: Python full-stack, Angular full-stack, the Neon Path of AI engineering and the Blueprint Path of system design. You are meant to fall, and to rise better.</div>
+              <div style="margin-top:8px;font-size:12px;line-height:1.5"><span style="${MATRIX_PILL}">✓ Skills matrix</span> Python and Angular paths <span style="${EXPERIMENTAL_PILL}">⚗ Experimental</span> Neon and Blueprint paths</div>
               <div class="meta" style="margin-top:10px;color:#e8c170">${tag('pythonborne')}</div></div>
           </button>
           <button class="btn" data-g="hearthwood" style="text-align:left;white-space:normal;padding:0;overflow:hidden;background:#fcf8ee;border-color:#cdbb94;color:#3a2e24;border-radius:14px">
@@ -2318,6 +2358,7 @@ export class World extends Phaser.Scene {
         { id: 'python', name: 'The Python Path', sub: 'Full-stack, from an Angular developer\'s side of the road', text: 'Python from the first line to specialist depth, then FastAPI, SQL and NoSQL, testing, design, Docker and the cloud. Nine lands, one stack.', ready: true },
         { id: 'angular', name: 'The Angular Path', sub: 'Full-stack, from a Pythonista\'s side of the road', text: 'JavaScript to the bone, TypeScript, HTML and CSS, Angular, signals and RxJS, the network, testing and architecture. Eight lands of a lamplit, gothic city.', ready: true },
         { id: 'llm', name: 'The Neon Path', experimental: true, sub: 'Becoming an AI engineer', text: 'How LLMs think and lie, prompting and coding with AI, context and retrieval, tools, agents and evals, then the machine itself and running it in production. Three districts of a rain-soaked neon city.', ready: true },
+        { id: 'sd', name: 'The Blueprint Path', experimental: true, sub: 'System design and infrastructure', text: 'Databases, caches, queues, the network, the cloud and what breaks. Small bosses are decisions where every answer has a price; great bosses are whole systems you build and defend. Win pets, build a car. The first land, the Cellar, is open.', ready: true },
       ];
       const state = (id: string) => mode === 'new' ? 'Begin'
         : mode === 'start' ? (id === cur ? `<span style="${LAST_PILL}">▶ Last played</span>` : asleep(id) ? 'Resume where you left it' : 'Begin fresh')
@@ -2419,6 +2460,17 @@ export class World extends Phaser.Scene {
       window.addEventListener('keydown', onKey, true);
       el.querySelectorAll<HTMLButtonElement>('[data-c]').forEach(b => b.onclick = () => done(b.dataset.c!));
     });
+  }
+
+  /** the first morning on the Blueprint Path */
+  async sdOpening() {
+    const r = regions[0];
+    await dialog(`<div class="title">${esc(r.name)}</div>
+      <div class="subtitle">Your rank: ${esc(rankTitle(0, 'sd'))}</div>
+      <p style="line-height:1.6">Ironvale runs on brass, steam and ledgers. Under the city lie the vaults where every record is kept, and the things that guard them. You are an apprentice <b>draughtsman</b>: you will learn what every part of a system is for, and how it breaks.</p>
+      <p style="line-height:1.6">The creatures of each land teach one part each. Its small bosses are decisions: more than one answer can be good, and every answer has a price. Beat them and they leave you a pet. At the bottom waits <b class="gold">${esc(r.bosses.find(b => !b.field && !b.hidden)?.name ?? 'something')}</b>, fought on a design board. Beat it and you build a car.</p>
+      <p class="meta">${isTouch ? 'Drag on the left half to move · ⚔ sword · E interact · ☰ menu.' : 'WASD / arrows to move · E to interact · Esc for the menu.'}</p>`,
+      [{ label: 'Down into the Cellar', value: 'go', primary: true, key: 'Enter' }]);
   }
 
   /** the first night on the Neon Path */
@@ -2785,7 +2837,45 @@ export class World extends Phaser.Scene {
     if (wear === 'wear') { s.look = { ...currentLook(s), [t.slot]: t.c.id, base: 'custom' }; saveState(s, true); this.updateLook(); }
   }
 
+  /** the Blueprint Path: small bosses are decision duels, the big boss is fought on the design board */
+  async startDesignBoss(b: Boss) {
+    const region = this.region;
+    const hit = bossHit(this.s, region.id, b.hit);
+    const pets = PET_IDS.filter(id => this.s.gear[id]);
+    const duel = !!b.duel;
+    const choice = await dialog(`
+      <div class="title">${esc(b.name)}</div>
+      <div class="subtitle">${esc(b.title)}</div>
+      <p style="line-height:1.6">${esc(b.intro)}</p>
+      <div class="list">
+        ${duel ? `<div class="item"><span>The fight</span><b>a decision duel: ${b.duel!.rounds.length} rounds</b></div>
+        <div class="item"><span>Each round</span><b>pick a solution, then fix its downside</b></div>`
+        : `<div class="item"><span>The fight</span><b>the design board: 5 phases</b></div>
+        <div class="item"><span>Pets at your side</span><b>${pets.length ? pets.map(p => esc(PETS[p].name)).join(', ') : 'none yet'}</b></div>`}
+        <div class="item"><span>Damage you take per mistake</span><b>${hit}</b></div>
+        <div class="item"><span>Mistakes you can survive</span><b>${Math.max(0, Math.ceil(this.s.hp / hit) - 1)}</b></div>
+        <div class="item"><span>${esc(region.stat)} mastery</span><b>${mastery(this.s, region.id)}/${region.quests.length}</b></div>
+      </div>
+      <p class="meta" style="margin-top:10px">${duel ? 'More than one answer can be good. Every answer has a price, and it will strike you with yours.' : `Build a system it cannot break. ${pets.length < 3 ? 'The small bosses of this land leave pets that fight beside you here. ' : ''}Abandoning counts as death.`}</p>`,
+      [{ label: b.field ? 'Fight' : 'Pass through the fog', value: 'fight', primary: true, key: 'Enter' }, { label: 'Turn back', value: 'leave', key: 'Esc' }]);
+    if (choice !== 'fight') {
+      if (!b.field) this.player.setPosition(GATE.x * TS + 8, (GATE.y + 2) * TS + 8);
+      return;
+    }
+    const rec = this.s.bosses[b.id] ?? { defeated: false, attempts: 0 };
+    rec.attempts++;
+    this.s.bosses[b.id] = rec;
+    coop.soloFight();
+    const df = await lazy.designfight();
+    const common = { boss: b, state: this.s, hit, foeArt: this.canvases['boss-' + b.sprite] };
+    const outcome = b.duel ? await df.runDuel({ ...common, spec: b.duel }) : await df.runDesign({ ...common, spec: b.design!, pets: pets.filter(id => !this.s.hiddenGear?.[id]) });
+    await this.afterBoss(b, outcome);
+    saveState(this.s, true);
+    this.spawnPhantoms();
+  }
+
   startBoss(b: Boss) {
+    if (b.duel || b.design) { this.guard(() => this.startDesignBoss(b)); return; }
     this.guard(async () => {
       const region = this.region;
       const m = mastery(this.s, region.id);
@@ -2858,8 +2948,16 @@ export class World extends Phaser.Scene {
       await this.awardGear();
       if (BOSS_AMULETS[b.id]) await this.grantAmulet(BOSS_AMULETS[b.id]);
       await this.offerSlot();
-      if (!b.field && !b.hidden && !this.s.finale && landsCleared(this.s) >= pathMainBosses().length) await this.finale();
+      // the Blueprint Path is still being built (only the Cellar so far): no finale yet
+      if (!b.field && !b.hidden && !this.s.finale && activePath() !== 'sd' && landsCleared(this.s) >= pathMainBosses().length) await this.finale();
       if (b.id === 'pc-hoarder') toast('New look unlocked: Ember Plate. Press C to try it on.', 5000);
+      if (b.duel && PETS[b.duel.pet as PetId]) {
+        const pet = PETS[b.duel.pet as PetId];
+        await dialog(`<div class="title">${esc(pet.name)}</div><div class="subtitle">A pet joins you</div>
+          <p style="line-height:1.6">Something small crawls out of what is left of ${esc(b.name)} and decides you are its person. ${esc(pet.power)}</p>
+          <p class="meta">It follows you around the map. Leave it at camp on the Character screen (C) if you like.</p>`, [{ label: 'Welcome aboard', value: 'ok', primary: true, key: 'Enter' }]);
+        this.syncMule();
+      }
       if (b.id === 'pc-wyrm') await dialog(`<div class="title">Ashwing</div><div class="subtitle">The wyrm yields</div>
         <p style="line-height:1.6">Pyrrhax lowers its head. From the embers of the fight a young dragon uncurls and lets you climb onto its back.</p>
         <p style="line-height:1.6">Press <span class="kbd">F</span> to fly. Ashwing is three times faster than walking and flies over trees, water and walls. Press <span class="kbd">F</span> again to land on open ground.</p>`,
@@ -2870,10 +2968,10 @@ export class World extends Phaser.Scene {
         [{ label: 'Take to the sky', value: 'ok', primary: true, key: 'Enter' }]);
       if (!b.field) {
         const next = this.gateInfo(1).target;
-        const steed = b.id === 'pc-ouroboros' ? '<p style="line-height:1.6">A spectral steed steps out of the fading loop: <b class="gold">Yieldmane</b>. Press <span class="kbd">H</span> to ride.</p>' : b.id === 'js-boss' ? '<p style="line-height:1.6">The vicar\'s carriage stands abandoned at the foot of the tower, and its black horse turns to you: <b class="gold">Hollowhoof</b>. Press <span class="kbd">H</span> to ride.</p>' : '';
+        const steed = b.design ? `<p style="line-height:1.6">Behind the fallen Reaper, under a tarpaulin, stands a car. You build the rest of it from what is left of the vault: <b class="gold">the ${esc(CAR_TIERS[this.carTier()].name)}</b>. ${esc(CAR_TIERS[this.carTier()].desc)} Press <span class="kbd">H</span> to drive. Every great enemy of this path you fell makes it better.</p>` : b.id === 'pc-ouroboros' ? '<p style="line-height:1.6">A spectral steed steps out of the fading loop: <b class="gold">Yieldmane</b>. Press <span class="kbd">H</span> to ride.</p>' : b.id === 'js-boss' ? '<p style="line-height:1.6">The vicar\'s carriage stands abandoned at the foot of the tower, and its black horse turns to you: <b class="gold">Hollowhoof</b>. Press <span class="kbd">H</span> to ride.</p>' : '';
         const title = b.id === 'pc-ouroboros' ? 'The Loop is Broken' : cosy() ? `${b.name} smiles at last` : `${b.name} has fallen`;
         await dialog(`<div class="title">${esc(title)}</div><p style="line-height:1.6">You've proven your command of ${esc(region.subject ?? region.name)}.</p>${steed}
-          <p class="meta">${next ? `The eastern gate now opens onto <b>${esc(next.name)}</b>.` : (activePath() === 'forest' ? 'You have made friends in every corner of Hearthwood. Forgotten notes will still drift by to see if you remember.' : activePath() === 'llm' ? 'You have traced every district of the city. Phantoms will keep testing you.' : activePath() === 'angular' ? 'You have hunted through the whole city. Phantoms will keep testing you.' : 'You have walked the whole Path of the Full-Stack. Phantoms will keep testing you.')}${cosy() ? ' Read the forgotten notes that drift back to keep it all fresh.' : ' Keep fighting phantoms to keep this region fresh.'}</p>`, [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
+          <p class="meta">${next ? `The eastern gate now opens onto <b>${esc(next.name)}</b>.` : (activePath() === 'forest' ? 'You have made friends in every corner of Hearthwood. Forgotten notes will still drift by to see if you remember.' : activePath() === 'llm' ? 'You have traced every district of the city. Phantoms will keep testing you.' : activePath() === 'sd' ? 'The rest of Ironvale is still being drawn: the next lands of the Blueprint Path are on their way. Phantoms will keep testing you.' : activePath() === 'angular' ? 'You have hunted through the whole city. Phantoms will keep testing you.' : 'You have walked the whole Path of the Full-Stack. Phantoms will keep testing you.')}${cosy() ? ' Read the forgotten notes that drift back to keep it all fresh.' : ' Keep fighting phantoms to keep this region fresh.'}</p>`, [{ label: 'Continue', value: 'ok', primary: true, key: 'Enter' }]);
         this.placeGates(); this.refreshNpc();
         const npc = NPCS.find(n => n.region === region.id);
         if (npc && this.s.npcs[npc.id] === 'dead') toast('Somewhere in this land, a voice has gone quiet.', 5000);

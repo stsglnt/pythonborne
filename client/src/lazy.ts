@@ -13,6 +13,8 @@ export const lazy = {
   coliseum: () => import('./ui/coliseum'),
   cinematic: () => import('./ui/cinematic'),
   burrow: () => import('./ui/burrow'),
+  /** the Blueprint Path's decision duels and design board */
+  designfight: () => import('./ui/designfight'),
   /** the code editor (CodeMirror) used by forges, write-it-yourself questions and co-op code quests */
   editor: () => import('./ui/editor'),
 };

@@ -3,9 +3,11 @@ import { drawBespoke, registerBespoke } from './bosses';
 import { BESPOKE_NG } from './bosses-ng';
 import { BESPOKE_AI } from './bosses-ai';
 import { BESPOKE_FOREST } from './bosses-forest';
+import { BESPOKE_SD } from './bosses-sd';
 registerBespoke(BESPOKE_NG);
 registerBespoke(BESPOKE_AI);
 registerBespoke(BESPOKE_FOREST);
+registerBespoke(BESPOKE_SD);
 
 // ---------- Tiles ----------
 export const T = {
@@ -148,7 +150,9 @@ export const BIOMES = ['meadow', 'autumn', 'rot', 'ash', 'athenaeum', 'golden', 
   // the Neon Path: a rain-soaked retro-future city (20-22)
   'rainline', 'vaults', 'ziggurat',
   // Hearthwood: a soft storybook forest (23-26)
-  'hollowwood', 'lanternmeadow', 'rootcellar', 'windheights'] as const;
+  'hollowwood', 'lanternmeadow', 'rootcellar', 'windheights',
+  // the Blueprint Path: Ironvale's brass-and-steam underworks (27)
+  'ironcellar'] as const;
 export type Biome = typeof BIOMES[number];
 const BIOME_PAL: Record<Biome, { pal: typeof C; flowers: string[] }> = {
   meadow: { pal: C, flowers: ['#e8d36a', '#e07a9a', '#e8e8f0'] },
@@ -201,6 +205,8 @@ const BIOME_PAL: Record<Biome, { pal: typeof C; flowers: string[] }> = {
   vaults: { pal: { ...C, grass: '#1e2a30', grassD: '#141e22', grassL: '#28383e', leaf: '#16303a', leafD: '#0c1e24', leafL: '#3a9aaa', dirt: '#3a4448', dirtD: '#2a3236', dirtL: '#4e5a5e', water: '#0e3a4a', waterD: '#082a36', waterL: '#6af0ff', rock: '#40505a', rockD: '#2a363e', rockL: '#5e7280', stone: '#3a464c', stoneD: '#2a3438', stoneL: '#506066' }, flowers: ['#6af0ff', '#d0f8ff', '#a07aff'] },
   // the Maker's Ziggurat: gold-lit stone above the smog, amber haze
   ziggurat: { pal: { ...C, grass: '#4a3e2a', grassD: '#382e1e', grassL: '#5e5036', leaf: '#3a2e1a', leafD: '#241c10', leafL: '#c89a40', dirt: '#8a7454', dirtD: '#6e5c42', dirtL: '#a68e6a', water: '#3a2a10', waterD: '#2a1e0a', waterL: '#ffc860', rock: '#9a8a6a', rockD: '#76684e', rockL: '#c0b08a', stone: '#a8946a', stoneD: '#86744e', stoneL: '#ccb68a' }, flowers: ['#ffc860', '#fff0c0', '#4af0ff'] },
+  // the Cellar (Blueprint Path): soot-dark brick, brass-green pipes, oily water, lamp-amber flowers
+  ironcellar: { pal: { ...C, grass: '#34302e', grassD: '#28241f', grassL: '#423c38', leaf: '#3a4a3a', leafD: '#26322a', leafL: '#8a9a5a', dirt: '#5a4a3e', dirtD: '#463a30', dirtL: '#72604e', water: '#1e2a3a', waterD: '#141c28', waterL: '#7aa8e0', rock: '#6a5a4a', rockD: '#4a3e34', rockL: '#8a7a64' }, flowers: ['#e0b45a', '#c8682a', '#7aa8e0'] },
   cloudreach: { pal: { ...C, grass: '#6a6070', grassD: '#564e5c', grassL: '#7e7484', leaf: '#5a4a6a', leafD: '#3e3250', leafL: '#8a7aa0', dirt: '#8a8478', dirtD: '#706a60', dirtL: '#a49e92', water: '#2a2440', waterD: '#1c1830', waterL: '#7a6ac0', rock: '#9a9488', rockD: '#76706a', rockL: '#c0bab0', stone: '#a8a296', stoneD: '#8a8478', stoneL: '#c4beb2' }, flowers: ['#b0a0ff', '#f0e0ff', '#e8c070'] },
 };
 

@@ -20,7 +20,10 @@ for (const r of regions) {
   const all = [...r.quests.flatMap(q => [...q.questions, ...(q.deep ?? []), ...(q.write ?? [])]), ...r.bosses.flatMap(b => [...b.hard, ...(BRUTAL[b.id] ?? [])])];
   // Hearthwood is the gentle game: no brutal sets, lighter hidden glades (8 questions and 4 hard ones)
   const gentle = pathOfRegion(r.id) === 'forest';
-  for (const b of r.bosses) if (!gentle && !b.field && !b.hidden && (BRUTAL[b.id]?.length ?? 0) < 7) fail(`${b.id}: needs at least 7 brutal questions`);
+  // a boss fought on the design board (the Blueprint Path) has no question fight to make brutal
+  for (const b of r.bosses) if (!gentle && !b.field && !b.hidden && !b.design && (BRUTAL[b.id]?.length ?? 0) < 7) fail(`${b.id}: needs at least 7 brutal questions`);
+  for (const q of all) if (q.type === 'multi' && (q.notes.length !== q.options.length || !q.answers.length || q.answers.length >= q.options.length || q.answers.some(i => i < 0 || i >= q.options.length))) fail(`${q.id}: pick-all needs a note per option and some (not all) right options`);
+  for (const q of all) if (q.type === 'mcq' && q.flow && [...q.flow].sort().join('|') !== [...q.options].sort().join('|')) fail(`${q.id}: a spot diagram must draw every option once`);
   // the Angular path has forges but no write-it-yourself questions (by design)
   if (pathOfRegion(r.id) === 'python') for (const q of r.quests) if (!q.write?.length) fail(`${q.id}: has no write question`);
   if (r.id === 'python-core') all.push(...LEGACY_QS, ...LEGACY_HARD, ...LEGACY_WRITES);
@@ -55,12 +58,13 @@ for (const r of regions) {
     if (ids.has(q.id)) fail(`duplicate question id ${q.id}`);
     ids.add(q.id);
     if (q.type === 'mcq' && (q.answer < 0 || q.answer >= q.options.length)) fail(`${q.id}: answer index out of range`);
-    if (q.type === 'mcq' && new Set(q.options).size !== q.options.length) fail(`${q.id}: duplicate options`);
-    if (q.type !== 'write' && q.why) {
+    if ((q.type === 'mcq' || q.type === 'multi') && new Set(q.options).size !== q.options.length) fail(`${q.id}: duplicate options`);
+    if (q.type !== 'write' && q.type !== 'multi' && q.why) {
       whyCount++;
       if (q.why.length !== 2 || new Set(q.why).size !== 2 || q.why.some(w => !w.trim() || w === q.explain)) fail(`${q.id}: "why" needs two different wrong reasons, neither equal to the explanation`);
     }
-    if (q.type !== 'write') choiceCount++;
+    // pick-all questions explain every option in their own notes instead
+    if (q.type !== 'write' && q.type !== 'multi') choiceCount++;
     // the Angular path has no Python in its world
     if (pathOfRegion(r.id) === 'angular' && /\bpython\b|\bpip install\b|\bdef \w+\(|\bprint\(/i.test(JSON.stringify(q))) fail(`${q.id}: Python text on the Angular path`);
   }

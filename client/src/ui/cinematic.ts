@@ -177,7 +177,7 @@ export function playOpening(hero: HTMLCanvasElement): Promise<void> {
 }
 
 // ---------- the ending: the last great enemy falls ----------
-export interface FinaleStats { days: number; deaths: number; answered: number; lands: number; path?: 'python' | 'angular' | 'llm' | 'forest' }
+export interface FinaleStats { days: number; deaths: number; answered: number; lands: number; path?: 'python' | 'angular' | 'llm' | 'forest' | 'sd' }
 
 /** Congratulations: the storm breaks, the hero is given the full-stack attire and the golden blade, and is sent off to build. */
 export function playFinale(hero: HTMLCanvasElement, st: FinaleStats): Promise<void> {

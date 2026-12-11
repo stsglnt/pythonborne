@@ -16772,6 +16772,2015 @@
   "tests": "pods = [\n    {\"name\": \"mill-2\", \"phase\": \"Running\", \"ready\": [True, True]},\n    {\"name\": \"mill-1\", \"phase\": \"Running\", \"ready\": [True]},\n    {\"name\": \"mill-3\", \"phase\": \"Running\", \"ready\": [True, False]},\n    {\"name\": \"mill-4\", \"phase\": \"Pending\", \"ready\": [True]},\n    {\"name\": \"mill-5\", \"phase\": \"Running\", \"ready\": []},\n]\nassert ready_pods(pods) == [\"mill-1\", \"mill-2\"]\nassert ready_pods([]) == []",
   "solution": "def ready_pods(pods):\n    return sorted(p[\"name\"] for p in pods if p[\"phase\"] == \"Running\" and p[\"ready\"] and all(p[\"ready\"]))\n"
  },
+ "sd-sql.1": {
+  "answer": 2,
+  "explain": "Relations, constraints and transactions are the point of SQL; scaling writes out is where it struggles.",
+  "why": [
+   "Relational databases spread writes over many machines automatically, which key-value stores cannot do.",
+   "Relational tables accept rows of any shape, so no schema has to be planned up front."
+  ]
+ },
+ "sd-sql.2": {
+  "answers": [
+   0,
+   1
+  ],
+  "notes": [
+   "Related records that must stay consistent: the classic SQL case.",
+   "A unique constraint enforces it for you.",
+   "An append-only firehose at that size belongs in a stream and a store built for volume.",
+   "Ranked, fuzzy text search is a search engine's job."
+  ],
+  "explain": "Default to SQL for business data with relations; reach for other stores for firehoses and fuzzy search."
+ },
+ "sd-sql.3": {
+  "answer": 3,
+  "explain": "It is a rule about correctness. In Postgres it does not even create an index by itself.",
+  "why": [
+   "A foreign key always builds an index, so lookups by user_id are guaranteed to be fast.",
+   "A foreign key limits every user to a single related order."
+  ]
+ },
+ "sd-sql.4": {
+  "answer": 1,
+  "explain": "Most \"the database is slow\" problems are one query or one index. Measure before you re-architect.",
+  "why": [
+   "Sharding is the standard first step, because one machine is always the limit for reads.",
+   "Document databases are faster at reads by design, so moving the data solves it."
+  ]
+ },
+ "sd-sql.5": {
+  "answer": 0,
+  "explain": "One fact in one place: update anomalies disappear. Joins are the price.",
+  "why": [
+   "Splitting tables makes the database smaller, so the disk never fills.",
+   "Smaller tables mean simpler queries, which stops SQL injection."
+  ]
+ },
+ "sd-sql.6": {
+  "answer": 1,
+  "explain": "Put big files in object storage and keep only the key and the metadata in the database.",
+  "why": [
+   "Booking systems need loose, eventual consistency, which SQL cannot give.",
+   "Balances change too often for a relational table to keep up with."
+  ]
+ },
+ "sd-sql.7": {
+  "explain": "Durability comes from flushing the log at commit; the table files can be written later.",
+  "why": [
+   "The table files are rewritten first, and the log is only written after COMMIT returns.",
+   "Other transactions see the new value as soon as the UPDATE runs, before COMMIT."
+  ],
+  "lines": [
+   "The app sends BEGIN",
+   "The database locks the row it changes",
+   "The change is recorded in the write-ahead log",
+   "The app sends COMMIT",
+   "The log is flushed to disk, then COMMIT returns",
+   "Other transactions now see the new value"
+  ]
+ },
+ "sd-sql.8": {
+  "answer": 1,
+  "explain": "Simple and effective up to a point, then the price climbs steeply and it is still one machine.",
+  "why": [
+   "Vertical scaling means splitting the rows across machines by a key.",
+   "Vertical scaling means adding read-only copies of the database."
+  ]
+ },
+ "sd-index.1": {
+  "answer": 2,
+  "explain": "The cost of a lookup grows with log(n), not n. Forbidding duplicates needs a UNIQUE index.",
+  "why": [
+   "Any index on a column also forbids duplicate values in it.",
+   "An index compresses the table, so it takes less space."
+  ]
+ },
+ "sd-index.2": {
+  "answer": 0,
+  "explain": "Each write must update every index on the table.",
+  "why": [
+   "Each index slows down reads on all the columns it does not cover.",
+   "Tables with many indexes can no longer use transactions."
+  ]
+ },
+ "sd-index.3": {
+  "answer": 3,
+  "explain": "The index is sorted by country first, so one city is scattered all over it (some databases can skip-scan, but it stays the weak case).",
+  "why": [
+   "Column order inside an index does not matter, so a city filter uses it as well as a country filter.",
+   "The planner can only use the index when the query sorts by both columns."
+  ]
+ },
+ "sd-index.4": {
+  "answer": 2,
+  "explain": "A sequential scan for a hot lookup means a missing index on sku.",
+  "why": [
+   "The app server is the problem: 15 ms of code becomes 3.8 s under load.",
+   "The load balancer adds the delay while it waits for a free server."
+  ]
+ },
+ "sd-index.5": {
+  "answers": [
+   2,
+   3
+  ],
+  "notes": [
+   "An index nobody uses only costs writes and disk.",
+   "Too few distinct values: a scan is about as fast. A partial index can help the rare case.",
+   "Filtered constantly and selective: the textbook index.",
+   "A unique lookup on every login; make it a UNIQUE index."
+  ],
+  "explain": "Index what you filter, join and sort on often, when the values are selective."
+ },
+ "sd-index.6": {
+  "answer": 2,
+  "explain": "An index finds rows fast; it cannot make shipping 400,000 rows cheap.",
+  "why": [
+   "A second identical index splits the work in half.",
+   "Dropping the index forces a faster sequential scan for large results."
+  ]
+ },
+ "sd-index.7": {
+  "answer": 2,
+  "explain": "Index for the queries you really run, then check which indexes are never used.",
+  "why": [
+   "Databases allow only one index per table, so you must choose carefully.",
+   "Indexes slow down every read, so fewer is always faster."
+  ]
+ },
+ "sd-index.8": {
+  "answer": 2,
+  "explain": "Postgres calls it an index-only scan; INCLUDE columns help build one.",
+  "why": [
+   "A covering index lets the query skip the transaction log entirely.",
+   "A covering index pins the whole table in memory."
+  ]
+ },
+ "sd-tx.1": {
+  "answer": 2,
+  "explain": "All or nothing.",
+  "why": [
+   "Grouping statements lets the database run them in parallel, twice as fast.",
+   "A transaction encrypts the values it changes until commit."
+  ]
+ },
+ "sd-tx.2": {
+  "answer": 1,
+  "explain": "Read, decide, write, with someone else doing the same in between.",
+  "why": [
+   "It is a deadlock: each request waits for the other and both give up.",
+   "It is replication lag: one request read from a stale replica."
+  ]
+ },
+ "sd-tx.3": {
+  "answers": [
+   1,
+   2,
+   3
+  ],
+  "notes": [
+   "Reading more often does not stop two writers interleaving.",
+   "One atomic statement: the database checks and writes together.",
+   "It locks the row, so the second request waits for the first.",
+   "The second writer sees the version changed and retries."
+  ],
+  "explain": "Make check-and-write atomic, lock the row, or detect the conflict."
+ },
+ "sd-tx.4": {
+  "answer": 0,
+  "explain": "Each statement sees what was committed before it began. Serializable is the safest and the slowest.",
+  "why": [
+   "Postgres defaults to serializable, the strictest level, for safety.",
+   "Postgres defaults to read uncommitted for speed."
+  ]
+ },
+ "sd-tx.5": {
+  "answer": 0,
+  "explain": "Collect the input first, then run a short transaction.",
+  "why": [
+   "Databases end any transaction after one second, so the confirm is lost.",
+   "Long transactions skip the log, so they are not durable."
+  ]
+ },
+ "sd-tx.6": {
+  "answer": 1,
+  "explain": "Serializable buys safety with occasional aborts; retries are part of the deal.",
+  "why": [
+   "The error is a warning only; the data was saved anyway.",
+   "The fix is a weaker level, read uncommitted, which never fails."
+  ]
+ },
+ "sd-tx.7": {
+  "answer": 2,
+  "explain": "It comes from the write-ahead log flushed to disk. Copies on other servers are replication, a different thing.",
+  "why": [
+   "Durable data can never be deleted, even by DELETE.",
+   "Durability means the database always keeps a copy on a second server."
+  ]
+ },
+ "sd-tx.8": {
+  "answer": 1,
+  "explain": "Locking rows in a consistent order avoids most deadlocks.",
+  "why": [
+   "Both wait forever until an operator kills them by hand.",
+   "The database merges the two into one transaction and commits it."
+  ]
+ },
+ "sd-replica.1": {
+  "answer": 3,
+  "explain": "Every replica still applies every write; replicas spread reads, not writes.",
+  "why": [
+   "Replicas share the writes between them, so write-heavy loads gain the most.",
+   "Each replica holds part of the data, so they fix a full disk."
+  ]
+ },
+ "sd-replica.2": {
+  "answer": 3,
+  "explain": "With async replicas a fresh write can take a moment to arrive.",
+  "why": [
+   "The UPDATE was rolled back because a replica rejected it.",
+   "A deadlock between the reload and the update returned the old row."
+  ]
+ },
+ "sd-replica.3": {
+  "answers": [
+   1,
+   2,
+   0
+  ],
+  "notes": [
+   "The client already knows what it saved.",
+   "Read-your-own-writes: the user sees their own change.",
+   "Cheap and targeted: only the data they edit.",
+   "More replicas do not make any one of them catch up faster."
+  ],
+  "explain": "Replication lag is normal with async replicas; design the reads around it."
+ },
+ "sd-replica.4": {
+  "answer": 0,
+  "explain": "Synchronous replication avoids it, at the price of slower writes.",
+  "why": [
+   "Promotion wipes the replica, so every row is lost.",
+   "Async replicas are always fully in sync, so nothing is lost."
+  ]
+ },
+ "sd-replica.5": {
+  "answer": 0,
+  "explain": "Many setups use one synchronous replica and the rest asynchronous.",
+  "why": [
+   "The primary itself starts returning stale reads.",
+   "Backups cannot run while synchronous replication is on."
+  ]
+ },
+ "sd-replica.6": {
+  "answer": 2,
+  "explain": "Backups and point-in-time recovery let you go back to before the mistake.",
+  "why": [
+   "Replicas are always a full day behind, too old to restore from.",
+   "Replication copies only the table definitions, not the rows."
+  ]
+ },
+ "sd-replica.7": {
+  "answer": 1,
+  "explain": "The replica is lagging (often a long query or a weak machine holds it back). Monitor replication lag.",
+  "why": [
+   "The primary is broken: it stopped saving writes 20 minutes ago.",
+   "The dashboard is broken: it caches its numbers for 20 minutes."
+  ]
+ },
+ "sd-replica.8": {
+  "answer": 2,
+  "explain": "Fencing off the old primary and one source of truth for leadership prevent it.",
+  "why": [
+   "Split brain is when a table is split in two halves on two disks.",
+   "Split brain is a replica reading faster than the primary writes."
+  ]
+ },
+ "sd-shard.1": {
+  "answer": 0,
+  "explain": "Each shard owns part of the data, so each takes part of the writes.",
+  "why": [
+   "Sharding only speeds up reads, exactly like replicas.",
+   "Sharding makes joins easier because tables get smaller."
+  ]
+ },
+ "sd-shard.2": {
+  "answer": 1,
+  "explain": "A whole conversation sits on one shard and conversations spread evenly.",
+  "why": [
+   "created_at spreads messages evenly because time never stops.",
+   "The first letter of a name spreads users perfectly evenly."
+  ]
+ },
+ "sd-shard.3": {
+  "answer": 2,
+  "explain": "Time-based keys concentrate current traffic. Combine with another key or hash it.",
+  "why": [
+   "Months have similar traffic, so the shards share the load evenly.",
+   "Old shards get the most writes because orders are updated later."
+  ]
+ },
+ "sd-shard.4": {
+  "answers": [
+   2,
+   0,
+   1
+  ],
+  "notes": [
+   "Consistent hashing reduces how much has to move.",
+   "Hot keys need their own handling: splitting or caching.",
+   "Data you used to join now lives on different machines.",
+   "Caching works the same in front of shards."
+  ],
+  "explain": "Sharding buys write scale and pays in complexity; try indexes, caching and replicas first."
+ },
+ "sd-shard.5": {
+  "answer": 3,
+  "explain": "Consistent hashing moves only about 1/N of the keys when a node is added.",
+  "why": [
+   "mod N keeps every key on its shard; only new keys go to shard 5.",
+   "Exactly one key moves, the one that hashes to the new shard."
+  ]
+ },
+ "sd-shard.6": {
+  "answer": 0,
+  "explain": "Shard when one machine truly cannot keep up.",
+  "why": [
+   "Sharding is cheapest before launch, so it should be done right away.",
+   "A slow query is the signal to shard, since indexes stop helping."
+  ]
+ },
+ "sd-shard.7": {
+  "answer": 0,
+  "explain": "A query without the shard key fans out to every shard and slows down as shards are added.",
+  "why": [
+   "The first shard keeps an index of all shards, so one query is enough.",
+   "Queries across shards are impossible in any sharded database."
+  ]
+ },
+ "sd-shard.8": {
+  "explain": "The key decides the shard before any database is touched.",
+  "why": [
+   "Send the query to every shard first, then hash the user_id to pick the answer.",
+   "Map the request to a shard at random, then hash the user_id inside it."
+  ],
+  "lines": [
+   "Read the user_id from the request",
+   "Hash the user_id",
+   "Map the hash to a shard",
+   "Send the query to that shard's primary",
+   "Return the row to the app"
+  ]
+ },
+ "sd-kv.1": {
+  "answers": [
+   1,
+   0,
+   3
+  ],
+  "notes": [
+   "Fast atomic increments with a TTL.",
+   "Lookup by one key, often with an expiry: a perfect fit.",
+   "Ad-hoc queries over values need SQL or an analytics store.",
+   "One key, one value, read and written often."
+  ],
+  "explain": "Key-value stores win when you always know the key."
+ },
+ "sd-kv.2": {
+  "answer": 2,
+  "explain": "Queries by value need an index or a different store.",
+  "why": [
+   "Key-value stores are slow at fetching by key; they are built for value queries.",
+   "Expiring keys is something only relational databases do."
+  ]
+ },
+ "sd-kv.3": {
+  "answer": 2,
+  "explain": "Single-key lookups are cheap; anything else needs an index or a key design decided up front.",
+  "why": [
+   "Keys follow the column order, so new columns change the keys.",
+   "Using one shared key for everything keeps the data together and fast."
+  ]
+ },
+ "sd-kv.4": {
+  "answer": 0,
+  "explain": "The trade-off: RAM is expensive and limited.",
+  "why": [
+   "Redis compresses each value to one byte, so it reads almost nothing.",
+   "Redis runs inside your app process, so there is no network trip."
+  ]
+ },
+ "sd-kv.5": {
+  "answer": 1,
+  "explain": "Perfect for sessions, codes and caches.",
+  "why": [
+   "The TTL is a read limit: after 3,600 reads the key is gone.",
+   "The TTL is how many nodes hold a copy of the key."
+  ]
+ },
+ "sd-kv.6": {
+  "answer": 0,
+  "explain": "Fast is not the same as fit for money.",
+  "why": [
+   "Redis can only store text, so the totals cannot be saved.",
+   "Invoices are smaller than the minimum value size Redis accepts."
+  ]
+ },
+ "sd-kv.7": {
+  "answer": 2,
+  "explain": "Read-then-write from the app would race; INCR does both in one step.",
+  "why": [
+   "INCR is slower but safer because it rereads the key twice.",
+   "INCR encrypts the value so other clients cannot change it."
+  ]
+ },
+ "sd-kv.8": {
+  "answer": 1,
+  "explain": "A memory-only store loses everything on restart. Turn on persistence or replication, or accept re-login on purpose.",
+  "why": [
+   "The users database is broken: it forgot the passwords on restart.",
+   "The app server is broken: it should keep sessions in its own memory."
+  ]
+ },
+ "sd-doc.1": {
+  "answer": 0,
+  "explain": "Each product is one document with its own fields. Postgres JSONB is a fine alternative.",
+  "why": [
+   "A key-value store per attribute keeps every attribute queryable together.",
+   "A search engine is the safest primary store for products."
+  ]
+ },
+ "sd-doc.2": {
+  "answer": 0,
+  "explain": "Embed what is small and read together; reference what grows without bound.",
+  "why": [
+   "Embedding is best for millions of comments, since one read gets them all.",
+   "Embedding is best when you search comments across every post."
+  ]
+ },
+ "sd-doc.3": {
+  "answer": 0,
+  "explain": "Built to spread writes; queries must follow the partition key.",
+  "why": [
+   "Wide-column stores are built for complex joins across tables.",
+   "They are tuned for small apps on a single server."
+  ]
+ },
+ "sd-doc.4": {
+  "answer": 2,
+  "explain": "Denormalize by query: writes are cheap, and every read must hit one partition.",
+  "why": [
+   "Two copies use less disk because each is compressed separately.",
+   "Joins are fast in Cassandra, so two tables join quickly."
+  ]
+ },
+ "sd-doc.5": {
+  "answers": [
+   3,
+   0
+  ],
+  "notes": [
+   "Possible in MongoDB today, but it is the expensive path.",
+   "A flexible shape is a reason to choose documents.",
+   "That is exactly where documents shine.",
+   "Joins done in the app get slow and messy; that is SQL's strength."
+  ],
+  "explain": "Documents fit self-contained items; relations everywhere point back to SQL."
+ },
+ "sd-doc.6": {
+  "answer": 0,
+  "explain": "The query decides the table: partition by user, cluster by time.",
+  "why": [
+   "One SQL table with no index scans billions of rows fastest.",
+   "A search engine alone is the best primary store for billions of events."
+  ]
+ },
+ "sd-doc.7": {
+  "answer": 1,
+  "explain": "The schema moves into the application.",
+  "why": [
+   "Schema-less means the data has no structure at all.",
+   "Schema-less stores cannot validate data in any way."
+  ]
+ },
+ "sd-doc.8": {
+  "answer": 2,
+  "explain": "Split the partition key, for example user_id plus month.",
+  "why": [
+   "Big partitions are deleted automatically when they pass a size limit.",
+   "Big partitions break joins, which Cassandra relies on."
+  ]
+ },
+ "sd-search.1": {
+  "answer": 0,
+  "explain": "Like the index at the back of a book.",
+  "why": [
+   "It maps each document to its size so big ones rank first.",
+   "It maps each table to its primary key for fast joins."
+  ]
+ },
+ "sd-search.2": {
+  "answer": 0,
+  "explain": "LIKE finds exact substrings only and cannot rank.",
+  "why": [
+   "LIKE with wildcards forgives typos and ranks by relevance.",
+   "A key-value store matches similar keys automatically."
+  ]
+ },
+ "sd-search.3": {
+  "answer": 1,
+  "explain": "Keep the truth in the primary database and search a copy.",
+  "why": [
+   "Search engines cannot store text, only numbers.",
+   "Search engines are too slow at searching to be primary."
+  ]
+ },
+ "sd-search.4": {
+  "explain": "Two copies, one source of truth, a pipeline in between.",
+  "why": [
+   "The search engine gets the product first, and the database copies it from there.",
+   "The product shows up in results first, then the worker indexes it."
+  ],
+  "lines": [
+   "The app commits the product to the main database",
+   "A change event is published (a queue or change data capture)",
+   "A worker turns the row into a search document",
+   "The worker sends it to the search engine",
+   "After the next refresh, the product shows up in results"
+  ]
+ },
+ "sd-search.5": {
+  "answer": 3,
+  "explain": "The refresh interval is a setting; refreshing more often costs indexing speed.",
+  "why": [
+   "It is data loss: the product was saved twice and one copy vanished.",
+   "It is a deadlock between the database and the search engine."
+  ]
+ },
+ "sd-search.6": {
+  "answers": [
+   3,
+   2
+  ],
+  "notes": [
+   "Money needs transactions in the primary database.",
+   "A key-value store does this faster and simpler.",
+   "Log search stacks are built on this.",
+   "Facets and relevance are what it is built for."
+  ],
+  "explain": "Search engines are for finding; primary stores are for keeping."
+ },
+ "sd-search.7": {
+  "answer": 0,
+  "explain": "Two copies drift. Monitor the sync and re-index now and then.",
+  "why": [
+   "The database restores deleted rows after an hour by default.",
+   "The browser keeps a copy of every product and shows it in search."
+  ]
+ },
+ "sd-search.8": {
+  "answer": 3,
+  "explain": "Every new system you run is a cost.",
+  "why": [
+   "Postgres cannot search text at all, so a search engine is always needed.",
+   "Running both from day one is the only safe way to start."
+  ]
+ },
+ "sd-cache.1": {
+  "explain": "The app owns the logic; the cache is just fast memory.",
+  "why": [
+   "The app reads the database first, then asks the cache whether it agrees.",
+   "The cache fetches from the database by itself, before the app asks."
+  ],
+  "lines": [
+   "The app asks the cache for the key",
+   "Cache miss: nothing is there",
+   "The app reads the database",
+   "The app stores the result in the cache with a TTL",
+   "The app returns it; the next read hits the cache"
+  ]
+ },
+ "sd-cache.2": {
+  "answer": 1,
+  "explain": "One expiry, a thousand identical misses.",
+  "why": [
+   "A stampede is the cache running out of memory with old keys.",
+   "A stampede is two cache nodes disagreeing about a value."
+  ]
+ },
+ "sd-cache.3": {
+  "answers": [
+   0,
+   3,
+   1
+  ],
+  "notes": [
+   "Only one trip to the database per key.",
+   "The key is never missing at peak.",
+   "More expiries mean more stampedes, not fewer.",
+   "Keys stop expiring in the same second."
+  ],
+  "explain": "Spread the expiries, and never let a thousand requests rebuild the same key."
+ },
+ "sd-cache.4": {
+  "answer": 0,
+  "explain": "Short TTLs, delete-on-write, or a staleness you accept on purpose.",
+  "why": [
+   "Installing and configuring Redis is the hard part; the rest is automatic.",
+   "Choosing key names is the hardest part, since keys cannot be renamed."
+  ]
+ },
+ "sd-cache.5": {
+  "answer": 2,
+  "explain": "Least Recently Used: what nobody asked for lately goes first.",
+  "why": [
+   "LRU removes the newest keys to keep the old ones stable.",
+   "A full cache always crashes, whatever the policy."
+  ]
+ },
+ "sd-cache.6": {
+  "answer": 0,
+  "explain": "Cache what can be a little old.",
+  "why": [
+   "Caches can only hold text, so numbers like balances break.",
+   "Caches are slower than databases for small values like balances."
+  ]
+ },
+ "sd-cache.7": {
+  "answers": [
+   2,
+   1,
+   3
+  ],
+  "notes": [
+   "Read once and must be exact: caching gains nothing and risks staleness.",
+   "Hot per user; invalidate it when they edit.",
+   "Read constantly, changes rarely: a big win.",
+   "A TTL under a minute keeps it fresh enough."
+  ],
+  "explain": "High reads, low change, some staleness allowed."
+ },
+ "sd-cache.8": {
+  "answer": 2,
+  "explain": "Check what you cache, the TTLs and the key design.",
+  "why": [
+   "Hit rate is how full the cache is, so 15% means plenty of room.",
+   "Hit rate is the share of stale keys, so 15% is fine."
+  ]
+ },
+ "sd-crush.duel": {
+  "pet": "pet-memo",
+  "rounds": [
+   {
+    "id": "r1",
+    "scenario": "Every morning at 9:00, 5,000 visitors a minute open the same home page list of 200 products. The page takes 4 seconds. The product data changes twice a day.",
+    "lesson": "Repeated identical reads: cache them. Every cache needs a plan for the moment it expires.",
+    "cards": [
+     {
+      "text": "Cache the product list in Redis with a TTL of a few minutes",
+      "fit": "best",
+      "why": "The same read, thousands of times, rarely changing: exactly what a cache absorbs.",
+      "strike": {
+       "id": "stampede",
+       "name": "Cache stampede",
+       "text": "At 9:00:00 the cached list expires. Two thousand requests miss at once and storm the database.",
+       "fixes": [
+        {
+         "text": "Let one request rebuild the key while the others wait or get the old value",
+         "why": "Coalescing: one trip to the database, not two thousand."
+        },
+        {
+         "text": "Lower the TTL to one second",
+         "why": "More expiries mean more storms."
+        },
+        {
+         "text": "Add more app servers",
+         "why": "More servers send even more simultaneous misses to the database."
+        }
+       ]
+      }
+     },
+     {
+      "text": "Add a read replica and send the list query there",
+      "fit": "fine",
+      "why": "It spreads the load, but every visit still runs the same query.",
+      "strike": {
+       "id": "lag",
+       "name": "Replication lag",
+       "text": "A price changed at 8:59. Customers see the old price from the replica for 30 seconds.",
+       "fixes": [
+        {
+         "text": "Read prices for checkout from the primary; let the list lag a little",
+         "why": "Exact where it matters, cheap everywhere else."
+        },
+        {
+         "text": "Add two more replicas",
+         "why": "More replicas do not catch up any faster."
+        },
+        {
+         "text": "Switch replication off",
+         "why": "Then the replica is useless."
+        }
+       ]
+      }
+     },
+     {
+      "text": "Add an index on the columns the list query filters on",
+      "fit": "fine",
+      "why": "Worth checking first, it may turn seconds into milliseconds, but the query still runs 5,000 times a minute.",
+      "strike": {
+       "id": "writecost",
+       "name": "The write cost",
+       "text": "The nightly import of 50,000 price updates now takes twice as long: every index is updated on every write.",
+       "fixes": [
+        {
+         "text": "Keep only indexes that real queries use, and batch the import",
+         "why": "Each index costs writes; pay only where it earns."
+        },
+        {
+         "text": "Add more indexes to speed the writes up",
+         "why": "Indexes slow writes; they never speed them up."
+        },
+        {
+         "text": "Turn off transactions for the import",
+         "why": "Unsafe, and not the cause."
+        }
+       ]
+      }
+     },
+     {
+      "text": "Move the database to a machine four times bigger",
+      "fit": "poor",
+      "why": "Pays a lot to repeat the same work 5,000 times a minute.",
+      "strike": {
+       "id": "bill",
+       "name": "The bill",
+       "text": "The bigger machine costs four times as much, and next month traffic doubles again.",
+       "fixes": [
+        {
+         "text": "Stop repeating identical work: cache the list",
+         "why": "Remove the repeated work instead of buying room for it."
+        },
+        {
+         "text": "Buy an even bigger machine",
+         "why": "Vertical scaling has a ceiling and a steep price curve."
+        },
+        {
+         "text": "Ask users to visit later",
+         "why": "Not a fix."
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "r2",
+    "scenario": "The cache works. Then marketing changes a price, and for 10 minutes the home page shows the old one.",
+    "lesson": "Invalidate on write, and keep a TTL as the safety net.",
+    "cards": [
+     {
+      "text": "Delete the cached list whenever a product changes",
+      "fit": "best",
+      "why": "Writes clear the stale copy; the next read rebuilds it.",
+      "strike": {
+       "id": "race",
+       "name": "The invalidation race",
+       "text": "A slow reader fetched the old list just before the edit, then writes it into the cache just after the delete. The stale list is back.",
+       "fixes": [
+        {
+         "text": "Keep a short TTL as a safety net, and version the key (products:v42)",
+         "why": "A stale copy that slips in expires soon, or is never read again."
+        },
+        {
+         "text": "Drop TTLs entirely once you invalidate",
+         "why": "Without a TTL a stale copy can live forever."
+        },
+        {
+         "text": "Delete the key twice in a row, immediately",
+         "why": "Both deletes land before the slow write."
+        }
+       ]
+      }
+     },
+     {
+      "text": "Lower the TTL to 30 seconds",
+      "fit": "fine",
+      "why": "Simple, and staleness is capped at 30 s, but the database is hit far more often.",
+      "strike": {
+       "id": "misses",
+       "name": "More misses",
+       "text": "With a 30 s TTL the hit rate drops, and the morning peak reaches the database again.",
+       "fixes": [
+        {
+         "text": "Invalidate on write and keep a longer TTL",
+         "why": "Fresh after edits, and few misses."
+        },
+        {
+         "text": "Lower the TTL to one second",
+         "why": "An even worse hit rate."
+        },
+        {
+         "text": "Remove the cache",
+         "why": "Back to 4-second pages."
+        }
+       ]
+      }
+     },
+     {
+      "text": "Turn the cache off for the home page",
+      "fit": "poor",
+      "why": "Fixes staleness by bringing back the 4-second page.",
+      "strike": {
+       "id": "slow",
+       "name": "The old slowness",
+       "text": "The morning crowd is back on the database. Pages take 4 seconds again.",
+       "fixes": [
+        {
+         "text": "Bring the cache back, with invalidation on write",
+         "why": "Fast and fresh."
+        },
+        {
+         "text": "Restart the database every morning",
+         "why": "Not a fix."
+        },
+        {
+         "text": "Add a loading spinner",
+         "why": "It hides the problem; it does not fix it."
+        }
+       ]
+      }
+     },
+     {
+      "text": "Cache in each app server's own memory instead of Redis",
+      "fit": "poor",
+      "why": "Every server holds its own copy, so an edit must reach every server; staleness gets worse.",
+      "strike": {
+       "id": "drift",
+       "name": "Copies disagree",
+       "text": "Server A shows the new price, server B the old one. Users refresh and watch the price flip.",
+       "fixes": [
+        {
+         "text": "Use one shared cache, or broadcast invalidations to every server",
+         "why": "One copy to clear, or a message to every copy."
+        },
+        {
+         "text": "Pin each user to one server",
+         "why": "They still see a stale price, just consistently."
+        },
+        {
+         "text": "Restart the servers after every edit",
+         "why": "Clumsy, and it causes downtime."
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "r3",
+    "scenario": "Black Friday. The cache holds, but one console at half price gets 40,000 views a minute. The single Redis node holding that key sits at 100% CPU.",
+    "lesson": "A hot key needs copies: a local cache, a CDN or replicas. Sharding never splits one key.",
+    "cards": [
+     {
+      "text": "Also cache that item in each app server's memory for a few seconds",
+      "fit": "best",
+      "why": "A tiny local layer in front of Redis absorbs the hot key; a few seconds of staleness is fine here.",
+      "strike": {
+       "id": "instock",
+       "name": "Stale for a moment",
+       "text": "The console sells out, but some servers still show \"in stock\" for 5 more seconds.",
+       "fixes": [
+        {
+         "text": "Check stock for real at checkout, against the database",
+         "why": "The display may lag; the purchase must not."
+        },
+        {
+         "text": "Raise the local TTL to an hour",
+         "why": "Far worse staleness."
+        },
+        {
+         "text": "Remove every cache, checkout included",
+         "why": "An overreaction that brings the outage back."
+        }
+       ]
+      }
+     },
+     {
+      "text": "Serve the product page through a CDN for a few seconds",
+      "fit": "best",
+      "why": "Edge caches near users take the hit before it reaches you.",
+      "strike": {
+       "id": "edge",
+       "name": "Stale at the edge",
+       "text": "The sale ends, but the CDN keeps showing the half price until its TTL runs out.",
+       "fixes": [
+        {
+         "text": "Short TTLs on the page, and a purge when the price changes",
+         "why": "Fresh enough, with an emergency brake."
+        },
+        {
+         "text": "Turn the CDN off",
+         "why": "Back to the overload."
+        },
+        {
+         "text": "Raise the CDN TTL to a day",
+         "why": "Even staler."
+        }
+       ]
+      }
+     },
+     {
+      "text": "Add more Redis nodes (shard the cache)",
+      "fit": "poor",
+      "why": "One key lives on one node. More nodes never split a single hot key.",
+      "strike": {
+       "id": "hotkey",
+       "name": "The hot key stays hot",
+       "text": "Nine new nodes sit idle while the one holding the console key melts.",
+       "fixes": [
+        {
+         "text": "Copy the hot key: Redis read replicas or local copies",
+         "why": "Spread the reads of that one key over several copies."
+        },
+        {
+         "text": "Add ten more nodes",
+         "why": "Still one node per key."
+        },
+        {
+         "text": "Rename the key",
+         "why": "Still one key on one node."
+        }
+       ]
+      }
+     },
+     {
+      "text": "Make the database bigger",
+      "fit": "poor",
+      "why": "The database is not where it hurts: Redis is.",
+      "strike": {
+       "id": "layer",
+       "name": "The wrong layer",
+       "text": "The database idles at 20%. Redis still melts.",
+       "fixes": [
+        {
+         "text": "Fix the hot key where it hurts: local copies or replicas of the cache",
+         "why": "Treat the layer that is actually overloaded."
+        },
+        {
+         "text": "An even bigger database",
+         "why": "Still the wrong layer."
+        },
+        {
+         "text": "Add an index",
+         "why": "Still the wrong layer."
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "sd-archivist.duel": {
+  "pet": "pet-quill",
+  "rounds": [
+   {
+    "id": "r1",
+    "scenario": "Orders: a shop stores orders with line items, payments and refunds. Totals must always add up, and finance runs reports joining orders, customers and products.",
+    "lesson": "Money and relations: a relational database.",
+    "cards": [
+     {
+      "text": "A relational database (Postgres)",
+      "fit": "best",
+      "why": "Relations, constraints and transactions: the textbook case.",
+      "strike": {
+       "id": "ceiling",
+       "name": "The write ceiling",
+       "text": "Two years later, 3,000 orders a second saturate the single primary.",
+       "fixes": [
+        {
+         "text": "First indexes, batching and a replica for reports; shard by customer only if it is still needed",
+         "why": "Use up the cheap options before the expensive one."
+        },
+        {
+         "text": "Move orders to a key-value store",
+         "why": "Loses the joins and transactions finance needs."
+        },
+        {
+         "text": "Delete old orders",
+         "why": "Finance and the law need them."
+        }
+       ]
+      }
+     },
+     {
+      "text": "A document store (one document per order)",
+      "fit": "fine",
+      "why": "An order with its items fits a document, but finance's joins across customers and products get painful.",
+      "strike": {
+       "id": "appjoins",
+       "name": "Joins in the app",
+       "text": "The monthly report loads millions of documents into the app to join them, and takes three hours.",
+       "fixes": [
+        {
+         "text": "Feed a reporting database (or a SQL copy) built for joins",
+         "why": "Reports want a store made for them."
+        },
+        {
+         "text": "Embed the full customer inside every order",
+         "why": "Duplicates data that changes on its own."
+        },
+        {
+         "text": "Run the report less often",
+         "why": "It hides the problem."
+        }
+       ]
+      }
+     },
+     {
+      "text": "A key-value store (order id → order)",
+      "fit": "poor",
+      "why": "Fast by key, but no joins and no constraints: totals can drift.",
+      "strike": {
+       "id": "drift",
+       "name": "Totals drift",
+       "text": "A refund updates the payment but not the order total. Nothing stops it.",
+       "fixes": [
+        {
+         "text": "Keep money in a store with transactions and constraints",
+         "why": "The database should refuse inconsistent money."
+        },
+        {
+         "text": "Recalculate totals every night",
+         "why": "Wrong for up to a day."
+        },
+        {
+         "text": "Add a comment in the code",
+         "why": "Comments do not enforce anything."
+        }
+       ]
+      }
+     },
+     {
+      "text": "A wide-column store (Cassandra)",
+      "fit": "poor",
+      "why": "Built for huge write volumes, not for transactions and ad-hoc joins.",
+      "strike": {
+       "id": "notx",
+       "name": "No transactions",
+       "text": "An order is saved but its payment row fails; the two tables disagree.",
+       "fixes": [
+        {
+         "text": "Use a database with multi-row transactions for orders",
+         "why": "All or nothing, guaranteed."
+        },
+        {
+         "text": "Retry until it works",
+         "why": "Retries can write twice."
+        },
+        {
+         "text": "Write both rows twice",
+         "why": "Duplicates, not consistency."
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "r2",
+    "scenario": "Activity feed: 2 billion events a day (likes, follows, posts). Each user reads \"the latest 50 for me\". Losing a like now and then is acceptable.",
+    "lesson": "Huge append-only volume, read by one key in time order: a wide-column store.",
+    "cards": [
+     {
+      "text": "A wide-column store, partitioned by user and sorted by time",
+      "fit": "best",
+      "why": "Massive writes spread across nodes; each read hits one partition.",
+      "strike": {
+       "id": "hot",
+       "name": "The hot partition",
+       "text": "A celebrity with 80 million followers: their partition takes a flood of writes on a few nodes.",
+       "fixes": [
+        {
+         "text": "Split the partition key: user id plus a time bucket",
+         "why": "One huge partition becomes many."
+        },
+        {
+         "text": "Add a secondary index on user id",
+         "why": "The same hot partition, plus index work."
+        },
+        {
+         "text": "Move the celebrity to a SQL table",
+         "why": "Not a fix."
+        }
+       ]
+      }
+     },
+     {
+      "text": "A relational database with the events table partitioned by day",
+      "fit": "fine",
+      "why": "Works at first, but about 23,000 writes a second on one primary is near its limit.",
+      "strike": {
+       "id": "ceiling",
+       "name": "The write ceiling",
+       "text": "At peak the primary's disk and log cannot keep up; inserts queue for seconds.",
+       "fixes": [
+        {
+         "text": "Move the feed to a store built to spread writes; keep SQL for the core data",
+         "why": "The right store for each kind of data."
+        },
+        {
+         "text": "Add read replicas",
+         "why": "Replicas add no write capacity."
+        },
+        {
+         "text": "Add more indexes",
+         "why": "They make writes slower."
+        }
+       ]
+      }
+     },
+     {
+      "text": "A document per user holding an array of their events",
+      "fit": "fine",
+      "why": "Easy to read, but one record that grows forever is a trap.",
+      "strike": {
+       "id": "unbounded",
+       "name": "The endless document",
+       "text": "An active user's document grows past the 16 MB document limit and writes start failing.",
+       "fixes": [
+        {
+         "text": "One record per event, partitioned by user",
+         "why": "Never let a single record grow without bound."
+        },
+        {
+         "text": "Compress the array",
+         "why": "It still grows forever."
+        },
+        {
+         "text": "Delete old events every day",
+         "why": "The feed loses its history."
+        }
+       ]
+      }
+     },
+     {
+      "text": "A search engine as the only store",
+      "fit": "poor",
+      "why": "A search engine is a secondary copy, not a high-volume primary store.",
+      "strike": {
+       "id": "lagloss",
+       "name": "Index lag",
+       "text": "Under heavy indexing, refreshes slow down and events appear minutes late; a node loss drops some for good.",
+       "fixes": [
+        {
+         "text": "Write events to a primary store built for volume; index only what needs searching",
+         "why": "Keep and find are two jobs."
+        },
+        {
+         "text": "Refresh every millisecond",
+         "why": "Indexing gets even slower."
+        },
+        {
+         "text": "Add more fields to each event",
+         "why": "More work per event."
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "r3",
+    "scenario": "Sessions: 300,000 signed-in users. Every request reads the session by its id. A session expires after 30 idle minutes.",
+    "lesson": "A lookup by key with an expiry: a key-value store. Keep app servers stateless.",
+    "cards": [
+     {
+      "text": "A key-value store (Redis) with a TTL",
+      "fit": "best",
+      "why": "Lookup by one key, with expiry built in.",
+      "strike": {
+       "id": "restart",
+       "name": "The restart",
+       "text": "Redis restarts. With persistence off, every user is signed out.",
+       "fixes": [
+        {
+         "text": "Turn on persistence or replication, or accept re-login as a known cost",
+         "why": "Decide on purpose what a restart costs."
+        },
+        {
+         "text": "Keep sessions in a file on one app server",
+         "why": "Breaks as soon as there are two servers."
+        },
+        {
+         "text": "Never restart Redis",
+         "why": "Hope is not a plan."
+        }
+       ]
+      }
+     },
+     {
+      "text": "A sessions table in the relational database",
+      "fit": "fine",
+      "why": "Works, but every request reads and writes it, and expiry needs a cleanup job.",
+      "strike": {
+       "id": "churn",
+       "name": "Write churn",
+       "text": "Updating last_seen on every request floods the database with writes and bloats the table.",
+       "fixes": [
+        {
+         "text": "Move sessions to a key-value store with a TTL, or use signed tokens",
+         "why": "The right tool for short-lived lookups."
+        },
+        {
+         "text": "Add an index on last_seen",
+         "why": "More write work."
+        },
+        {
+         "text": "Never expire sessions",
+         "why": "A security problem."
+        }
+       ]
+      }
+     },
+     {
+      "text": "Keep sessions in each app server's memory",
+      "fit": "poor",
+      "why": "Fastest, until there is a second server or a deploy.",
+      "strike": {
+       "id": "lost",
+       "name": "Lost sessions",
+       "text": "The load balancer sends the next request to server B. The user is signed out.",
+       "fixes": [
+        {
+         "text": "A shared session store, or stateless signed tokens",
+         "why": "Stateless servers can be added and removed freely."
+        },
+        {
+         "text": "Sticky sessions forever",
+         "why": "Breaks on every deploy and server failure."
+        },
+        {
+         "text": "Run only one app server",
+         "why": "No scaling and a single point of failure."
+        }
+       ]
+      }
+     },
+     {
+      "text": "A wide-column cluster",
+      "fit": "poor",
+      "why": "Heavy machinery for 300,000 small records.",
+      "strike": {
+       "id": "overkill",
+       "name": "Over-engineering",
+       "text": "Six nodes to run, upgrade and watch, for data that fits in 1 GB of memory.",
+       "fixes": [
+        {
+         "text": "Pick the simplest store that fits: a managed key-value store",
+         "why": "Running a system is a real cost."
+        },
+        {
+         "text": "Add more nodes",
+         "why": "Even more to run."
+        },
+        {
+         "text": "Use it for everything else too",
+         "why": "Doubling down on the mistake."
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "sd-flood.duel": {
+  "pet": "pet-brick",
+  "rounds": [
+   {
+    "id": "r1",
+    "scenario": "A fitness app: 1 million phones send step counts every 10 seconds, about 100,000 writes a second. The Postgres primary is at 100% and requests time out.",
+    "lesson": "Too many writes: write less, batch through a queue, and shard last.",
+    "cards": [
+     {
+      "text": "Put the writes on a queue; workers insert them in batches",
+      "fit": "best",
+      "why": "It absorbs bursts and turns 100,000 tiny inserts into far fewer big ones.",
+      "strike": {
+       "id": "dupes",
+       "name": "Duplicates",
+       "text": "A worker crashes after inserting a batch but before acknowledging it. The batch is delivered again: steps are counted twice.",
+       "fixes": [
+        {
+         "text": "Make inserts idempotent: a unique event id and insert-or-ignore",
+         "why": "At-least-once delivery means duplicates will happen; make them harmless."
+        },
+        {
+         "text": "Turn retries off",
+         "why": "Then crashed batches are simply lost."
+        },
+        {
+         "text": "Process each batch twice to be sure",
+         "why": "That doubles the duplicates."
+        }
+       ]
+      }
+     },
+     {
+      "text": "Add up the steps on the phone and send one total a minute",
+      "fit": "best",
+      "why": "The cheapest write is the one you never make: six times fewer writes.",
+      "strike": {
+       "id": "lostsend",
+       "name": "Lost totals",
+       "text": "A phone dies before it sends its minute total; those steps are gone.",
+       "fixes": [
+        {
+         "text": "Keep the total on the phone until the server acknowledges it",
+         "why": "Retry until acknowledged, with an idempotent write."
+        },
+        {
+         "text": "Send every second instead",
+         "why": "Back to the flood."
+        },
+        {
+         "text": "Ignore it",
+         "why": "Users notice missing steps."
+        }
+       ]
+      }
+     },
+     {
+      "text": "Shard Postgres across 8 machines",
+      "fit": "fine",
+      "why": "It spreads the writes, but it is the costliest option, and many tiny inserts stay wasteful.",
+      "strike": {
+       "id": "scatter",
+       "name": "Cross-shard queries",
+       "text": "The weekly leaderboard needs every user: it now queries 8 shards and merges the results.",
+       "fixes": [
+        {
+         "text": "Precompute the leaderboard into its own table or cache",
+         "why": "Answer global questions from a summary, not by scanning shards."
+        },
+        {
+         "text": "Go to 64 shards to make it faster",
+         "why": "More shards, more fan-out."
+        },
+        {
+         "text": "Remove the leaderboard",
+         "why": "Users love it."
+        }
+       ]
+      }
+     },
+     {
+      "text": "Buy the biggest database server on the market",
+      "fit": "poor",
+      "why": "Buys time, not a solution.",
+      "strike": {
+       "id": "ceiling",
+       "name": "The ceiling",
+       "text": "Six months later traffic doubles. There is no bigger machine.",
+       "fixes": [
+        {
+         "text": "Reduce and batch the writes (aggregate, queue)",
+         "why": "Change the shape of the load."
+        },
+        {
+         "text": "Buy a second one",
+         "why": "Without sharding, a second server adds nothing for writes."
+        },
+        {
+         "text": "Raise the request timeout",
+         "why": "Hides failures, fixes nothing."
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "r2",
+    "scenario": "The queue works. One night the database goes down for 20 minutes of maintenance, and events pile up in the queue.",
+    "lesson": "Queues ride out outages; drain them with backoff. Dead letters are for poison messages, not outages.",
+    "cards": [
+     {
+      "text": "Let the queue hold them; workers resume and drain the backlog at a limited pace",
+      "fit": "best",
+      "why": "Buffering through an outage is exactly what a queue is for.",
+      "strike": {
+       "id": "drain",
+       "name": "The backlog storm",
+       "text": "When the database returns, every worker slams it at full speed and it falls over again.",
+       "fixes": [
+        {
+         "text": "Limit worker concurrency and back off when the database slows",
+         "why": "Drain at a pace the database can take."
+        },
+        {
+         "text": "Start twice as many workers",
+         "why": "Twice the storm."
+        },
+        {
+         "text": "Purge the queue",
+         "why": "Twenty minutes of data, gone."
+        }
+       ]
+      }
+     },
+     {
+      "text": "Send failed events to a dead-letter queue",
+      "fit": "fine",
+      "why": "Right tool, wrong job: every message fails only because the database is down.",
+      "strike": {
+       "id": "dlqmisuse",
+       "name": "Misused dead letters",
+       "text": "The dead-letter queue now holds a million healthy events nobody reprocesses.",
+       "fixes": [
+        {
+         "text": "Pause the consumers during an outage; use dead letters only for messages that fail on their own",
+         "why": "Outage and poison need different handling."
+        },
+        {
+         "text": "Delete the dead-letter queue",
+         "why": "The events are lost."
+        },
+        {
+         "text": "Make the dead-letter queue bigger",
+         "why": "Same problem, more of it."
+        }
+       ]
+      }
+     },
+     {
+      "text": "Workers retry every failed insert immediately, forever",
+      "fit": "poor",
+      "why": "Hammering a database that is down helps nobody.",
+      "strike": {
+       "id": "retrystorm",
+       "name": "The retry storm",
+       "text": "Thousands of workers retry in a tight loop; the database cannot even finish starting up.",
+       "fixes": [
+        {
+         "text": "Exponential backoff with jitter, and a cap on attempts",
+         "why": "Space the retries out and spread them."
+        },
+        {
+         "text": "Retry even faster",
+         "why": "Worse."
+        },
+        {
+         "text": "Retry from the phones as well",
+         "why": "Even worse."
+        }
+       ]
+      }
+     },
+     {
+      "text": "Drop the events while the database is down",
+      "fit": "poor",
+      "why": "Throws away users' data on purpose.",
+      "strike": {
+       "id": "loss",
+       "name": "Lost data",
+       "text": "Twenty minutes of everyone's steps are gone. Support tickets flood in.",
+       "fixes": [
+        {
+         "text": "Keep events in a durable queue until they are written and acknowledged",
+         "why": "Nothing leaves the queue unwritten."
+        },
+        {
+         "text": "Apologise on social media",
+         "why": "Not a fix."
+        },
+        {
+         "text": "Estimate the missing steps",
+         "why": "Invented data."
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "id": "r3",
+    "scenario": "One message is malformed: a step count of \"NaN\". The worker crashes on it, the message goes back to the queue, and the worker crashes again. Nothing else gets processed.",
+    "lesson": "Poison messages: limit the attempts, dead-letter them, alert. Validate at the door.",
+    "cards": [
+     {
+      "text": "After a few failed attempts, move the message to a dead-letter queue and alert",
+      "fit": "best",
+      "why": "Poison messages are exactly what dead-letter queues are for.",
+      "strike": {
+       "id": "forgotten",
+       "name": "Forgotten dead letters",
+       "text": "The dead-letter queue grows quietly for months. Nobody looks at it.",
+       "fixes": [
+        {
+         "text": "Alert on its size, and have a way to inspect and replay messages",
+         "why": "A dead-letter queue is a to-do list, not a bin."
+        },
+        {
+         "text": "Empty it automatically every day",
+         "why": "Silent data loss."
+        },
+        {
+         "text": "Switch dead letters off",
+         "why": "Back to the poison loop."
+        }
+       ]
+      }
+     },
+     {
+      "text": "Validate messages at the API before they enter the queue",
+      "fit": "best",
+      "why": "Bad data turned away at the door never poisons the pipeline.",
+      "strike": {
+       "id": "oldclients",
+       "name": "Old app versions",
+       "text": "An old app version sends a field the validator now rejects; those users stop syncing.",
+       "fixes": [
+        {
+         "text": "Version the API and accept the old format for a deprecation period",
+         "why": "Change the contract gently."
+        },
+        {
+         "text": "Block old versions instantly",
+         "why": "Breaks real users."
+        },
+        {
+         "text": "Turn validation off",
+         "why": "The poison comes back."
+        }
+       ]
+      }
+     },
+     {
+      "text": "Catch every exception in the worker and carry on",
+      "fit": "poor",
+      "why": "Hides real bugs and silently drops data.",
+      "strike": {
+       "id": "silent",
+       "name": "Silent loss",
+       "text": "A bug in a new release makes every message fail. The worker shrugs them all off; a day of data vanishes.",
+       "fixes": [
+        {
+         "text": "Fail loudly: count errors, alert, dead-letter what fails",
+         "why": "Errors must be seen."
+        },
+        {
+         "text": "Log nothing to save disk",
+         "why": "Even more silent."
+        },
+        {
+         "text": "Catch even more exceptions",
+         "why": "Even more loss."
+        }
+       ]
+      }
+     },
+     {
+      "text": "Restart the worker automatically whenever it crashes",
+      "fit": "poor",
+      "why": "It crashes again on the same message, forever.",
+      "strike": {
+       "id": "crashloop",
+       "name": "The crash loop",
+       "text": "The worker restarts 3,000 times an hour on the same message.",
+       "fixes": [
+        {
+         "text": "Limit attempts per message, then dead-letter it",
+         "why": "Break the loop at the message."
+        },
+        {
+         "text": "Restart it faster",
+         "why": "The same loop, faster."
+        },
+        {
+         "text": "Give the worker a bigger machine",
+         "why": "The same loop, on a bigger machine."
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "sd-boss.design": {
+  "brief": "Design a URL shortener. Paste a long URL, get a 7-character code; anyone who opens the code is redirected. Count the clicks on every link.",
+  "facts": [
+   "100 million new links a month",
+   "Redirects outnumber new links 100 to 1",
+   "Each link record is about 500 bytes",
+   "Links are kept for 5 years",
+   "A redirect should take under 50 ms"
+  ],
+  "requirements": {
+   "id": "sd-boss.req",
+   "type": "multi",
+   "q": "Before you design, which questions really change the design? Pick all that apply.",
+   "options": [
+    "How many links are created, and how many redirects?",
+    "Can a link be edited or deleted after it is created?",
+    "Do we need click analytics, and how fresh must they be?",
+    "Which colour should the \"Shorten\" button be?",
+    "Which programming language will the team use?",
+    "Must users be able to pick their own codes (vanity links)?"
+   ],
+   "answers": [
+    0,
+    1,
+    2,
+    5
+   ],
+   "notes": [
+    "Traffic and the read:write ratio decide caching and storage.",
+    "Mutability decides how hard caching and invalidation get.",
+    "Analytics adds a write to every redirect: a queue and a separate store, or not.",
+    "A product detail, not a design driver.",
+    "It barely changes the architecture at this level.",
+    "Vanity codes need uniqueness checks and change how codes are generated."
+   ],
+   "explain": "Scope first: traffic, mutability, analytics and the rules for codes drive the design."
+  },
+  "estimates": [
+   {
+    "id": "w",
+    "q": "100 million new links a month (a month is about 2.6 million seconds). About how many new links a second?",
+    "exp": 1,
+    "unit": "writes a second",
+    "explain": "100,000,000 ÷ 2,600,000 ≈ 40 a second: tens."
+   },
+   {
+    "id": "r",
+    "q": "Redirects are 100 times the new links. About how many redirects a second, on average?",
+    "exp": 3,
+    "unit": "redirects a second",
+    "explain": "40 × 100 ≈ 4,000 a second on average; peaks are several times higher."
+   },
+   {
+    "id": "s",
+    "q": "How much storage for 5 years of links at 500 bytes each?",
+    "exp": 12,
+    "unit": "bytes",
+    "explain": "100 million × 60 months = 6 billion links × 500 B ≈ 3 TB (3 × 10¹²): a few machines, not one small disk."
+   }
+  ],
+  "budget": 12,
+  "palette": [
+   {
+    "id": "cdn",
+    "name": "CDN (edge cache)",
+    "cost": 2,
+    "layer": "edge",
+    "what": "Caches redirects close to users."
+   },
+   {
+    "id": "lb",
+    "name": "Load balancer + 3 app servers",
+    "cost": 2,
+    "layer": "app",
+    "what": "Spreads traffic; one server can die."
+   },
+   {
+    "id": "app",
+    "name": "One app server",
+    "cost": 1,
+    "layer": "app",
+    "what": "Cheap and simple; a single point of failure."
+   },
+   {
+    "id": "idgen",
+    "name": "ID range allocator",
+    "cost": 1,
+    "layer": "app",
+    "what": "Hands each server its own block of ids for codes."
+   },
+   {
+    "id": "sql",
+    "name": "Relational database (Postgres)",
+    "cost": 2,
+    "layer": "data",
+    "what": "Links in a table, a unique index on the code, ad-hoc queries."
+   },
+   {
+    "id": "kv",
+    "name": "Managed key-value store",
+    "cost": 2,
+    "layer": "data",
+    "what": "Code → URL at any scale, replicated across zones by the provider."
+   },
+   {
+    "id": "cache",
+    "name": "Cache (Redis)",
+    "cost": 2,
+    "layer": "data",
+    "what": "Hot codes in memory."
+   },
+   {
+    "id": "replica",
+    "name": "Replica / standby of the store",
+    "cost": 2,
+    "layer": "data",
+    "what": "A copy that can take over, and serve reads."
+   },
+   {
+    "id": "search",
+    "name": "Search engine",
+    "cost": 3,
+    "layer": "data",
+    "what": "Full-text search over link titles."
+   },
+   {
+    "id": "wide",
+    "name": "Wide-column analytics store",
+    "cost": 3,
+    "layer": "data",
+    "what": "Billions of click rows."
+   },
+   {
+    "id": "queue",
+    "name": "Queue + analytics worker",
+    "cost": 2,
+    "layer": "async",
+    "what": "Clicks go to a queue; a worker writes them in batches."
+   },
+   {
+    "id": "stream",
+    "name": "Event stream (Kafka cluster)",
+    "cost": 4,
+    "layer": "async",
+    "what": "A durable, replayable event log for many consumers."
+   }
+  ],
+  "needs": [
+   {
+    "ids": [
+     "lb",
+     "app"
+    ],
+    "label": "an app tier"
+   },
+   {
+    "ids": [
+     "sql",
+     "kv"
+    ],
+    "label": "a primary store for the links"
+   }
+  ],
+  "chaos": [
+   {
+    "id": "c1",
+    "name": "A server dies",
+    "text": "At noon, an app server's disk fails.",
+    "survive": [
+     [
+      "lb"
+     ]
+    ],
+    "held": "The load balancer stops sending traffic to the dead server; the others carry on.",
+    "patch": "lb",
+    "fixes": [
+     {
+      "text": "Put a load balancer in front of several app servers",
+      "why": "No single server can take the service down."
+     },
+     {
+      "text": "Restart the server faster",
+      "why": "It is still down while it restarts."
+     },
+     {
+      "text": "Buy a bigger app server",
+      "why": "Still one machine."
+     }
+    ]
+   },
+   {
+    "id": "c2",
+    "name": "The viral link",
+    "text": "A celebrity posts a link. One code gets 50,000 redirects a second.",
+    "survive": [
+     [
+      "cache"
+     ],
+     [
+      "cdn"
+     ]
+    ],
+    "held": "The hot code is served from memory or from the edge and never reaches the store.",
+    "patch": "cache",
+    "fixes": [
+     {
+      "text": "Cache hot codes in front of the store",
+      "why": "Identical reads are served from memory."
+     },
+     {
+      "text": "Add an index on the code column",
+      "why": "It already has one; the problem is the sheer number of identical reads."
+     },
+     {
+      "text": "Shard the store",
+      "why": "One key still lives on one shard."
+     }
+    ]
+   },
+   {
+    "id": "c3",
+    "name": "Twin codes",
+    "text": "Two app servers generate the same short code in the same millisecond. One link overwrites the other.",
+    "survive": [
+     [
+      "idgen"
+     ]
+    ],
+    "held": "Each server takes codes from its own pre-allocated range: no two can ever collide.",
+    "patch": "idgen",
+    "fixes": [
+     {
+      "text": "Give each server its own block of ids (or a unique constraint and retry on conflict)",
+      "why": "Uniqueness by design, or caught by the database."
+     },
+     {
+      "text": "Use the current timestamp as the code",
+      "why": "Two servers, the same millisecond: the same code."
+     },
+     {
+      "text": "Use a random 3-character code",
+      "why": "Only 238,328 possibilities: collisions are certain."
+     }
+    ]
+   },
+   {
+    "id": "c4",
+    "name": "The store dies",
+    "text": "At 3 a.m. the machine holding the links fails.",
+    "survive": [
+     [
+      "replica"
+     ],
+     [
+      "kv"
+     ]
+    ],
+    "held": "A copy takes over: the standby is promoted (a managed key-value store already keeps copies in other zones).",
+    "patch": "replica",
+    "fixes": [
+     {
+      "text": "Keep a replica or standby that can be promoted",
+      "why": "Failover in seconds instead of a restore in hours."
+     },
+     {
+      "text": "Restore from last night's backup",
+      "why": "Hours of downtime and a day of lost links."
+     },
+     {
+      "text": "Cache everything forever",
+      "why": "New links and cache misses still fail."
+     }
+    ]
+   },
+   {
+    "id": "c5",
+    "name": "Every click writes a row",
+    "text": "Analytics writes one row per redirect: 4,000 extra writes a second. Redirects slow down.",
+    "survive": [
+     [
+      "queue"
+     ],
+     [
+      "stream"
+     ]
+    ],
+    "held": "Clicks go to a queue; workers write them in batches, away from the redirect.",
+    "patch": "queue",
+    "fixes": [
+     {
+      "text": "Send clicks to a queue and batch-write them asynchronously",
+      "why": "Redirects stay fast; analytics can be seconds behind."
+     },
+     {
+      "text": "Write each click before redirecting, but faster",
+      "why": "That is the problem, not the fix."
+     },
+     {
+      "text": "Drop analytics",
+      "why": "The requirements said we need it."
+     }
+    ]
+   },
+   {
+    "id": "c6",
+    "name": "The ad-hoc question",
+    "text": "Support asks: \"show every link this user created last week\".",
+    "survive": [
+     [
+      "sql"
+     ],
+     [
+      "search"
+     ]
+    ],
+    "held": "A query on indexed columns answers it on the spot.",
+    "fixes": [
+     {
+      "text": "Add a secondary index for that access pattern (or copy links into a queryable store)",
+      "why": "Key-value stores answer only the questions their keys were designed for."
+     },
+     {
+      "text": "Scan the whole store every time",
+      "why": "Billions of records for one support ticket."
+     },
+     {
+      "text": "Tell support it is impossible",
+      "why": "It is a normal request; plan for it."
+     }
+    ]
+   },
+   {
+    "id": "c7",
+    "name": "The stampede",
+    "text": "Your cache restarts at peak. Every request misses at once and floods the store.",
+    "survive": [],
+    "requires": [
+     "cache",
+     "cdn"
+    ],
+    "held": "",
+    "fixes": [
+     {
+      "text": "Coalesce misses: one request per key rebuilds it, the others wait or get the old value",
+      "why": "One trip to the store per key, not thousands."
+     },
+     {
+      "text": "Restart the cache again",
+      "why": "The same storm, twice."
+     },
+     {
+      "text": "Lower every TTL",
+      "why": "More misses, more storms."
+     }
+    ]
+   },
+   {
+    "id": "c8",
+    "name": "The fresh link 404s",
+    "text": "A user shortens a link and opens it at once. The read goes to the replica, which has not caught up: \"not found\".",
+    "survive": [],
+    "requires": [
+     "replica"
+    ],
+    "held": "",
+    "fixes": [
+     {
+      "text": "On a miss, retry on the primary (or read new links from the primary for a few seconds)",
+      "why": "Read your own writes."
+     },
+     {
+      "text": "Add another replica",
+      "why": "More replicas do not catch up faster."
+     },
+     {
+      "text": "Tell users to wait a minute",
+      "why": "Not a design."
+     }
+    ]
+   }
+  ],
+  "tradeoffs": {
+   "id": "sd-boss.trade",
+   "type": "multi",
+   "q": "Your design is standing. Which trade-offs did it accept? Pick all that apply.",
+   "options": [
+    "Click counts may lag a few seconds behind the real clicks",
+    "A deleted link may keep redirecting until its cached copy expires",
+    "Every redirect waits for its analytics write to finish",
+    "Codes from an id counter are predictable unless they are shuffled",
+    "Strong consistency on every redirect, whatever the latency",
+    "The system has no single point of failure left anywhere"
+   ],
+   "answers": [
+    0,
+    1,
+    3
+   ],
+   "notes": [
+    "Async analytics trades freshness for fast redirects.",
+    "Caching trades freshness for speed; a purge on delete narrows the window.",
+    "The opposite: analytics was moved off the redirect path.",
+    "Sequential ids are guessable; encode or shuffle them if that matters.",
+    "Redirects favour speed; a few seconds of staleness is fine.",
+    "There is always one somewhere (DNS, a region, the config); you reduced them, not removed them."
+   ],
+   "explain": "Naming what you gave up is the last step of every design interview."
+  },
+  "reward": "The Rattletrap"
+ },
  "lg.q1": {
   "answer": 3,
   "explain": "print became a function in Python 3, so it needs parentheses (and gained sep=, end= and file=).",
