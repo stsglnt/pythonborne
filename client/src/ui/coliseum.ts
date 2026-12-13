@@ -1,5 +1,6 @@
 // The Coliseum: the leaderboard and the Duel Pit under one roof, reachable from anywhere (P or the
 // Coliseum button), not only from a campfire or the Proving Grounds.
+import { MOUNTS } from '../game/mounts';
 import { MANIFEST, PATH_IDS, activePath, cosy, type PathId } from '../content';
 import { type SaveState, saveState, rankTitle } from '../game/state';
 import { fetchBoard, publishEntry, removeEntry, cleanHandle, myId, defaultHandle, type Row } from '../game/leaderboard';
@@ -23,8 +24,8 @@ export function renderBoard(body: HTMLElement, s: SaveState, back: () => void) {
   };
   const row = (r: Row, i: number) => {
     const land = r.furthest >= 0 ? lands()[r.furthest]?.name ?? '' : '';
-    const ng = path === 'angular';
-    const feats = [r.wyrm ? `<span title="${ng ? 'Felled the Main-Thread Leech (and won Lampwing)' : 'Felled the hidden wyrm (and won a dragon)'}">${ng ? '🦇' : '🐉'}</span>` : '', r.elderhorn ? `<span title="${ng ? 'Crossed the Old Ward to its root door' : 'Crossed the Eternal City to its root door'}">${ng ? '🔥' : '🦌'}</span>` : '', r.golds ? `<span title="Gold shrine medals">🥇${r.golds}</span>` : '', r.duelWins ? `<span title="Duels won">⚔${r.duelWins}</span>` : ''].filter(Boolean).join(' ');
+    const { fly, city } = MOUNTS[path];
+    const feats = [r.wyrm ? `<span title="${fly.feat}">${fly.icon}</span>` : '', r.elderhorn ? `<span title="${city.feat}">${city.icon}</span>` : '', r.golds ? `<span title="Gold shrine medals">🥇${r.golds}</span>` : '', r.duelWins ? `<span title="Duels won">⚔${r.duelWins}</span>` : ''].filter(Boolean).join(' ');
     return `<div class="item lb-row ${r.me ? 'lb-me' : ''}">
       <span class="lb-rank">${i + 1}</span>
       <span style="flex:1"><b>${esc(r.handle)}</b>${r.me ? ' <small class="gold">(you)</small>' : ''} <small class="lb-title">${esc(rankTitle(r.lands, path))}</small><br>

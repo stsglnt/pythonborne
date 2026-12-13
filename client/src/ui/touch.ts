@@ -1,3 +1,4 @@
+import type { Mounts } from '../game/mounts';
 // Touch controls for phones and tablets: a floating joystick on the left half of the screen,
 // action buttons on the right. Buttons fire the same keys the keyboard does, so every
 // screen (world, dialogs, battle) keeps working unchanged.
@@ -93,9 +94,14 @@ export function mountTouch(opts: { onPinch: (factor: number) => void }) {
 }
 
 /** hide the controls while a dialog or battle is open; show mount buttons only once earned */
-export function syncTouch(visible: boolean, gear: Record<string, boolean>) {
+export function syncTouch(visible: boolean, gear: Record<string, boolean>, mounts: Mounts) {
   if (!root) return;
   root.classList.toggle('hidden', !visible);
   if (!visible && stick.x + stick.y !== 0) { stick.x = stick.y = 0; }
-  root.querySelectorAll<HTMLButtonElement>('[data-gear]').forEach(b => { b.style.display = gear[b.dataset.gear!] ? '' : 'none'; });
+  root.querySelectorAll<HTMLButtonElement>('[data-gear]').forEach(b => {
+    b.style.display = gear[b.dataset.gear!] ? '' : 'none';
+    // a horse, a car, a hover-bike, a goose: the button shows what this path rides and flies
+    const m = b.dataset.gear === 'steed' ? mounts.ride : mounts.fly;
+    if (b.textContent !== m.icon) { b.textContent = m.icon; b.setAttribute('aria-label', m.go[0].toUpperCase() + m.go.slice(1)); }
+  });
 }

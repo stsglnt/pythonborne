@@ -86,6 +86,8 @@ You play a frontend developer (Angular + TypeScript) learning the backend. Clear
 | Architect's Compass | Fell Solidra (Design) | +1 Skip Flask II per rest (max 3) |
 | Full-Stack Armor | Fell Nimbrax (Networking/Cloud/Security) | Unlocks the Full-Stack Armor look |
 
+Every path rides and flies something of its own (the Blueprint Path drives a car). All the words for it (key bar, toasts, phone buttons, help, leaderboard badges) are in `src/game/mounts.ts`. Before you earn it, H and F only answer with a riddle: never say what is missing or how to get it.
+
 Gear art is defined as pixel strings in `src/game/gear.ts` (8 frames matching the hero strip).
 
 ## Map, study prompts and survival arenas

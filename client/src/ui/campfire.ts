@@ -7,6 +7,7 @@ import { type SaveState, maxHp, levelCost, mastery, saveState, exportSave, impor
 import { layer, closeLayer, esc, toast, highlight } from './overlay';
 import { funFacts, allTips, tomePools } from '../content/tips';
 import { gearList } from '../game/gear';
+import { MOUNTS } from '../game/mounts';
 import { activePath, cosy } from '../content';
 import { FOREST_MATRIX } from '../content/forest/matrix';
 import { weaponName } from './forge';
@@ -98,7 +99,7 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
         else if (g === 'bell') bell();
         else if (g === 'ember') ember();
         else if (g === 'save') saveView();
-        else if (g === 'help') help(body, main);
+        else if (g === 'help') help(body, main, s);
         else if (g === 'study') void openTracker(b);
         else if (g === 'reset') reset();
       });
@@ -328,13 +329,17 @@ export function openCampfire(s: SaveState, cloud: boolean, onReplace: (ns: SaveS
   });
 }
 
-export function help(body: HTMLElement, back: () => void) {
+export function help(body: HTMLElement, back: () => void, s: SaveState) {
+  // H and F stay a riddle until you have earned what they call
+  const { ride, fly } = MOUNTS[activePath()], mount = (id: string) => (s.gear[id] ? esc(gearList().find(g => g.id === id)!.name) : '');
+  const steed = mount('steed'), wings = mount('dragon');
   body.dataset.view = 'help';
   body.innerHTML = `<div class="title">How to play</div>
     <div style="line-height:1.6">
       <p class="meta">The ready-made heroes in the character screen come from the free Ninja Adventure asset pack by Pixel-boy (CC0).</p>
-      <p class="touch-only"><b>On a phone:</b> drag anywhere on the left half of the screen to move. ${cosy() ? 'The leaf button tends' : '⚔ swings the sword'}, <b>E</b> (or tapping the prompt) interacts, 👤 opens your character, ☰ the menu. the ride and fly buttons appear once you earn them. Pinch or use + / − to zoom. Answers in battle are just tapped.</p>
+      <p class="touch-only"><b>On a phone:</b> drag anywhere on the left half of the screen to move. ${cosy() ? 'The leaf button tends' : '⚔ swings the sword'}, <b>E</b> (or tapping the prompt) interacts, 👤 opens your character, ☰ the menu. More buttons appear as you earn them. Pinch or use + / − to zoom. Answers in battle are just tapped.</p>
       ${cosy() ? '<p><b>Move</b> with WASD or the arrow keys. <b>Interact</b> with E or Enter when a prompt appears. <b>Space</b> is <b>tend</b>: trim a bush, gather firewood from a marked tree. <b>C</b> opens your character: your animal, scarf and charms.</p>' : `<p><b>Move</b> with WASD or the arrow keys. <b>Interact</b> with E or Enter when a prompt appears. <b>Space</b> swings your sword. <b>C</b> opens your character: stats, appearance, charms and amulets.</p>`}
+      <p><b>H</b> and <b>F</b>: ${steed ? `<b>H</b> to ${ride.go} (${steed}), again to ${ride.stop}.` : ''} ${wings ? `<b>F</b> to fly (${wings}), again over open ground to land.` : ''} ${steed && wings ? '' : steed || wings ? 'The other one is still silent.' : `two keys that seem to do nothing. ${cosy() ? 'Make the right friends and try them again.' : 'Fell the right enemies and try them again.'}`}</p>
       <p><b>Breaking things:</b> bushes always break (they grow back when you rest). Withered trees and cracked rocks always break and may hide loot. A few ordinary-looking trees are hollow too…</p>
       <p><b>Chests</b> hold ${activePath() === 'forest' ? 'pages of the Engineer\'s Pocketbook (short engineering notes) and Hearth Wisdom (gentle tips on looking after yourself)' : activePath() === 'llm' ? 'pages of the Tracer\'s Notebook (notes on working with LLMs), laws of the machine' : activePath() === 'angular' ? 'pages of the Lamplit Tome (JavaScript, TypeScript and Angular notes), lore of the web' : 'Python tips (from <i>Python Tricks</i>), backend lore'}, curious facts, or a reminder to take a break. Some aren't chests at all. Everything you read goes into your <b>Tome</b> (in the menu, Esc).</p>
       ${cosy() ? '<p><b>Ask a friend</b> (I / II / III) when you are stuck: entry / up to specialist / any level. It counts as a step but earns no embers. At most 2 per help.</p>' : `<p><b>Skip Flasks</b> (I / II / III) skip a question in battle: entry / up to specialist / any level. A skipped question counts as a hit but earns no embers. At most 2 skips per fight.</p>`}

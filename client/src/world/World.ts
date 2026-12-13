@@ -17,6 +17,7 @@ import { game, describeReward, type Reward } from '../game/service';
 import { keyItemsFor } from '../content/keyitems';
 import { heraldFor } from '../content/heralds';
 import { rematchEmbers } from '../game/rules';
+import { MOUNTS, mountLine } from '../game/mounts';
 import { TREE_LINES, TREE_LAST, TREE_HINTS } from '../content/treelines';
 import { keyItemImg } from '../art/accessories';
 
@@ -561,6 +562,7 @@ export class World extends Phaser.Scene {
     if (earned.some(g => g.id === 'py-hat')) this.s.look = { ...currentLook(this.s), head: 'py-hat' };
     this.updateLook();
     saveState(this.s, true);
+    this.keyBar();
     for (const g of earned) await this.showGear(g);
     await this.announceWeapons();
   }
@@ -574,7 +576,7 @@ export class World extends Phaser.Scene {
   }
 
   async showGear(g: GearDef) {
-    await dialog(`<div class="subtitle" style="margin-bottom:2px">${activePath() === 'sd' ? 'The Blueprint Path' : 'Path of the Full-Stack'} · new gear</div>
+    await dialog(`<div class="subtitle" style="margin-bottom:2px">${activePath() === 'sd' ? 'The Blueprint Path' : activePath() === 'llm' ? 'The Neon Path' : cosy() ? 'Satchel of the Engineer' : 'Path of the Full-Stack'} · new gear</div>
       <div class="row" style="gap:18px;align-items:center;flex-wrap:nowrap">
         <img src="${this.gearPreview(g.id)}" width="96" height="96" style="image-rendering:pixelated;flex:none" alt="">
         <div><div class="title">${esc(g.name)}</div>
@@ -654,7 +656,7 @@ export class World extends Phaser.Scene {
         const close = () => { window.removeEventListener('keydown', k, true); closeLayer(el); };
         const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
         window.addEventListener('keydown', k, true);
-        help(el.querySelector('.sign-body') as HTMLElement, close);
+        help(el.querySelector('.sign-body') as HTMLElement, close, this.s);
       } });
 
     // Proving Grounds: survival arenas, one per topic
@@ -776,18 +778,20 @@ export class World extends Phaser.Scene {
   }
 
   toggleRide() {
-    if (!this.s.gear['steed']) { toast(`You have no steed yet. ${gearList().find(g => g.id === 'steed')!.how}.`); return; }
+    const m = MOUNTS[activePath()].ride, def = gearList().find(g => g.id === 'steed')!;
+    if (!this.s.gear['steed']) { toast(m.none, 4200); return; }
     this.riding = !this.riding;
     if (this.riding) {
       const car = activePath() === 'sd';
       this.horse = this.add.sprite(this.player.x, this.player.y, car ? 'car-' + this.carTier() : 'horse', '0');
       if (activePath() === 'angular') this.horse.setTint(0x6a6278); else if (activePath() === 'llm') this.horse.setTint(0x9ae8ff);
       this.liftHero(6);
-      toast(car ? `The ${CAR_TIERS[this.carTier()].name} coughs into life. (H to get out)` : `${gearList().find(g => g.id === 'steed')!.name} answers your call. (H to dismount)`, 2000);
+      toast(`${mountLine(m.start, car ? CAR_TIERS[this.carTier()].name : def.name)} (${isTouch ? m.icon : 'H'} to ${m.stop})`, 2000);
     } else {
       this.horse?.destroy(); this.horse = undefined;
       this.liftHero(0);
     }
+    this.keyBar();
   }
 
   companionTick(moving: boolean) {
@@ -1549,7 +1553,8 @@ export class World extends Phaser.Scene {
 
   // ---------- Ashwing: flight ----------
   toggleFly() {
-    if (!this.s.gear['dragon']) { toast(activePath() === 'forest' ? 'Nothing here can carry you through the sky yet. A goose is said to nest in a glade behind the tallest sunflower.' : activePath() === 'llm' ? 'You have nothing that flies. Some say a glidecar idles in a courtyard no map shows.' : activePath() === 'angular' ? 'You have nothing that flies. Something pale is said to be chained in a hidden grove.' : 'You have no dragon. Some say one sleeps behind the trees.'); return; }
+    const m = MOUNTS[activePath()].fly, def = gearList().find(g => g.id === 'dragon')!;
+    if (!this.s.gear['dragon']) { toast(m.none, 4200); return; }
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     if (!this.flying) {
       if (this.riding) this.toggleRide();
@@ -1559,7 +1564,7 @@ export class World extends Phaser.Scene {
       this.dragon = this.add.sprite(this.player.x, this.player.y - 14, activePath() === 'angular' ? 'dragon-ng' : activePath() === 'llm' ? 'dragon-ai' : activePath() === 'forest' ? 'dragon-fw' : 'dragon', '0');
       this.liftHero(20);
       this.cameras.main.shake(120, 0.003);
-      toast(`${gearList().find(g => g.id === 'dragon')!.name} takes to the sky. (F to land)`, 2200);
+      toast(`${mountLine(m.start, def.name)} (${isTouch ? m.icon : 'F'} to ${m.stop})`, 2200);
     } else {
       const tx = Math.floor(this.player.x / TS), ty = Math.floor((this.player.y + 5) / TS);
       const blocked = [[-4, 0], [4, 0]].some(([dx]) => isBlocked(this.grid, Math.floor((this.player.x + dx) / TS), ty)) || isBlocked(this.grid, tx, ty);
@@ -1570,6 +1575,7 @@ export class World extends Phaser.Scene {
       this.dragonShadow?.destroy(); this.dragonShadow = undefined;
       this.liftHero(0);
     }
+    this.keyBar();
   }
 
   // ---------- observer mode (admin) ----------
@@ -2149,9 +2155,17 @@ export class World extends Phaser.Scene {
     // on phones the prompt itself is a button
     this.promptEl.addEventListener('pointerdown', e => { if (!isTouch) return; e.preventDefault(); this.pressed.add(this.flying ? 'f' : 'e'); });
     const h = document.createElement('div'); h.id = 'help';
-    h.innerHTML = `<span class="keys">WASD: move · Space: ${cosy() ? 'tend' : 'sword'} · E: interact · C: character${this.s.gear['steed'] ? ' · H: ride' : ''}${this.s.gear['dragon'] ? ' · F: fly' : ''} · M / wheel: map · L: labels · P: ${cosy() ? 'fair' : 'coliseum'} · Esc: menu<br></span><span style="color:#e8c170">${esc(this.region.name)}</span>`;
     document.body.appendChild(h);
+    this.keyBar();
     this.updateHud();
+  }
+  /** the keys in the corner; redrawn when you earn, mount or leave something to ride or fly */
+  keyBar() {
+    const h = document.getElementById('help');
+    if (!h) return;
+    const { ride, fly } = MOUNTS[activePath()];
+    const keys = `${this.s.gear['steed'] && !this.flying ? ` · H: ${this.riding ? ride.stop : ride.go}` : ''}${this.s.gear['dragon'] ? ` · F: ${this.flying ? fly.stop : fly.go}` : ''}`;
+    h.innerHTML = `<span class="keys">WASD: move · Space: ${cosy() ? 'tend' : 'sword'} · E: interact · C: character${keys} · M / wheel: map · L: labels · P: ${cosy() ? 'fair' : 'coliseum'} · Esc: menu<br></span><span style="color:#e8c170">${esc(this.region.name)}</span>`;
   }
 
   updateHud() {
@@ -2171,7 +2185,7 @@ export class World extends Phaser.Scene {
   update(_t: number, dt: number) {
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     const k = this.keys;
-    syncTouch(!(this.busy || isOpen()), this.s.gear as Record<string, boolean>);
+    syncTouch(!(this.busy || isOpen()), this.s.gear as Record<string, boolean>, MOUNTS[activePath()]);
     this.syncMapMarker();
     this.fogFollow();
     this.coopLayer?.update(dt);
@@ -2286,7 +2300,7 @@ export class World extends Phaser.Scene {
       const close = () => { window.removeEventListener('keydown', k, true); closeLayer(el); res(); };
       const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
       window.addEventListener('keydown', k, true);
-      help(el.querySelector('.hb') as HTMLElement, close);
+      help(el.querySelector('.hb') as HTMLElement, close, this.s);
     }));
   }
 
