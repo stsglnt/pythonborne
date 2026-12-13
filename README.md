@@ -50,7 +50,7 @@ The live site can be installed like an app. Chrome or Edge on a computer: the in
 
 | System | Rule |
 | --- | --- |
-| **Camps (quests)** | 8 questions drawn from a pool of ~15. Land 6 hits to clear. Wrong answer = −20 HP. Replays allowed (half embers). A felled foe stays where it fell, grey and lying on its side with a banner; talking to it asks whether to descend to the underworld and face it again. Slain bosses also stay, grey and on their side. |
+| **Camps (quests)** | 8 questions drawn from a pool of ~15. Land 6 hits to clear. Wrong answer = −20 HP. Replays allowed (half embers). A felled foe stays where it fell, grey and lying on its side with a banner; talking to it asks whether to descend to the underworld and face it again. **Every felled foe can be faced again**, not only camps: slain bosses (decision duels and the design board too), stele keepers, Fanged Coffers and the hidden cities' wardens lie where they fell and offer the same descent. A rematch is the full fight with half the embers per right answer (`rematchEmbers()` in `src/game/rules.ts`) and gives no one-off reward twice. In Hearthwood, befriended grumps, keepers and shy chests are happy to do it once more, and a cleaner second try still earns stars. |
 | **Mastery** | Each cleared camp = +1 region mastery → +10% damage vs the region's bosses, −5% damage taken. |
 | **Bosses** | Open any time. Damage per hit = 8 × (1 + 0.1·mastery + 0.05·(STR−1) + 0.05·weapon). Phase II at 50% HP uses hard questions (predict output, spot the bug, order lines). 3 correct in a row = critical (×1.5). |
 | **HP & death** | HP persists between fights. Campfire restores HP + flasks. Death drops unspent embers where you fell. Walk back to recover them. Die again first and they're gone. |

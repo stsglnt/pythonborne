@@ -16,6 +16,7 @@ import { toDataUrl } from '../art/pixel';
 import { game, describeReward, type Reward } from '../game/service';
 import { keyItemsFor } from '../content/keyitems';
 import { heraldFor } from '../content/heralds';
+import { rematchEmbers } from '../game/rules';
 import { TREE_LINES, TREE_LAST, TREE_HINTS } from '../content/treelines';
 import { keyItemImg } from '../art/accessories';
 
@@ -47,6 +48,9 @@ const UNDERWORLD_LINE: Record<string, string> = {
   llm: 'Its signal has flatlined. Deep in the dead grid, a copy of it still runs.',
   sd: 'Its gears have stopped. Down in the old blueprints, a copy of it is still drawn.',
 };
+/** the line and question every felled foe shows before a rematch */
+const underworldHtml = (name: string) => `<p style="line-height:1.6;margin-top:10px"><i>${esc(UNDERWORLD_LINE[activePath()] ?? UNDERWORLD_LINE.python)}</i><br><b>Descend to the underworld and face ${esc(name.replace(/^The /, 'the '))} again?</b></p>`;
+const DESCEND = [{ label: 'Descend', value: 'fight', primary: true, key: 'Enter' }, { label: 'Let it rest', value: 'leave', key: 'Esc' }];
 /** walking speed on poison tiles */
 const POISON_SLOW = 0.75;
 const campSprite = (q: Quest) => (q.critter ? 'c-' + q.critter : q.sprite);
@@ -1131,21 +1135,21 @@ export class World extends Phaser.Scene {
         }
       }
       this.interactables.push({ kind: 'sign', x: p.x, y: p.y, radius: 1.6,
-        label: () => read() ? 'A map stele (already read)' : this.steleGuarded(p.sec) ? `${this.guardianFor(p.sec).name} guards this stele` : 'Read the map stele',
+        label: () => read() ? (p.sec === this.homeTerritory() ? 'A map stele (already read)' : `A map stele (already read) · ${cosy() ? 'chat with' : 'face'} its keeper again`) : this.steleGuarded(p.sec) ? `${this.guardianFor(p.sec).name} guards this stele` : 'Read the map stele',
         act: () => this.readStele(p.sec, img, glow, keeper) });
     }
   }
 
   /** a short, easy fight: entry-level questions from this land, 3 hearts, soft hits */
-  async fightKeeper(sec: number): Promise<boolean> {
+  async fightKeeper(sec: number, again = false): Promise<boolean> {
     const gd = this.guardianFor(sec);
     const help = this.helpOpts('keeper', gd.name);
     const choice = await dialog(help ? `<div class="title">${esc(gd.name)}</div>
-      <p style="line-height:1.6">The stele keeper would like a little chat before you read the map: three things you know about this realm.</p>
-      <p class="meta">3 right answers · each slip costs ${Math.round(15 * 0.6)} energy (you have ${this.s.hp}).</p>` : `<div class="title">${esc(gd.name)}</div>
-      <p style="line-height:1.6">It will not let you read the stele until you prove you know a little of this land.</p>
-      <p class="meta">3 hits to win · each wrong answer costs 15 HP (you have ${this.s.hp}).</p>`,
-      [{ label: help ? 'Have a chat' : 'Fight for the map', value: 'fight', primary: true, key: 'Enter' }, { label: 'Not now', value: 'leave', key: 'Esc' }]);
+      <p style="line-height:1.6">${again ? 'The stele keeper remembers your first chat fondly and would love another: three things you know about this realm.' : 'The stele keeper would like a little chat before you read the map: three things you know about this realm.'}</p>
+      <p class="meta">3 right answers · each slip costs ${Math.round(15 * 0.6)} energy (you have ${this.s.hp})${again ? ' · half embers' : ''}.</p>` : `<div class="title">${esc(gd.name)}</div>
+      <p style="line-height:1.6">${again ? 'It guarded this stele once, and you earned the map from it.' : 'It will not let you read the stele until you prove you know a little of this land.'}</p>
+      <p class="meta">3 hits to win · each wrong answer costs 15 HP (you have ${this.s.hp})${again ? ' · half embers' : ''}.</p>${again ? underworldHtml(`the ${gd.name}`) : ''}`,
+      again && !help ? DESCEND : [{ label: help ? 'Have a chat' : 'Fight for the map', value: 'fight', primary: true, key: 'Enter' }, { label: 'Not now', value: 'leave', key: 'Esc' }]);
     if (choice !== 'fight') return false;
     const easy = this.region.quests.flatMap(q => q.questions)
       .filter(q => q.type === 'mcq' && !q.code && (!q.level || q.level === 'entry') && q.tier !== 'hard');
@@ -1153,14 +1157,23 @@ export class World extends Phaser.Scene {
     const res = await runBattle({
       help, kind: 'quest', name: gd.name, subtitle: help ? 'Keeper of a map stele' : 'Guardian of a map stele', scene: this.sceneFor(Math.floor(this.player.x / TS), Math.floor(this.player.y / TS)),
       foeArt: this.spriteFromSheet('mon:' + gd.sheet), heroArt: this.heroArt(),
-      questions: pool, enemyHp: 3, dmgPerCorrect: 1, enemyHit: 15, embersPerCorrect: 10, state: this.s, hearts: true, coopTag: 'guardian',
+      questions: pool, enemyHp: 3, dmgPerCorrect: 1, enemyHit: 15, embersPerCorrect: again ? rematchEmbers(10) : 10, state: this.s, hearts: true, coopTag: 'guardian',
     });
     if (res.outcome === 'lose') { await this.die(); saveState(this.s, true); return false; }
-    if (res.outcome !== 'win') { toast(help ? `${gd.name} would like to chat another time.` : `${gd.name} still stands by the stele.`); return false; }
+    if (res.outcome !== 'win') { toast(help ? `${gd.name} would like to chat another time.` : again ? `${gd.name} fades back into the dark.` : `${gd.name} still stands by the stele.`); return false; }
     return true;
   }
 
   readStele(sec: number, img: Phaser.GameObjects.Image, glow: Phaser.GameObjects.Arc, keeper?: Phaser.GameObjects.Sprite) {
+    if (this.mapRevealed(sec) && sec !== this.homeTerritory()) {
+      this.guard(async () => {
+        const name = this.guardianFor(sec).name;
+        if (await this.fightKeeper(sec, true)) toast(cosy() ? `${name} loved the chat.` : `${name} falls again.`);
+        saveState(this.s, true);
+        this.spawnPhantoms();
+      });
+      return;
+    }
     if (this.mapRevealed(sec)) { toast(`This stele shows the ${this.terrName(sec)} of ${this.region.name}. You already carry it.`); return; }
     this.guard(async () => {
       if (this.steleGuarded(sec)) {
@@ -1373,14 +1386,15 @@ export class World extends Phaser.Scene {
 
   async fightWarden(id: string): Promise<string> {
     const C = this.city();
-    const w = C.wardens.find(w => w.id === id)!;
-    const choice = await dialog(`<div class="title">${esc(w.name)}</div><p style="line-height:1.6">${esc(w.intro)}</p><p class="meta">${QUEST_ENEMY_HITS - 1} hits to win · each wrong answer costs ${cosy() ? Math.round(QUEST_HIT * 0.6) : QUEST_HIT} HP (you have ${this.s.hp}).</p>`,
-      [{ label: 'Fight', value: 'fight', primary: true, key: 'Enter' }, { label: 'Leave it be', value: 'leave', key: 'Esc' }]);
+    const w = C.wardens.find(w => w.id === id)!, again = !!this.s.legacy.wardens[id];
+    const choice = await dialog(`<div class="title">${esc(w.name)}</div><p style="line-height:1.6">${esc(w.intro)}</p><p class="meta">${QUEST_ENEMY_HITS - 1} hits to win · each wrong answer costs ${cosy() ? Math.round(QUEST_HIT * 0.6) : QUEST_HIT} HP (you have ${this.s.hp})${again ? ' · half embers' : ''}.</p>${again ? underworldHtml(`the ${w.name}`) : ''}`,
+      again ? DESCEND : [{ label: 'Fight', value: 'fight', primary: true, key: 'Enter' }, { label: 'Leave it be', value: 'leave', key: 'Esc' }]);
     if (choice !== 'fight') return 'fled';
     const res = await runBattle({
       kind: 'quest', name: w.name, subtitle: C.theme.title, scene: C.scene, foeArt: this.spriteFromSheet('mon:' + w.sheet), heroArt: this.heroArt(),
-      questions: freshFirst(this.s, shuffle(C.qs)).slice(0, 7), enemyHp: QUEST_ENEMY_HITS - 1, dmgPerCorrect: 1, enemyHit: QUEST_HIT, embersPerCorrect: 15, state: this.s, hearts: true, coopTag: 'warden',
+      questions: freshFirst(this.s, shuffle(C.qs)).slice(0, 7), enemyHp: QUEST_ENEMY_HITS - 1, dmgPerCorrect: 1, enemyHit: QUEST_HIT, embersPerCorrect: again ? rematchEmbers(15) : 15, state: this.s, hearts: true, coopTag: 'warden',
     });
+    if (res.outcome === 'win' && again) { await banner('FELLED AGAIN', 'felled', `${w.name} sinks back into the underworld`, 2200); return 'win'; }
     if (res.outcome === 'win') {
       this.s.legacy.wardens[id] = true; saveState(this.s, true);
       await banner('WARDEN FELLED', 'felled', `${w.name} fades. ${C.wardenFade}`, 3000);
@@ -1682,8 +1696,8 @@ export class World extends Phaser.Scene {
     (body.body as Phaser.Physics.Arcade.StaticBody).setSize(12, 9);
     this.time.delayedCall(0, () => this.physics.add.collider(this.player, body));
     this.interactables.push({ kind: 'sign', x: c.x, y: c.y, radius: 1.3, data: c,
-      label: () => this.s.chests[c.id] ? 'An empty chest' : 'Open the chest',
-      act: () => { if (!this.s.chests[c.id]) this.openChest(c); } });
+      label: () => !this.s.chests[c.id] ? 'Open the chest' : c.content !== 'mimic' ? 'An empty chest' : cosy() ? 'The shy chest · chat again' : 'The dead Fanged Coffer · face it again',
+      act: () => { if (!this.s.chests[c.id] || c.content === 'mimic') this.openChest(c); } });
   }
 
   openChest(c: ChestDef) {
@@ -1728,11 +1742,18 @@ export class World extends Phaser.Scene {
   mimicFight(c: ChestDef, spr: Phaser.GameObjects.Sprite) {
     this.guard(async () => {
       const help = this.helpOpts('chest', 'The shy chest');
+      const again = !!this.s.chests[c.id];
+      if (again) {
+        const choice = await dialog(help ? '<div class="title">The shy chest</div><p style="line-height:1.6">It is empty now, but it remembers you and is not shy any more. It would like to play the question game again.</p><p class="meta">3 right answers · half embers · no breaks.</p>'
+          : `<div class="title">Fanged Coffer</div><p class="meta">2 hits to win · each wrong answer costs 15 HP (you have ${this.s.hp}) · there is no running from it · half embers.</p>${underworldHtml('the Fanged Coffer')}`,
+          help ? [{ label: 'Play again', value: 'fight', primary: true, key: 'Enter' }, { label: 'Not now', value: 'leave', key: 'Esc' }] : DESCEND);
+        if (choice !== 'fight') return;
+      }
       if (!help) {
         spr.setFrame('2');
         this.tweens.add({ targets: spr, x: spr.x + 1.5, duration: 50, yoyo: true, repeat: 5 });
         await new Promise(r => setTimeout(r, 350));
-      } else {
+      } else if (!again) {
         this.tweens.add({ targets: spr, scaleY: 0.92, duration: 120, yoyo: true, repeat: 2 });
         await dialog('<div class="title">A shy chest</div><p style="line-height:1.6">The chest blushes and stays shut. It would like to ask you a few questions before it opens.</p><p class="meta">3 right answers open it. Slips cost a little energy, and there are no breaks.</p>',
           [{ label: 'Answer its questions', value: 'ok', primary: true, key: 'Enter' }]);
@@ -1743,9 +1764,13 @@ export class World extends Phaser.Scene {
         kind: 'mimic', name: help ? 'The Shy Chest' : 'Fanged Coffer', subtitle: help ? 'It wants a chat before it opens' : 'The chest bites back',
         scene: help ? this.sceneFor(Math.floor(spr.x / TS), Math.floor(spr.y / TS)) : 'vault',
         foeArt: help ? { img: makeShyChest(this.canvases['chest']), sx: 0, sy: 0, w: 16, h: 16 } : { img: this.canvases['chest'], sx: 32, sy: 0, w: 16, h: 16 }, heroArt: this.heroArt(),
-        questions: pool, enemyHp: help ? 3 : 2, dmgPerCorrect: 1, enemyHit: 15, embersPerCorrect: 15, state: this.s, hearts: true, noRetreat: true, coopTag: 'mimic', help,
+        questions: pool, enemyHp: help ? 3 : 2, dmgPerCorrect: 1, enemyHit: 15, embersPerCorrect: again ? rematchEmbers(15) : 15, state: this.s, hearts: true, noRetreat: true, coopTag: 'mimic', help,
       });
-      if (res.outcome === 'win') {
+      if (again) {
+        spr.setFrame('1');
+        if (res.outcome === 'win') toast(help ? 'The shy chest wriggles happily.' : 'The Fanged Coffer snaps shut for good. Again.');
+        else await this.die();
+      } else if (res.outcome === 'win') {
         spr.setFrame('1');
         const got = await game.claim(this.s, { reason: 'mimic', ref: c.id });
         if (help) await this.helpFinish('chest', 'The shy chest', 'The chest opens!', [`${describeReward(got)} found`], got);
@@ -2038,7 +2063,7 @@ export class World extends Phaser.Scene {
         this.markHelp(b.id, img.x, img.y + 8, true, 40);
         this.interactables.push({ kind: 'sign', x: b.x, y: b.y, radius: 2.6, data: b,
           label: () => `${b.name}, your friend${this.s.helpStars?.[b.id] ? ' ' + starText(this.s.helpStars[b.id]) : ''}`,
-          act: () => toast(`${b.name}: "${HELP[b.id]?.finish ? 'Thank you again, little one. ' : ''}Come and visit any time."`, 3500) });
+          act: () => this.startBoss(b) });
       }
       if (!b.field && this.fog) { this.fog.destroy(); this.fog = undefined; }
       return;
@@ -2049,8 +2074,7 @@ export class World extends Phaser.Scene {
     if (img) {
       this.layFallen(img, img.y + 8);
       this.interactables.push({ kind: 'sign', x: b.x, y: b.y, radius: 2.2, data: b,
-        label: () => `${b.name} lies slain`,
-        act: () => toast(`${b.name} lies still. Its embers have long gone out.`, 3000) });
+        label: () => `${b.name} lies slain · face it again`, act: () => this.startBoss(b) });
     }
     if (!b.field && this.fog) { this.fog.destroy(); this.fog = undefined; }
   }
@@ -2625,9 +2649,9 @@ export class World extends Phaser.Scene {
           : `<p class="meta" style="margin-top:12px">${QUEST_QUESTIONS} questions · land ${QUEST_ENEMY_HITS} hits to win · each wrong answer costs ${cosy() ? Math.round(QUEST_HIT * 0.6) : QUEST_HIT} HP (you have ${this.s.hp}).
         ${prog?.cleared ? `<br><span class="ok">Felled</span> · best ${prog.best}/${QUEST_QUESTIONS} · replays give half embers.` : ''}
 </p>
-        ${prog?.cleared ? `<p style="line-height:1.6;margin-top:10px"><i>${esc(UNDERWORLD_LINE[activePath()] ?? UNDERWORLD_LINE.python)}</i><br><b>Descend to the underworld and face ${esc(q.enemy.replace(/^The /, 'the '))} again?</b></p>` : ''}`}`,
+        ${prog?.cleared ? underworldHtml(q.enemy) : ''}`}`,
         help ? [{ label: `Help ${esc(help.who.replace(/^The /, 'the '))}`, value: 'fight', primary: true, key: 'Enter' }, { label: 'Not now', value: 'leave', key: 'Esc' }]
-          : prog?.cleared ? [{ label: 'Descend', value: 'fight', primary: true, key: 'Enter' }, { label: 'Let it rest', value: 'leave', key: 'Esc' }]
+          : prog?.cleared ? DESCEND
           : [{ label: 'Fight', value: 'fight', primary: true, key: 'Enter' }, { label: 'Leave', value: 'leave', key: 'Esc' }]);
       this.wireCopy(studyPrompt(q, this.region));
       const choice = await pending;
@@ -2636,7 +2660,7 @@ export class World extends Phaser.Scene {
       const res = await runBattle({
         kind: 'quest', name: q.enemy, subtitle: q.timed ? `${q.topic} · poison lake` : q.topic, scene: this.sceneFor(q.x, q.y), foeArt: this.art('enemy-' + campSprite(q)), heroArt: this.heroArt(), poison: !!q.timed,
         questions: campQuestions(this.s, this.region, q, QUEST_QUESTIONS), enemyHp: QUEST_ENEMY_HITS, dmgPerCorrect: 1, enemyHit: QUEST_HIT,
-        embersPerCorrect: cleared ? 5 : 10, state: this.s, hearts: true, coop: { kind: 'quest', ref: q.id }, help,
+        embersPerCorrect: cleared ? rematchEmbers(10) : 10, state: this.s, hearts: true, coop: { kind: 'quest', ref: q.id }, help,
       });
       const p = this.s.quests[q.id] ?? { cleared: false, best: 0, attempts: 0 };
       p.attempts++;
@@ -2842,7 +2866,7 @@ export class World extends Phaser.Scene {
     const region = this.region;
     const hit = bossHit(this.s, region.id, b.hit);
     const pets = PET_IDS.filter(id => this.s.gear[id]);
-    const duel = !!b.duel;
+    const duel = !!b.duel, again = !!this.s.bosses[b.id]?.defeated;
     const choice = await dialog(`
       <div class="title">${esc(b.name)}</div>
       <div class="subtitle">${esc(b.title)}</div>
@@ -2856,10 +2880,10 @@ export class World extends Phaser.Scene {
         <div class="item"><span>Mistakes you can survive</span><b>${Math.max(0, Math.ceil(this.s.hp / hit) - 1)}</b></div>
         <div class="item"><span>${esc(region.stat)} mastery</span><b>${mastery(this.s, region.id)}/${region.quests.length}</b></div>
       </div>
-      <p class="meta" style="margin-top:10px">${duel ? 'More than one answer can be good. Every answer has a price, and it will strike you with yours.' : `Build a system it cannot break. ${pets.length < 3 ? 'The small bosses of this land leave pets that fight beside you here. ' : ''}Abandoning counts as death.`}</p>`,
-      [{ label: b.field ? 'Fight' : 'Pass through the fog', value: 'fight', primary: true, key: 'Enter' }, { label: 'Turn back', value: 'leave', key: 'Esc' }]);
+      <p class="meta" style="margin-top:10px">${duel ? 'More than one answer can be good. Every answer has a price, and it will strike you with yours.' : `Build a system it cannot break. ${pets.length < 3 ? 'The small bosses of this land leave pets that fight beside you here. ' : ''}Abandoning counts as death.`}${again ? ' Rematches give half embers.' : ''}</p>${again ? underworldHtml(b.name) : ''}`,
+      again ? DESCEND : [{ label: b.field ? 'Fight' : 'Pass through the fog', value: 'fight', primary: true, key: 'Enter' }, { label: 'Turn back', value: 'leave', key: 'Esc' }]);
     if (choice !== 'fight') {
-      if (!b.field) this.player.setPosition(GATE.x * TS + 8, (GATE.y + 2) * TS + 8);
+      if (!b.field && !again) this.player.setPosition(GATE.x * TS + 8, (GATE.y + 2) * TS + 8);
       return;
     }
     const rec = this.s.bosses[b.id] ?? { defeated: false, attempts: 0 };
@@ -2867,9 +2891,9 @@ export class World extends Phaser.Scene {
     this.s.bosses[b.id] = rec;
     coop.soloFight();
     const df = await lazy.designfight();
-    const common = { boss: b, state: this.s, hit, foeArt: this.canvases['boss-' + b.sprite] };
+    const common = { boss: b, state: this.s, hit, again, foeArt: this.canvases['boss-' + b.sprite] };
     const outcome = b.duel ? await df.runDuel({ ...common, spec: b.duel }) : await df.runDesign({ ...common, spec: b.design!, pets: pets.filter(id => !this.s.hiddenGear?.[id]) });
-    await this.afterBoss(b, outcome);
+    await this.afterBoss(b, outcome, undefined, again);
     saveState(this.s, true);
     this.spawnPhantoms();
   }
@@ -2878,7 +2902,7 @@ export class World extends Phaser.Scene {
     if (b.duel || b.design) { this.guard(() => this.startDesignBoss(b)); return; }
     this.guard(async () => {
       const region = this.region;
-      const m = mastery(this.s, region.id);
+      const m = mastery(this.s, region.id), again = !!this.s.bosses[b.id]?.defeated;
       const dmg = bossDamage(this.s, region.id), hit = bossHit(this.s, region.id, b.hit);
       const hitsNeeded = Math.ceil(b.hp / dmg);
       const help = this.helpOpts(b.id, b.name, b.sprite);
@@ -2886,6 +2910,7 @@ export class World extends Phaser.Scene {
         <div class="title">${esc(b.name)}</div>
         <div class="subtitle">${esc(b.title)}</div>
         <p style="line-height:1.6">${esc(b.intro)}</p>
+        ${again ? `<p style="line-height:1.6"><i>You sit down together and think back to the day you met.</i> Would you like to do it all once more?</p>` : ''}
         <p style="line-height:1.6"><b>The project:</b> ${esc(b.name)} ${esc(help.spec.trouble)}.</p>
         <div class="list">
           <div class="item"><span>Right answers to finish (fewer with 3 in a row)</span><b>~${hitsNeeded}</b></div>
@@ -2895,8 +2920,8 @@ export class World extends Phaser.Scene {
           ${MAIN_BOSSES.includes(b.id) ? `<div class="item"><span>The kettle</span><b>${hasDraught(this.s, region.id) ? '<span class="ok">no kettle: take your time</span>' : '25 s before it boils (more with code)'}</b></div>` : ''}
           ${this.s.helpStars?.[b.id] ? `<div class="item"><span>Best help</span><b class="stars">${starText(this.s.helpStars[b.id])}</b></div>` : ''}
         </div>
-        <p class="meta" style="margin-top:10px">Halfway through comes the tricky part: predict the output, spot the bug, order the lines. Taking a break counts as a nap, and the work falls apart overnight.</p>`,
-        [{ label: `Help ${esc(b.name)}`, value: 'fight', primary: true, key: 'Enter' }, { label: 'Not now', value: 'leave', key: 'Esc' }]) : await dialog(`
+        <p class="meta" style="margin-top:10px">Halfway through comes the tricky part: predict the output, spot the bug, order the lines. Taking a break counts as a nap, and the work falls apart overnight.${again ? ' Helping again gives half embers; fewer slips can still earn more stars.' : ''}</p>`,
+        [{ label: `Help ${esc(b.name)}${again ? ' again' : ''}`, value: 'fight', primary: true, key: 'Enter' }, { label: 'Not now', value: 'leave', key: 'Esc' }]) : await dialog(`
         <div class="title">${esc(b.name)}</div>
         <div class="subtitle">${esc(b.title)}</div>
         <p style="line-height:1.6">${esc(b.intro)}</p>
@@ -2909,10 +2934,10 @@ export class World extends Phaser.Scene {
           ${MAIN_BOSSES.includes(b.id) ? `<div class="item"><span>Clock</span><b>${hasDraught(this.s, region.id) ? '<span class="ok">none: the Draught of Unhurried Thought</span>' : '25 s per question (more with code)'}</b></div>` : ''}
         </div>
         ${MAIN_BOSSES.includes(b.id) && !hasDraught(this.s, region.id) ? '<p class="meta">One camp of this land guards a Draught of Unhurried Thought. Carry it here and the clock stops for this fight.</p>' : ''}
-        <p class="meta" style="margin-top:10px">Phase II starts at half health: predict the output, spot the bug, order the lines. Abandoning counts as death.</p>`,
-        [{ label: b.field ? 'Fight' : 'Pass through the fog', value: 'fight', primary: true, key: 'Enter' }, { label: 'Turn back', value: 'leave', key: 'Esc' }]);
+        <p class="meta" style="margin-top:10px">Phase II starts at half health: predict the output, spot the bug, order the lines. Abandoning counts as death.${again ? ' Rematches give half embers.' : ''}</p>${again ? underworldHtml(b.name) : ''}`,
+        again ? DESCEND : [{ label: b.field ? 'Fight' : 'Pass through the fog', value: 'fight', primary: true, key: 'Enter' }, { label: 'Turn back', value: 'leave', key: 'Esc' }]);
       if (choice !== 'fight') {
-        if (!b.field) this.player.setPosition(GATE.x * TS + 8, (GATE.y + 2) * TS + 8);
+        if (!b.field && !again) this.player.setPosition(GATE.x * TS + 8, (GATE.y + 2) * TS + 8);
         return;
       }
       const rec = this.s.bosses[b.id] ?? { defeated: false, attempts: 0 };
@@ -2923,21 +2948,28 @@ export class World extends Phaser.Scene {
       const res = await runBattle({
         kind: 'boss', name: b.name, subtitle: b.title, scene, foeArt: this.art('boss-' + b.sprite, 48), heroArt: this.heroArt(),
         questions: plan.pool, phase2: plan.hard, phase2Text: region.id === 'python-core' ? `${b.name} coils tighter. The questions grow cruel.` : `${b.name} reveals its true form. The questions grow cruel.`,
-        enemyHp: b.hp, dmgPerCorrect: dmg, enemyHit: Math.round(hit * plan.hitMul), embersPerCorrect: 20, state: this.s, coop: { kind: 'boss', ref: b.id },
+        enemyHp: b.hp, dmgPerCorrect: dmg, enemyHit: Math.round(hit * plan.hitMul), embersPerCorrect: again ? rematchEmbers(20) : 20, state: this.s, coop: { kind: 'boss', ref: b.id },
         codeReads: codeReadsFor(region.quests.flatMap(q => [...q.questions, ...(q.deep ?? [])]), [...plan.pool, ...plan.hard]),
         ...(MAIN_BOSSES.includes(b.id) ? (hasDraught(this.s, region.id) ? { noClock: true } : { bossClock: true }) : {}),
         help, ...(help ? { phase2Text: `The tricky part: ${help.spec.kind2 === 'cook' ? 'now it all has to come together' : 'now the hard bit'}.` } : {}),
       });
-      await this.afterBoss(b, res.outcome, help ? res.slips : undefined);
+      await this.afterBoss(b, res.outcome, help ? res.slips : undefined, again);
       saveState(this.s, true);
       this.spawnPhantoms();
     });
   }
 
   /** everything after a boss fight, solo or co-op */
-  async afterBoss(b: Boss, outcome: string, slips?: number) {
+  async afterBoss(b: Boss, outcome: string, slips?: number, again = false) {
     const region = this.region;
-    if (outcome === 'win') {
+    if (again && outcome === 'win') {
+      // a rematch: nothing one-off is given twice (Hearthwood friends can still give more stars)
+      if (cosy()) {
+        const starred = slips !== undefined ? await game.claim(this.s, { reason: 'help-stars', ref: b.id, slips }) : undefined;
+        await this.helpFinish(b.id, b.name, `${b.name} is glad you came back!`, [], {}, starred);
+        this.markBossDefeated(b);
+      } else await banner('FELLED AGAIN', 'felled', `${b.name} sinks back into the underworld`, 2600);
+    } else if (outcome === 'win') {
       const starred = cosy() && slips !== undefined ? await game.claim(this.s, { reason: 'help-stars', ref: b.id, slips }) : undefined;
       const got = await game.claim(this.s, { reason: 'boss-defeated', ref: b.id, field: !!b.field });
       const bonus = got.embers ?? 0;
@@ -2977,7 +3009,7 @@ export class World extends Phaser.Scene {
         if (npc && this.s.npcs[npc.id] === 'dead') toast('Somewhere in this land, a voice has gone quiet.', 5000);
       }
     } else if (outcome === 'lose') {
-      await this.die(b.field ? undefined : { x: GATE.x, y: GATE.y + 1 });
+      await this.die(b.field || again ? undefined : { x: GATE.x, y: GATE.y + 1 });
     } else if (outcome === 'exhausted') {
       toast(cosy() ? `${b.name} needs a rest from the project. You've seen every question. Come back after a little more learning.` : `${b.name} withdraws. You've seen every question it had. Come back stronger.`, 4000);
     }

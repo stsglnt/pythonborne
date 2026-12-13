@@ -74,6 +74,10 @@ function gift(s: SaveState, ref: string): string[] | undefined {
 const ITEMS: ItemKind[] = ['fifty', 'ward', 'scroll'];
 const NONE: Reward = { none: true };
 
+/** A felled foe can always be called back and fought again. A rematch pays half the embers per right answer and
+ *  never repeats a one-off reward (the claims below are idempotent). */
+export const rematchEmbers = (base: number) => Math.ceil(base / 2);
+
 /** Applies a claim to the save and returns what it gave. Rewards meant to be one-off are idempotent. */
 export function claim(s: SaveState, c: Claim, rng: Rng = Math.random): Reward {
   switch (c.reason) {

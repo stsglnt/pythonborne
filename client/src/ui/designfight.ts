@@ -8,11 +8,12 @@
 import type { Boss, DuelSpec, DesignSpec, MultiQuestion, Mitigation, BoardComponent } from '../content/types';
 import { type SaveState, maxHp } from '../game/state';
 import { game } from '../game/service';
+import { rematchEmbers } from '../game/rules';
 import { layer, closeLayer, esc, richText, shuffle, toast } from './overlay';
 import { petCanvas, PETS, type PetId } from '../art/pets';
 
 export type FightOutcome = 'win' | 'lose' | 'fled' | 'exhausted';
-interface Common { boss: Boss; state: SaveState; hit: number; foeArt: HTMLCanvasElement }
+interface Common { boss: Boss; state: SaveState; hit: number; foeArt: HTMLCanvasElement; /** a rematch with a felled boss: half embers */ again?: boolean }
 
 /** the frame both fights share: portrait, two health bars, pets, a stage, flask and abandon */
 function shell(o: Common, petIds: PetId[] = []) {
@@ -123,7 +124,7 @@ async function askFix(sh: Shell, head: string, fixes: Mitigation[], quill?: () =
 
 export async function runDuel(o: Common & { spec: DuelSpec }): Promise<FightOutcome> {
   const sh = shell(o);
-  const s = o.state, B = o.boss.hp;
+  const s = o.state, B = o.boss.hp, E = (n: number) => (o.again ? rematchEmbers(n) : n);
   const dmg = { best: 0.3 * B, fine: 0.15 * B, poor: 0, fix: 0.15 * B };
   const lessons: string[] = [];
   const over = (): FightOutcome | null => (s.hp <= 0 ? 'lose' : sh.enemy <= 0 ? 'win' : null);
@@ -148,7 +149,7 @@ export async function runDuel(o: Common & { spec: DuelSpec }): Promise<FightOutc
         } else {
           const d = Math.round(dmg[c.fit]);
           sh.deal(d);
-          const emb = c.fit === 'best' ? 40 : 20;
+          const emb = E(c.fit === 'best' ? 40 : 20);
           void game.answer(s, { questionId: qid, correct: true, embers: emb });
           line = c.fit === 'best' ? `<span class="verdict-ok">A strong choice!</span> −${d} <span class="gold">+${emb} embers</span>` : `<span class="gold">It works, partly.</span> A glancing blow: −${d} <span class="gold">+${emb} embers</span>`;
         }
@@ -166,8 +167,8 @@ export async function runDuel(o: Common & { spec: DuelSpec }): Promise<FightOutc
         let line2: string;
         if (f.ok) {
           const d = Math.round(dmg.fix); sh.deal(d);
-          void game.answer(s, { questionId: `${qid}.${c.strike.id}`, correct: true, embers: 20 });
-          line2 = `<span class="verdict-ok">You turn the blow aside.</span> −${d} <span class="gold">+20 embers</span>`;
+          void game.answer(s, { questionId: `${qid}.${c.strike.id}`, correct: true, embers: E(20) });
+          line2 = `<span class="verdict-ok">You turn the blow aside.</span> −${d} <span class="gold">+${E(20)} embers</span>`;
         } else {
           sh.hurt(o.hit);
           void game.answer(s, { questionId: `${qid}.${c.strike.id}`, correct: false, embers: 0 });
@@ -221,7 +222,7 @@ const multiReview = (q: MultiQuestion, ticked: Set<number>) => `<div class="mult
 const POW = ['1', '10', '100', '1 thousand', '10 thousand', '100 thousand', '1 million', '10 million', '100 million', '1 billion', '10 billion', '100 billion', '1 trillion', '10 trillion', '100 trillion'];
 
 export async function runDesign(o: Common & { spec: DesignSpec; pets: PetId[] }): Promise<FightOutcome> {
-  const sp = o.spec, s = o.state, B = o.boss.hp;
+  const sp = o.spec, s = o.state, B = o.boss.hp, E = (n: number) => (o.again ? rematchEmbers(n) : n);
   const sh = shell(o, o.pets);
   const has = (p: PetId) => o.pets.includes(p);
   const half = Math.max(1, Math.round(o.hit / 2));
@@ -246,9 +247,9 @@ export async function runDesign(o: Common & { spec: DesignSpec; pets: PetId[] })
   /** score a pick-all question: exact = full, one off = half, worse = a blow */
   const scoreMulti = (q: MultiQuestion, t: Set<number>, full: number, qid: string): string => {
     const m = misses(q, t);
-    void game.answer(s, { questionId: qid, correct: m === 0, embers: m === 0 ? 40 : m === 1 ? 15 : 0 });
-    if (m === 0) { sh.deal(full); return `<span class="verdict-ok">Exactly right.</span> −${full} <span class="gold">+40 embers</span>${petsStrike()}`; }
-    if (m === 1) { const d = Math.round(full / 2); sh.deal(d); return `<span class="gold">One off.</span> A glancing blow: −${d} <span class="gold">+15 embers</span>${petsStrike()}`; }
+    void game.answer(s, { questionId: qid, correct: m === 0, embers: m === 0 ? E(40) : m === 1 ? E(15) : 0 });
+    if (m === 0) { sh.deal(full); return `<span class="verdict-ok">Exactly right.</span> −${full} <span class="gold">+${E(40)} embers</span>${petsStrike()}`; }
+    if (m === 1) { const d = Math.round(full / 2); sh.deal(d); return `<span class="gold">One off.</span> A glancing blow: −${d} <span class="gold">+${E(15)} embers</span>${petsStrike()}`; }
     return `<span class="verdict-bad">${m} off.</span> ${blow(o.hit)}`;
   };
 
@@ -281,9 +282,9 @@ export async function runDesign(o: Common & { spec: DesignSpec; pets: PetId[] })
       if (v === 'quit') throw 'quit';
       const off = Math.abs(val - t.exp);
       let line: string;
-      void game.answer(s, { questionId: `${sp.requirements.id.split('.')[0]}.est-${t.id}`, correct: off === 0, embers: off === 0 ? 25 : off === 1 ? 10 : 0 });
-      if (off === 0) { const d = Math.round(0.05 * B); sh.deal(d); line = `<span class="verdict-ok">Right order.</span> −${d} <span class="gold">+25 embers</span>`; }
-      else if (off === 1) { const d = Math.round(0.02 * B); sh.deal(d); line = `<span class="gold">One order off.</span> −${d} <span class="gold">+10 embers</span>`; }
+      void game.answer(s, { questionId: `${sp.requirements.id.split('.')[0]}.est-${t.id}`, correct: off === 0, embers: off === 0 ? E(25) : off === 1 ? E(10) : 0 });
+      if (off === 0) { const d = Math.round(0.05 * B); sh.deal(d); line = `<span class="verdict-ok">Right order.</span> −${d} <span class="gold">+${E(25)} embers</span>`; }
+      else if (off === 1) { const d = Math.round(0.02 * B); sh.deal(d); line = `<span class="gold">One order off.</span> −${d} <span class="gold">+${E(10)} embers</span>`; }
       else line = `<span class="verdict-bad">${off} orders off: a design built on that would be wrong.</span> ${blow(half)}`;
       if (n === sp.estimates.length - 1) estLine = petsStrike();
       v = await sh.ask(`<div class="explain">${line}<div style="margin-top:6px">About <b>${POW[t.exp]}</b> ${esc(t.unit)}. ${richText(t.explain)}</div>${estLine}</div>${cont(felled() ? 'Finish it' : dead() ? '…' : 'Continue')}`);
@@ -337,17 +338,17 @@ export async function runDesign(o: Common & { spec: DesignSpec; pets: PetId[] })
         const savers = [...new Set(ev.survive.filter(set => set.every(inDesign)).flat())];
         savers.forEach(id => saved.add(id));
         const d = Math.round(0.09 * B); sh.deal(d);
-        void game.answer(s, { questionId: `${o.boss.id}.${ev.id}`, correct: true, embers: 30 });
-        line = `<span class="verdict-ok">It holds!</span> −${d} <span class="gold">+30 embers</span><div style="margin-top:6px"><b>Saved by ${savers.map(id => esc(byId.get(id)?.name ?? id)).join(' + ')}:</b> ${richText(ev.held)}</div>`;
+        void game.answer(s, { questionId: `${o.boss.id}.${ev.id}`, correct: true, embers: E(30) });
+        line = `<span class="verdict-ok">It holds!</span> −${d} <span class="gold">+${E(30)} embers</span><div style="margin-top:6px"><b>Saved by ${savers.map(id => esc(byId.get(id)?.name ?? id)).join(' + ')}:</b> ${richText(ev.held)}</div>`;
       } else {
         const knowledge = !ev.survive.length;
         const f = await askFix(sh, `<div class="meta">Phase 4 of 5 · Chaos</div><div class="strike"><b>${esc(ev.name)}</b><div style="margin-top:4px">${richText(ev.text)}</div>
           <div class="meta" style="margin-top:4px">${knowledge ? 'Every design that chose this pays this price. Know the fix.' : 'Nothing in your design stops it. Emergency patch!'}</div></div>`, ev.fixes, quill);
         if (!f) throw 'quit';
-        void game.answer(s, { questionId: `${o.boss.id}.${ev.id}`, correct: f.ok, embers: f.ok ? 20 : 0 });
+        void game.answer(s, { questionId: `${o.boss.id}.${ev.id}`, correct: f.ok, embers: f.ok ? E(20) : 0 });
         if (f.ok) {
           if (ev.patch && byId.has(ev.patch)) patched.add(ev.patch);
-          if (knowledge) { const d = Math.round(0.07 * B); sh.deal(d); line = `<span class="verdict-ok">Right fix.</span> −${d} <span class="gold">+20 embers</span>`; }
+          if (knowledge) { const d = Math.round(0.07 * B); sh.deal(d); line = `<span class="verdict-ok">Right fix.</span> −${d} <span class="gold">+${E(20)} embers</span>`; }
           else line = `<span class="gold">Patched in time.</span> ${blow(half)}${ev.patch ? ` <span class="muted">(${esc(byId.get(ev.patch)?.name ?? '')} is now on your board.)</span>` : ''}`;
         } else line = `<span class="verdict-bad">Wrong fix.</span> ${blow(o.hit)} <span class="muted">${richText(f.why)}</span>`;
         line += `<div style="margin-top:6px"><b>The fix:</b> ${richText(f.right.text)} <span class="muted">· ${richText(f.right.why)}</span></div>`;

@@ -10,6 +10,16 @@ let s: SaveState;
 beforeEach(() => { s = freshState(); });
 
 describe('claims', () => {
+  it('a rematch pays half the embers per right answer and never repeats a one-off reward', () => {
+    expect([10, 15, 20, 25, 40].map(R.rematchEmbers)).toEqual([5, 8, 10, 13, 20]);
+    for (const c of [{ reason: 'camp-cleared', ref: 'a' }, { reason: 'boss-defeated', ref: 'b', field: false }, { reason: 'mimic', ref: 'c' }] as const) {
+      R.claim(s, c, fixed(0.5));
+      const before = JSON.stringify(s);
+      expect(R.claim(s, c, fixed(0.5)).none, c.reason).toBe(true);
+      expect(JSON.stringify(s), c.reason).toBe(before);
+    }
+  });
+
   it('clearing a camp gives 100 embers and one item, only the first time', () => {
     const r = R.claim(s, { reason: 'camp-cleared', ref: 'pc-basics' }, fixed(0.5));
     expect(r).toEqual({ embers: 100, items: { ward: 1 } });

@@ -196,7 +196,7 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
         toast(h.openChest(), 3200);
         return;
       }
-      const w = wardens.find(w => !h.beaten[w.id] && near(w.x, w.y, 26));
+      const w = wardens.find(w => near(w.x, w.y, 26));
       if (w) {
         const r = await fight(() => h.warden(w.id));
         if (r === 'lose') return finish('died');
@@ -283,12 +283,12 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
       }
       camX = Math.max(0, Math.min(cols * TS - VW, P.x - VW * 0.4));
       // prompt
-      const w = wardens.find(w => !h.beaten[w.id] && near(w.x, w.y, 26));
+      const w = wardens.find(w => near(w.x, w.y, 26));
       const ch = chest && !chest.open && near(chest.x, chest.y, 20);
       const rt = root && near(root.x, root.y, 18);
       promptEl.style.display = w || ch || rt ? 'block' : 'none';
       if (rt) promptEl.innerHTML = '<span class="kbd">E</span>Step through the root door';
-      else if (w) promptEl.innerHTML = `<span class="kbd">E</span>Challenge the ${esc(th.wardens.names[w.id] ?? 'Warden')}`;
+      else if (w) promptEl.innerHTML = `<span class="kbd">E</span>${h.beaten[w.id] ? 'Face' : 'Challenge'} the ${esc(th.wardens.names[w.id] ?? 'Warden')}${h.beaten[w.id] ? ' again' : ''}`;
       else if (ch) promptEl.innerHTML = `<span class="kbd">E</span>${esc(th.lines.chest)}`;
       const beaten = wardens.filter(w => h.beaten[w.id]).length;
       const far = root ? Math.min(100, Math.floor(Math.max(0, P.x - start.x) / Math.max(1, root.x - start.x) * 100)) : 0;
@@ -387,8 +387,14 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
       }
       // wardens
       for (const w of wardens) {
-        if (h.beaten[w.id]) continue;
         const img = h.wardenImg(w.id), x = w.x - camX;
+        // a felled warden lies where it fell, grey and on its side; you can call it back
+        if (h.beaten[w.id]) {
+          if (!img) continue;
+          g.save(); g.translate(x, w.y - 8); g.rotate(Math.PI / 2); g.globalAlpha = 0.55; g.filter = 'grayscale(1) brightness(.7)';
+          g.drawImage(img, 0, 0, 16, 16, -16, -16, 32, 32); g.restore();
+          continue;
+        }
         g.globalAlpha = 0.25; g.fillStyle = th.lantern; g.beginPath(); g.ellipse(x, w.y - 12, 16, 18, 0, 0, 7); g.fill(); g.globalAlpha = 0.9;
         if (img) g.drawImage(img, 0, (Math.floor(t * 4) % 4) * 16, 16, 16, x - 16, w.y - 32 + Math.sin(t * 2) * 2, 32, 32);
         g.globalAlpha = 1;
