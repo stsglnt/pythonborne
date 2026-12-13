@@ -115,4 +115,6 @@ Milestone 1 can only earn the Rattletrap; the other two are drawn and wired so l
   each camp's study list is the topic card, and each fight ends with its post-mortem lines.
 - Pre-mortem, failure-mode enemies, scale-up stage, co-op on duels and boards (duels and boards are solo for now;
   camps can be shared, the server uses their choice questions).
-- Shrines, wanderers, hidden places and chest tips of its own (the path borrows the Python path's for now).
+- Shrines, wanderers and chest tips of its own (the path borrows the Python path's for now).
+- Hidden places of its own. Until then its lands have no way down and no shimmering trees (the Eternal City belongs
+  to the Python path only).

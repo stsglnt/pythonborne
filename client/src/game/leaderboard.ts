@@ -46,7 +46,7 @@ function pathEntry(s: SaveState, p: PathId): Omit<Entry, 'handle'> {
     furthest,
     wyrm: !!s.bosses?.[p === 'angular' ? 'js-leech' : p === 'llm' ? 'nr-jagged' : p === 'forest' ? 'sx-fw-door' : 'pc-wyrm']?.defeated,
     // the Neon Path has no hidden city: its feat is the spirit at the top of the Ziggurat
-    elderhorn: !!s.bosses?.[p === 'angular' ? 'ow-boss' : p === 'llm' ? 'sx-ai-dream' : p === 'forest' ? 'sx-fw-lighthouse' : 'lg-boss']?.defeated,
+    elderhorn: !!s.bosses?.[p === 'angular' ? 'ow-boss' : p === 'llm' ? 'sx-ai-dream' : p === 'forest' ? 'sx-fw-lighthouse' : p === 'sd' ? '' /* no hidden city on the Blueprint Path */ : 'lg-boss']?.defeated,
     golds: Object.values(s.minis ?? {}).filter(m => m.medal >= 3).length,
     level: s.level,
     lastAt: Math.max(0, ...felled.map(id => s.bosses[id]?.at ?? 0)),

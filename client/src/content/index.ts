@@ -23,6 +23,10 @@ export const ALL_REGIONS: Region[] = [];
 /** the hidden places of every loaded path */
 export const SECRET_PLACES: SecretPlace[] = [];
 export const secretFor = (regionId: string) => SECRET_PLACES.find(p => p.region === regionId);
+/** the only lands with a hidden city below them: the Cradle (the Eternal City) and the Lamplit Ward (the Old Ward) */
+export const CITY_LANDS = ['python-core', 'js-core'];
+/** does this land hide a way down at all? (the Blueprint Path has no hidden places of its own yet, and never borrows another path's) */
+export const hasHiddenWay = (regionId: string) => CITY_LANDS.includes(regionId) || !!secretFor(regionId);
 /** brutal sets of every loaded path, by boss id (see game/difficulty.ts) */
 export const BRUTAL: Record<string, Question[]> = {};
 

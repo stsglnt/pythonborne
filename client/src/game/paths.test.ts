@@ -3,7 +3,8 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { freshState, switchPath } from './state';
 import { ALL_REGIONS, PATHS, regions, setActivePath, pathOfRegion, questionById, gameOf, cosy } from '../content';
 import { FOREST_MATRIX } from '../content/forest/matrix';
-import { SECRET_PLACES } from '../content';
+import { SECRET_PLACES, hasHiddenWay } from '../content';
+import { buildMap } from '../world/map';
 
 afterEach(() => setActivePath('python'));
 
@@ -24,6 +25,15 @@ describe('paths', () => {
     for (const r of ALL_REGIONS.filter(x => pathOfRegion(x.id) !== 'sd')) {
       const has = SECRET_PLACES.some(p => p.region === r.id);
       expect(has, r.id).toBe(r.id !== 'python-core' && r.id !== 'js-core');
+    }
+  });
+
+  it('only lands with their own hidden place have a way down: no path borrows another path\'s city', () => {
+    for (const r of ALL_REGIONS) {
+      const m = buildMap(r);
+      expect(hasHiddenWay(r.id), r.id).toBe(pathOfRegion(r.id) !== 'sd');
+      expect(!!m.lift, r.id).toBe(hasHiddenWay(r.id));
+      if (!m.lift) expect(m.decoys, r.id).toEqual([]);
     }
   });
 

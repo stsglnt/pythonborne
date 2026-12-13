@@ -32,7 +32,7 @@ The gates between lands still open only when a land's great enemy falls. The hid
 - **Finding it:** in the Cradle, run the Eternal City to its far end: a dark arch with glowing roots, "Step through the root door". It leads to the next land only. In every other land, the door at the far end of the hidden trial leads to the next land only.
 - **Using it:** you climb out of the next land's own hidden way, which stays open behind you, and the land counts as visited. After that, every hidden way you have opened offers "Follow the Rootway", but only to lands you have already walked (the campfire's fast travel does the same).
 - **Hints:** each land's herald by the campfire mentions roots or "a way down" in their last line.
-- **Decoys:** every land also has 5–9 forest-edge trees that shimmer exactly like the hidden way. Cutting one gets a joke (every third one, a sort-of hint); cutting the last decoy while the real one still stands says so. The real one says nothing.
+- **Decoys:** every land with a hidden way also has 5–9 forest-edge trees that shimmer exactly like the hidden way. Cutting one gets a joke (every third one, a sort-of hint); cutting the last decoy while the real one still stands says so. The real one says nothing.
 
 ## The Angular path's hidden places
 Same rules as above. The Lamplit Ward has no spirit of its own: its hidden way is a rusted grate down to the Old Ward (below). The heralds' last lines point at each door.
@@ -50,7 +50,7 @@ Same rules as above. The Lamplit Ward has no spirit of its own: its hidden way i
 ## The Old Ward (hidden, below the Lamplit Ward)
 The Angular path's Eternal City: the same platforming on its own burned rooftops (an AngularJS quarter under a blood moon). Warden one waits up two ledges early on; warden two sits on the high ledges after the scorched chest; the root door is at the far end.
 - **Finding it:** one shimmering forest-edge tree in the Lamplit Ward hides a rusted grate. Cut it and climb down.
-- **Inside:** no saving, the same rules as the Eternal City: 5 lives, a hit puts you back on the last safe ground, losing them all starts the run over. Street lamps are only lights. Two optional wardens (the Endless Digest, the Two-Way Bind) ask about AngularJS and migrating it. The scorched chest drops a bell when opened: step back at once.
+- **Inside:** the same rules as the Eternal City: one life, no save points, any hit or fall starts the run over from the very beginning. Street lamps are only lights. Two optional wardens (the Endless Digest, the Two-Way Bind) ask about AngularJS and migrating it. The scorched chest drops a bell when opened: step back at once.
 - **The far end:** no beast any more. The root door at the far end is the Rootway to the next land. First time there: +800 embers, Skip Flask III, +1 flask and the Halo of the Waning Moon.
 
 ## The Main-Thread Leech (hidden grove, Lamplit Ward)

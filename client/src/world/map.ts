@@ -1,6 +1,6 @@
 import { T, BLOCKED } from '../art/sprites';
 import { rng } from '../art/pixel';
-import { regionById } from '../content';
+import { regionById, hasHiddenWay } from '../content';
 import type { Region } from '../content/types';
 import { SLOTS, FORGE_SLOT } from '../content/layout';
 import { CAMPFIRE, campfireOf } from '../game/state';
@@ -37,7 +37,7 @@ export interface WorldMap {
   extras: { x: number; y: number }[];
   /** map steles: reading one lifts the fog from its section of the map (one per section) */
   pillars: { x: number; y: number; sec: number }[];
-  /** every land hides one ordinary-looking tree with a way down behind it (the Cradle: a lift to the Eternal City) */
+  /** one ordinary-looking tree with a way down behind it (the Cradle: a lift to the Eternal City); none in a land without a hidden place */
   lift?: { x: number; y: number };
   /** trees that look just like the hidden way (same glimmer) but only talk back when you cut them */
   decoys: { x: number; y: number }[];
@@ -51,8 +51,10 @@ export function buildMap(region: Region): WorldMap {
   const secrets = placeSecrets(grid, region);
   const grove = placeGrove(grid, region, secrets);
   const extras = placeExtras(grid, region, secrets.chests, grove);
-  const lift = placeLift(grid, region, secrets, grove, extras);
-  const decoys = placeDecoys(grid, region, secrets, grove, extras, lift);
+  // a land with no hidden place has no shimmering trees either
+  const hides = hasHiddenWay(region.id);
+  const lift = hides ? placeLift(grid, region, secrets, grove, extras) : undefined;
+  const decoys = hides ? placeDecoys(grid, region, secrets, grove, extras, lift) : [];
   const pillars = placePillars(grid, region, secrets.chests, grove, [...extras, ...(lift ? [lift] : [])]);
   const map = { grid, ...secrets, grove, extras, lift, pillars, decoys };
   ensureReachable(map, region);
@@ -149,21 +151,27 @@ function placeLift(g: number[][], reg: Region, sec: { loot: Record<string, Loot>
   const r = rng(seedOf(reg.id === 'python-core' ? 'lift' : reg.id + ':hidden-way'));
   const reach = reachable(g, reg.id);
   const avoid = [...reg.quests, ...reg.forges, ...reg.bosses, campfireOf(reg.id), GATE, ...SEALED, PROVING, ...sec.chests, ...extras];
-  const cands: [number, number][] = [];
-  for (let y = 4; y < MAP_H - 4; y++) for (let x = 4; x < MAP_W - 4; x++) {
-    const core = reg.id === 'python-core';
-    const ok = core ? g[y][x] === T.TREE : (g[y][x] === T.TREE || g[y][x] === T.TREE2 || g[y][x] === T.ROCK);
-    if (!ok || sec.secret.has(key(x, y)) || sec.loot[key(x, y)]) continue;
-    if (grove && x >= grove.x - 2 && x <= grove.x + grove.w + 1 && y >= grove.y - 2 && y <= grove.y + grove.h + 1) continue;
-    if (y <= GATE.y + 2 && x >= 20 && x <= 44) continue;
-    const n4 = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => g[y + dy][x + dx]);
-    const open = n4.filter(t => !BLOCKED.includes(t as any)).length;
-    const trees = core ? n4.filter(t => t === T.TREE || t === T.TREE2).length : n4.filter(t => BLOCKED.includes(t as any)).length;
-    if (open !== 1 || trees < 2) continue; // a tree in the forest's edge, reachable from exactly one side
-    if (!N4.some(([dx, dy]) => reach.has(key(x + dx, y + dy)))) continue; // that side must be ground you can walk to
-    if (avoid.some(p => Math.abs(p.x - x) <= 5 && Math.abs(p.y - y) <= 5)) continue;
-    cands.push([x, y]);
-  }
+  // well apart from camps and the rest; in a crowded land (the Rainline) a little closer is allowed
+  const at = (gap: number) => {
+    const cands: [number, number][] = [];
+    for (let y = 4; y < MAP_H - 4; y++) for (let x = 4; x < MAP_W - 4; x++) {
+      const core = reg.id === 'python-core';
+      const ok = core ? g[y][x] === T.TREE : (g[y][x] === T.TREE || g[y][x] === T.TREE2 || g[y][x] === T.ROCK);
+      if (!ok || sec.secret.has(key(x, y)) || sec.loot[key(x, y)]) continue;
+      if (grove && x >= grove.x - 2 && x <= grove.x + grove.w + 1 && y >= grove.y - 2 && y <= grove.y + grove.h + 1) continue;
+      if (y <= GATE.y + 2 && x >= 20 && x <= 44) continue;
+      const n4 = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => g[y + dy][x + dx]);
+      const open = n4.filter(t => !BLOCKED.includes(t as any)).length;
+      const trees = core ? n4.filter(t => t === T.TREE || t === T.TREE2).length : n4.filter(t => BLOCKED.includes(t as any)).length;
+      if (open !== 1 || trees < 2) continue; // a tree in the forest's edge, reachable from exactly one side
+      if (!N4.some(([dx, dy]) => reach.has(key(x + dx, y + dy)))) continue; // that side must be ground you can walk to
+      if (avoid.some(p => Math.abs(p.x - x) <= gap && Math.abs(p.y - y) <= gap)) continue;
+      cands.push([x, y]);
+    }
+    return cands;
+  };
+  let cands = at(5);
+  if (!cands.length) cands = at(3);
   if (!cands.length) return undefined;
   const [x, y] = cands[Math.floor(r() * cands.length)];
   sec.secret.add(key(x, y));

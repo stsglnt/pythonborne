@@ -1,7 +1,6 @@
 // The Eternal City of Legacy: a side-scrolling rooftop run under a false night sky.
 // Runs in its own overlay; World supplies callbacks for the (optional) warden fights.
-// No saving: 5 lives, a hit puts you back on the last safe ground, and losing them all starts the run
-// over from the beginning. The root door at the far end is the way on to the next land.
+// One life, no save points: any hit or fall starts the run over from the very beginning. The root door at the far end is the way on to the next land.
 import { layer, closeLayer, esc, toast } from '../ui/overlay';
 import { HF } from '../art/hero';
 import { ETERNAL_CITY, type CityTheme } from './themes';
@@ -31,10 +30,9 @@ export interface CityHooks {
 }
 /** someone else's run: their (already pale) hero strip and positions every `every` ms */
 export interface CityEcho { id?: number; hero: HTMLCanvasElement; every: number; points: number[][] }
-/** 'died' only when a warden fight is lost; falling or being hit never kills you outside */
+/** 'died' only when a warden fight is lost; a fall or a hit restarts the run but never kills you outside */
 export type CityResult = 'left' | 'died' | 'roots';
 export { ETERNAL_CITY, OLD_WARD, type CityTheme } from './themes';
-export const CITY_LIVES = 5;
 
 type Ent = { kind: 's' | 'b' | 'f'; x: number; y: number; vx: number; x0: number; t: number; dead: boolean };
 
@@ -93,9 +91,6 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
 
     // ---------- player ----------
     const P = { x: start.x, y: start.y, vx: 0, vy: 0, w: 10, h: 14, ground: false, face: 1, coyote: 0, buffer: 0, inv: 0, kb: 0, kbvx: 0 };
-    /** the last safe ground: where a hit puts you back (never a save: losing every life starts the run over) */
-    let safe = { ...start }, safeT = 0;
-    let lives = CITY_LIVES;
     const keys = new Set<string>();
     let paused = false, done = false, camX = 0, t = 0, fade = 1, deaths = 0;
     const startTime = performance.now();
@@ -174,19 +169,15 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
       return false;
     }
 
+    /** a hit or a fall: the whole run starts over from the very beginning, always */
     function respawn(msg: string) {
       deaths++;
-      lives--;
-      P.vx = P.vy = 0; P.inv = 1.2; P.kb = 0; fade = 0.6;
+      P.vx = P.vy = 0; P.inv = 1.2; P.kb = 0; fade = 1;
       if (hammer) { hammer.state = 'latched'; hammer.ang = REST; hammer.vel = 0; hammer.smashed = false; }
-      if (lives <= 0) {
-        // out of lives: the whole run starts over
-        toast(`${msg} No lives left: back to the beginning.`, 2600);
-        lives = CITY_LIVES; safe = { ...start }; fade = 1;
-        for (const e of ents) if (e.kind !== 'f') { e.dead = false; e.x = e.x0; }
-        for (const l of lanterns) l.lit = false;
-      } else toast(`${msg} ${lives} ${lives === 1 ? 'life' : 'lives'} left.`, 1600);
-      P.x = safe.x; P.y = safe.y;
+      for (const e of ents) if (e.kind !== 'f') { e.dead = false; e.x = e.x0; }
+      for (const l of lanterns) l.lit = false;
+      P.x = start.x; P.y = start.y; P.ground = false; P.coyote = P.buffer = 0;
+      toast(`${msg} Back to the beginning.`, 2200);
     }
 
     async function fight(fn: () => Promise<string>): Promise<string> {
@@ -250,13 +241,6 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
       if (P.y > rows * TS + 40) respawn(th.lines.fall);
       // lanterns are only lights now
       for (const l of lanterns) if (!l.lit && Math.abs(P.x - l.x) < 14 && Math.abs(P.y - l.y) < 20) l.lit = true;
-      // remember the last safe ground: standing still on solid footing for a moment, away from spirits and the chest
-      if (P.ground && P.kb <= 0 && P.inv <= 0) {
-        safeT += dt;
-        const clear = ents.every(e => e.dead || Math.abs(e.x - P.x) > 48) && !(chest && Math.abs(chest.x - P.x) < 40);
-        const footing = solid(Math.floor((P.x - 6) / TS), Math.floor(P.y / TS)) && solid(Math.floor((P.x + 6) / TS), Math.floor(P.y / TS));
-        if (safeT > 0.25 && clear && footing) safe = { x: P.x, y: P.y };
-      } else safeT = 0;
       // enemies
       for (const e of ents) {
         if (e.dead) continue;
@@ -277,7 +261,7 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
       impact = Math.max(0, impact - dt * 0.8);
       if (hammer) {
         const hm = hammer;
-        // unseen until it comes: lingering by the chest is enough to wake it (once per life)
+        // unseen until it comes: lingering by the chest is enough to wake it (once per run)
         if (hm.state === 'latched' && chest && near(chest.x, chest.y, 22)) { hm.state = 'shudder'; hm.timer = 0.55; hm.smashed = false; }
         if (hm.state === 'shudder') { hm.timer -= dt; if (hm.timer <= 0) { hm.state = 'swing'; hm.vel = 0; hm.timer = 4.2; } }
         else if (hm.state === 'swing') {
@@ -308,7 +292,7 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
       else if (ch) promptEl.innerHTML = `<span class="kbd">E</span>${esc(th.lines.chest)}`;
       const beaten = wardens.filter(w => h.beaten[w.id]).length;
       const far = root ? Math.min(100, Math.floor(Math.max(0, P.x - start.x) / Math.max(1, root.x - start.x) * 100)) : 0;
-      info.textContent = `${'♥'.repeat(Math.max(0, lives))}${'♡'.repeat(Math.max(0, CITY_LIVES - lives))} · ${far}% · Wardens ${beaten}/2`;
+      info.textContent = `${far}% · Wardens ${beaten}/2`;
     }
 
     // ---------- drawing ----------
@@ -561,9 +545,9 @@ export function runCity(h: CityHooks, th: CityTheme = ETERNAL_CITY): Promise<Cit
     }
 
     // a small handle for automated tests
-    (window as any).__city = { P, wardens, root, lanterns, lives: () => lives, chest, hammer, use, warp(x: number, y: number) { P.x = x; P.y = y; P.vx = P.vy = 0; } };
+    (window as any).__city = { P, wardens, root, lanterns, ents, start, deaths: () => deaths, chest, hammer, use, warp(x: number, y: number) { P.x = x; P.y = y; P.vx = P.vy = 0; } };
     requestAnimationFrame(() => { resize(); last = performance.now(); raf = requestAnimationFrame(step); });
-    toast(`${CITY_LIVES} lives · no saving: lose them all and you start over. The roots wait at the far end.`, 4200);
+    toast(`One life, no save points: fall or get hit and you start from the beginning. The roots wait at the far end.`, 4200);
   });
 }
 
