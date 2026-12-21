@@ -53,12 +53,30 @@ Short recorded walks, replayed as faint ghosts in other players' worlds. They ne
 | Method and path | Returns |
 |---|---|
 | `GET /v1/admin/players` | `[{ guest, email, handle, first_seen, last_seen, save_updated }]`, signed-in players and guests together, most recently seen first |
+| `GET /v1/admin/lb` | `[{ email, lang, level, words_learned, tests_passed, tests_failed, deaths, bosses_beaten, seconds_played, region, first_seen, last_seen, last_sign_in, save_updated }]`, everyone who has played Languageborne, one row per language, most recently seen first |
 | `POST /v1/guests/ping` | no sign-in; body `{ id }` (a random UUID the guest's browser keeps). `204`. Only the deployed game sends it, when played without signing in: at start and every 5 minutes while the tab is visible |
 
 - Only the owner gets an answer: the token's email must equal `OWNER_EMAIL` (default `stsglnt@gmail.com`) and the token must say the user signed in with Google (`app_metadata.providers`). Everyone else, `ADMIN_EMAILS` included, gets a 404.
 - `GET /v1/me` also returns `is_owner` so the game knows whether to show the Admin button. The server checks again on every admin call.
 - Guests (`guest: true`, empty email and handle) come from `guest_visits` (migration 0005): one row per browser, only the id and times, never a name or IP. Rows unseen for 90 days are pruned, and the table is capped at 20,000 rows.
 - `last_seen` is `players.last_seen_at`: refreshed on any signed-in call, at most every 5 minutes. For players from before it existed it falls back to their last save, then to their first sign-in.
+
+## Languageborne (a separate game on its own site)
+
+Languageborne (repo `stsglnt/languageborne`) shares this API, the `players` table and Google sign-in. It has its own tables (migration 0009): `lb_saves`, `lb_stats`, `lb_words`, `lb_bosses`. Nothing here reads or writes Pythonborne's `saves`.
+
+| Method and path | Body | Returns |
+|---|---|---|
+| `GET /v1/lb/me/save` | | `{ state, updated_at }` or 404 |
+| `PUT /v1/lb/me/save` | `{ state, updated_at }` | same rules as `/v1/me/save`: last writer wins by `updated_at`, max 512 kB |
+| `POST /v1/lb/me/events` | `{ lang: "pl", level: "A1", events: [...] }`, at most 50 events | the updated stats for that language |
+| `GET /v1/lb/me/stats` | | `[{ lang, level, words_learned, tests_passed, tests_failed, deaths, bosses_beaten, seconds_played, region }]` |
+
+Events (`kind` plus fields): `test {id, ok}`, `word {id}`, `death {id?}` (id = where), `boss {id}`, `region {id}`, `play {seconds}`. Ids match `^[a-z0-9][a-z0-9._:-]{0,63}$`.
+
+- The server keeps the counters. Clients never send totals. A word or boss counts once per player and language.
+- Play time credited per post is capped at the real time since the previous post plus 30 s (120 s for the first post).
+- Tests, deaths and first boss wins are also appended to `events` with kind `lb.test`, `lb.death` or `lb.boss`.
 
 ## How the server trusts claims
 

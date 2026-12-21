@@ -74,3 +74,44 @@ class EchoOut(BaseModel):
     every: int
     points: list[list[int]]
     look: dict[str, Any]
+
+
+# ---------- Languageborne ----------
+
+LB_ID = r"^[a-z0-9][a-z0-9._:-]{0,63}$"
+
+
+class LbEvent(BaseModel):
+    """One thing that happened in Languageborne. Which fields matter depends on `kind`:
+    test {id, ok} · word {id} · death {} · boss {id} · region {id} · play {seconds}"""
+    kind: str = Field(pattern=r"^(test|word|death|boss|region|play)$")
+    id: str | None = Field(default=None, pattern=LB_ID)
+    ok: bool | None = None
+    seconds: int | None = Field(default=None, ge=0, le=3600)
+
+
+class LbEventsIn(BaseModel):
+    lang: str = Field(default="pl", pattern=r"^[a-z]{2}$")
+    level: str = Field(default="A1", pattern=r"^(A1|A2|B1|B2|C1|C2)$")
+    events: list[LbEvent] = Field(max_length=50)
+
+
+class LbStatsOut(BaseModel):
+    lang: str
+    level: str
+    words_learned: int
+    tests_passed: int
+    tests_failed: int
+    deaths: int
+    bosses_beaten: int
+    seconds_played: int
+    region: str
+
+
+class AdminLbRow(LbStatsOut):
+    email: str
+    first_seen: datetime | None
+    last_seen: datetime | None
+    # last time this account talked to the server from either game (players.last_seen_at)
+    last_sign_in: datetime | None
+    save_updated: datetime | None

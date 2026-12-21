@@ -9,8 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..auth import Claims, require_owner
 from ..db import get_session
-from ..models import GuestVisit, Player, Save
-from ..schemas import AdminPlayerOut
+from ..models import GuestVisit, LbSave, LbStats, Player, Save
+from ..schemas import AdminLbRow, AdminPlayerOut
 
 router = APIRouter(prefix="/v1/admin", tags=["admin"])
 
@@ -31,3 +31,19 @@ async def players(_: Claims = Depends(require_owner), session: AsyncSession = De
         return (t.replace(tzinfo=timezone.utc) if t.tzinfo is None else t).timestamp() if t else 0
     out.sort(key=ts, reverse=True)
     return out
+
+
+@router.get("/lb", response_model=list[AdminLbRow])
+async def languageborne(_: Claims = Depends(require_owner), session: AsyncSession = Depends(get_session)) -> list[AdminLbRow]:
+    """Everyone who has played Languageborne: their stats per language, most recently seen first."""
+    rows = (await session.execute(
+        select(LbStats, Player.email, Player.last_seen_at, LbSave.updated_at)
+        .join(Player, Player.id == LbStats.player_id)
+        .outerjoin(LbSave, LbSave.player_id == LbStats.player_id)
+        .order_by(LbStats.last_seen.desc())
+    )).all()
+    return [AdminLbRow(lang=s.lang, level=s.level, words_learned=s.words_learned, tests_passed=s.tests_passed,
+                       tests_failed=s.tests_failed, deaths=s.deaths, bosses_beaten=s.bosses_beaten,
+                       seconds_played=s.seconds_played, region=s.region, email=email, first_seen=s.first_seen,
+                       last_seen=s.last_seen, last_sign_in=seen, save_updated=su)
+            for s, email, seen, su in rows]

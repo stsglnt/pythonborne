@@ -91,3 +91,54 @@ class Echo(Base):
     kind: Mapped[str] = mapped_column(String(8))
     data: Mapped[dict] = mapped_column(JsonType)
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ---------- Languageborne (a separate game on its own site, sharing players and sign-in) ----------
+
+
+class LbSave(Base):
+    """A player's Languageborne save. Kept apart from `saves` so the two games can never overwrite each other."""
+
+    __tablename__ = "lb_saves"
+    player_id: Mapped[str] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"), primary_key=True)
+    data: Mapped[dict] = mapped_column(JsonType)
+    client_updated_at: Mapped[int] = mapped_column(BigInteger, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class LbStats(Base):
+    """Languageborne counters, one row per player and language. Only the server changes them (from posted events)."""
+
+    __tablename__ = "lb_stats"
+    player_id: Mapped[str] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"), primary_key=True)
+    lang: Mapped[str] = mapped_column(String(8), primary_key=True)
+    level: Mapped[str] = mapped_column(String(4), default="A1")
+    words_learned: Mapped[int] = mapped_column(Integer, default=0)
+    tests_passed: Mapped[int] = mapped_column(Integer, default=0)
+    tests_failed: Mapped[int] = mapped_column(Integer, default=0)
+    deaths: Mapped[int] = mapped_column(Integer, default=0)
+    bosses_beaten: Mapped[int] = mapped_column(Integer, default=0)
+    seconds_played: Mapped[int] = mapped_column(Integer, default=0)
+    region: Mapped[str] = mapped_column(String(40), default="")
+    first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class LbWord(Base):
+    """A word a player has learned in Languageborne (so `words_learned` counts each word once)."""
+
+    __tablename__ = "lb_words"
+    player_id: Mapped[str] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"), primary_key=True)
+    lang: Mapped[str] = mapped_column(String(8), primary_key=True)
+    word_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class LbBoss(Base):
+    """A boss a player has beaten in Languageborne (counted once, however often it is beaten again)."""
+
+    __tablename__ = "lb_bosses"
+    player_id: Mapped[str] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"), primary_key=True)
+    lang: Mapped[str] = mapped_column(String(8), primary_key=True)
+    boss_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
