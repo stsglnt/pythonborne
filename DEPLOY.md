@@ -71,9 +71,9 @@ Where things live:
 |---|---|
 | Frontend env vars / deploy branch / rollback | Cloudflare → Workers & Pages → pythonborne → Settings (Variables, Builds) / Deployments → "Rollback" on an older one. Changing a `VITE_` var needs a new build (Retry deployment or push). |
 | API env vars / deploy branch / restart / rollback | Render → pythonborne-api → Environment / Settings → Build & Deploy / Manual Deploy / Events → "Rollback". Env changes restart the service. |
-| Who can sign in, redirect URLs | Supabase → Authentication → URL Configuration (Site URL `https://pythonborne.pages.dev`; redirect URLs include the live site, `https://pythonborne.pages.dev/tracker/`, `http://localhost:5173` and `http://localhost:5173/tracker/`) |
+| Who can sign in, redirect URLs | Supabase → Authentication → URL Configuration (Site URL `https://pythonborne.pages.dev`; redirect URLs include the live site, `https://pythonborne.pages.dev/tracker/`, `http://localhost:5173` and `http://localhost:5173/tracker/`; for Languageborne, `https://languageborne.pages.dev/**` and `http://localhost:5174/**`) |
 | Google provider (client ID/secret) | Supabase → Authentication → Sign In / Providers → Google |
-| Google OAuth client, consent screen, test users | Google Cloud → Google Auth Platform (Clients, Audience). The authorized redirect URI is `https://zlrtvhfbeuoskwksoqks.supabase.co/auth/v1/callback`. The consent screen is in **Testing**, so only listed test users can sign in until Stan publishes it. |
+| Google OAuth client, consent screen | Google Cloud → Google Auth Platform (Clients, Audience). The authorized redirect URI is `https://zlrtvhfbeuoskwksoqks.supabase.co/auth/v1/callback`. The consent screen is **published**: anyone with a Google account can sign in, in both games (confirmed by Stan, 2026-12-22). |
 | Data API (used only by the Study Quest page) | Supabase → Integrations → Data API: enabled, exposed schemas = `study` only (not `public`). |
 | Database tables / data | Supabase → Table Editor or SQL Editor (read freely; ask before writing). Schema changes go through Alembic, never by hand. |
 | Study Quest reminders | Render env `CRON_SECRET` + `VAPID_PRIVATE_KEY`; GitHub → repo Settings → Secrets and variables → Actions → `CRON_SECRET` (same value). The hourly job is GitHub → Actions → "Study reminders" (can be run by hand there). See `docs/tracker.md`. |
@@ -109,11 +109,11 @@ For local Postgres instead of SQLite, set `DATABASE_URL` in `server/.env` (never
 | Game loads, every API call fails after ~1 min | Render was asleep (free plan). Wait and retry. |
 | CORS error in the console | `CORS_ORIGINS` on Render lacks the origin (e.g. a Cloudflare preview URL). |
 | Sign-in returns to the wrong place or errors | Supabase URL Configuration redirect URLs, or the Google client's redirect URI. |
-| "Access blocked" on Google sign-in | The user isn't a test user while the consent screen is in Testing. |
+| "Access blocked" on Google sign-in | The consent screen is public, so this shouldn't happen. Check that it is still published (Google Auth Platform → Audience) and that the authorized redirect URI is right. |
 | Render deploy fails at start | Read Render logs: usually a migration error or a missing env var. Roll back in Render, fix, push again. |
 | Cloudflare build fails | Read the build log; reproduce with `cd client && npm ci && npm run build` locally. |
 | New `VITE_` value not picked up | It's baked in at build time: redeploy on Cloudflare. |
 
 ## 9. Still to do (phase 4)
 
-GitHub Actions to run the tests before deploy, rate limits on answer endpoints, optional Sentry, and publishing the Google consent screen (Stan's click). Update this file when any of these land.
+GitHub Actions to run the tests before deploy, rate limits on answer endpoints, and optional Sentry. Update this file when any of these land.

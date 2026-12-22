@@ -94,7 +94,7 @@ uvicorn app.main:app --reload   # local API; DEV_AUTH=1 allows dev tokens on the
 | Blueprint Path (spec 006) | system design path: the Cellar with multi/spot questions, decision duels with pets, the Link Reaper design board and the car (`content/sd/`, `ui/designfight.ts`) | first land live; other five lands not built |
 | Installable app (PWA) | manifest, pixel-art icons, network-first service worker (`client/public/`); install from the browser or Add to Home Screen | done |
 | **3** | **rules move to the server: port `rules.ts` to Python with mirrored pytest, `POST /claims`, `POST /fights` + server-checked answers, `RemoteGameService`, optional "import my local save"** | **next big step, not started** |
-| 4 | production polish: rate limits, GitHub Actions running tests before deploy, optional Sentry, publish the Google consent screen (Stan does that click) | later |
+| 4 | production polish: rate limits, GitHub Actions running tests before deploy, optional Sentry | later |
 
 Open items noted along the way:
 - `ADMIN_EMAILS` on Render: Stan needs to confirm the admin Google account (likely stsglnt@gmail.com) before it is set.
