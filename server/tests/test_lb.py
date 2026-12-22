@@ -70,3 +70,12 @@ async def test_admin_lb_is_owner_only_and_lists_players(as_user):
     row = rows[0]
     assert row["email"] == "alice@example.com" and row["tests_passed"] == 1
     assert row["last_seen"] and row["first_seen"] and row["last_sign_in"] and row["save_updated"]
+
+
+async def test_languageborne_site_may_call_the_api(as_user):
+    ask = {"Access-Control-Request-Method": "GET", "Access-Control-Request-Headers": "authorization"}
+    async with as_user(None) as c:
+        ok = await c.options("/v1/me", headers={"Origin": "https://languageborne.pages.dev", **ask})
+        no = await c.options("/v1/me", headers={"Origin": "https://elsewhere.example", **ask})
+    assert ok.headers["access-control-allow-origin"] == "https://languageborne.pages.dev"
+    assert "access-control-allow-origin" not in no.headers

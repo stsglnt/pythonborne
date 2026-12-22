@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     supabase_jwt_secret: str = ""
     # comma-separated list of allowed frontend origins, e.g. https://pythonborne.pages.dev,http://localhost:5173
     cors_origins: str = "http://localhost:5173"
+    # Languageborne's own site (and its dev server) uses this API too
+    languageborne_origins: str = "https://languageborne.pages.dev,http://localhost:5174"
     # comma-separated emails that get observer mode and the testing tools
     admin_emails: str = ""
     # the one account that may open the admin panel (who has played, last sign-in). Must sign in with Google.
@@ -39,7 +41,7 @@ class Settings(BaseSettings):
 
     @property
     def origins(self) -> list[str]:
-        return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
+        return [o.strip().rstrip("/") for o in f"{self.cors_origins},{self.languageborne_origins}".split(",") if o.strip()]
 
     @property
     def admins(self) -> set[str]:
